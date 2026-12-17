@@ -12,6 +12,8 @@ async function start() {
   btn.onclick = () => auth.currentUser ? A.signOut(auth).then(() => location.reload())
     : A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(() => showToast('Sign-in failed. Open the link in Safari or Chrome and try again.', 'error'));
 
+  window.ioliteAuth = { signIn: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(() => showToast('Sign-in failed. Open the link in Safari or Chrome and try again.', 'error')), signOut: () => A.signOut(auth).then(() => location.reload()) };
+
   let uid = null, ready = false, timer, chain = Promise.resolve(), sent = {};
   const ref = (...p) => F.doc(db, 'users', uid, ...p);
   const stamp = () => +localStorage.getItem('ptq_at') || 0;
@@ -32,6 +34,7 @@ async function start() {
       }
       await F.setDoc(ref('meta', 'state'), { at: stamp() || Date.now(), ids: state.decks.map(d => String(d.id)), active: state.activeDeckId, progress: JSON.stringify(state.progress) });
       localStorage.setItem('ptq_uid', uid);
+      localStorage.setItem('ptq_synced_at', Date.now()); dispatchEvent(new CustomEvent('iolite-sync'));
     } catch (e) { showToast('Sync failed. Your work is still saved on this device.', 'error'); }
   }
   async function pull() {
@@ -53,6 +56,7 @@ async function start() {
     if (first) await push();
   }
   A.onAuthStateChanged(auth, async user => {
+    window.ioliteUser = user || null; dispatchEvent(new CustomEvent('iolite-auth'));
     uid = user?.uid; ready = false; sent = {};
     btn.textContent = user ? 'Sign out' : 'Sign in';
     if (!user) return;
