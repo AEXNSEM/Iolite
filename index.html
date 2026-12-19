@@ -1959,7 +1959,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
       var mem=groups[g];if(mem.length<2)return;
       var sig=mem.map(function(d){return d.id+':'+d.questions.length+':'+d.questions.filter(function(q){return q.answer}).length}).join('|');
       var struct=mem.map(function(d){return d.id+':'+d.questions.length}).join('|'),c=state.decks.filter(function(d){return d.combo&&d.group===g})[0],name=g+' — all together';
-      if(c&&c.sig===sig){if(!c.struct)c.struct=struct;if(c.name!==name) Find: questions:qs,sig:sig,struct:struct};state.decks.push(c)}{c.name=name;changed=true}return}
+      if(c&&c.sig===sig){if(!c.struct)c.struct=struct;if(c.name!==name){c.name=name;changed=true}return}
       var qs=[],n=0;mem.slice().reverse().forEach(function(d){d.questions.forEach(function(q){var o={};for(var k in q)o[k]=q[k];o.id=++n;o.from=d.name;qs.push(o)})});
       if(!c){c={id:'combo-'+Date.now()+'-'+Math.floor(Math.random()*1e4),name:name,isSample:false,combo:true,group:g,subtitle:'Every deck in '+g,questions:qs,sig:sig};state.decks.push(c)}
       else{var same=c.struct===struct;c.questions=qs;c.sig=sig;c.struct=struct;c.name=name;if(!same){try{delete state.progress[c.id]}catch(e){}}}
