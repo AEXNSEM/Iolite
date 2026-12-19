@@ -378,7 +378,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
           </button>
           <button id="toggle-nav-btn"
             class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">
-            Grid (#1–#N)
+            Grid
           </button>
           <button id="rename-deck-btn" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">Rename / group</button>
           <button id="tools-more-btn" class="sm:hidden text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated text-slate-200 cursor-pointer">More</button>
@@ -873,7 +873,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 
       document.getElementById('stat-score').textContent = `${scorePct}%`;
       document.getElementById('stat-streak').textContent = `${prog.streak} in a row`;
-      document.getElementById('stat-progress').textContent = `${answeredCount} / ${total}`;
+      document.getElementById('stat-progress').textContent = `${answeredCount} / ${total}`; { const ns = deck.questions.map(q => q.id).filter(Number.isFinite), lo = ns.length ? Math.min(...ns) : 1, hi = ns.length ? Math.max(...ns) : total; document.getElementById('toggle-nav-btn').textContent = `Grid (#${lo}–#${hi})`; }
       document.getElementById('missed-count').textContent = missedIndices.length;
       document.getElementById('progress-bar-fill').style.width = `${total ? (answeredCount / total) * 100 : 0}%`;
 
