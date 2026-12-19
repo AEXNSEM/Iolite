@@ -284,12 +284,12 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         <button id="class-mode-btn" title="Class mode: larger text for projectors (F)" aria-pressed="false" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderSubtle bg-bgCard hover:bg-bgElevated text-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer">🖥 <span>Class mode</span></button>
         <button id="open-help-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" class="w-9 h-9 rounded-xl border border-borderSubtle bg-bgCard hover:bg-bgElevated text-slate-200 font-bold transition cursor-pointer">?</button>
         <button id="hdr-av" class="sp-av" aria-label="Account and settings" style="border:0;cursor:pointer;font-size:.85rem;width:2.4rem;height:2.4rem"></button>
-        <button id="open-upload-btn" aria-label="Upload quiz file" title="Upload quiz file"
+        <button id="open-upload-btn" aria-label="Import files" title="Import files"
           class="flex items-center gap-2 bg-accentIndigo hover:bg-accentHover text-white font-semibold text-xs sm:text-sm px-3.5 sm:px-4 py-2 rounded-xl shadow-lg shadow-indigo-500/20 transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
-          <span>Upload Quiz File</span>
+          <span>Import Files</span>
         </button>
       </div>
     </div>
@@ -336,7 +336,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
                 Full Deck
               </span>
             </div>
-            <p id="active-deck-subtitle" class="text-xs text-slate-400 mt-0.5">Upload the full PDF via "+ Upload Quiz File" to parse all 100 questions locally.</p>
+            <p id="active-deck-subtitle" class="text-xs text-slate-400 mt-0.5">Upload the full PDF via "+ Import Files" to parse all 100 questions locally.</p>
             <button id="fix-key-btn" class="hidden mt-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 cursor-pointer"></button>
           </div>
 
@@ -1783,7 +1783,7 @@ html[data-wm="black"] #app-nav .wordmark{font-family:'IoliteBlack','UnifrakturCo
 html[data-wm="fraktur"] #app-nav .wordmark{font-family:'UnifrakturMaguntia',serif!important}
 @media(max-width:640px){header>div,#side-nav .nav-head,nav>div:first-child{height:4.3rem!important;min-height:4.3rem!important}}
 </style>
-<style id="tb-fix">#open-upload-btn,#home-upload-btn,#sidebar-upload-btn,#hdr-av{font-family:'Inter',system-ui,sans-serif!important;text-transform:none!important;letter-spacing:normal!important;white-space:nowrap;line-height:1.25}#home-upload-btn{padding:.6rem 1rem!important;min-height:2.5rem}#open-upload-btn svg{flex:none}</style>
+<style id="tb-fix">#open-upload-btn,#home-upload-btn,#sidebar-upload-btn,#hdr-av{font-family:'Inter',system-ui,sans-serif!important;text-transform:none!important;letter-spacing:normal!important;white-space:nowrap;line-height:1.25}#home-upload-btn{padding:.6rem 1rem!important;min-height:2.5rem}#open-upload-btn svg{flex:none}#home-upload-btn,#nav-import-btn,#app-nav div:has(>#nav-import-btn){display:none!important}</style>
 <style id="ui-fix">.pr-14{padding-right:3.5rem}@media(min-width:640px){#deck-tools{position:relative}#tools-more-btn{display:inline-flex!important;order:99}#deck-tools #reset-deck-btn{margin-left:auto!important}#deck-tools:not(.show-more) #delete-deck-btn{display:none}#deck-tools.show-more #delete-deck-btn{position:absolute;top:calc(100% + .35rem);right:0;z-index:25;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45)}}</style>
 <style id="theme-css">
 .grp-title{font-family:var(--font-heading);font-size:1.35rem;color:#fff;margin:0}
