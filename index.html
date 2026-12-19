@@ -218,7 +218,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
  #navigator-grid button{min-height:3rem}
 }
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet"></head>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet"><style>body h1:not(.wordmark-title):not(.wordmark),body h2,body h3:not(.text-slate-400){color:#F0E2B8!important}header #brand h1.wordmark-title{line-height:1!important;padding-bottom:.04em!important}header #brand p{line-height:1.1!important;margin-top:-.15rem}</style></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Toast Notification Container (No alert()/confirm()) -->
@@ -1911,11 +1911,11 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     Object.keys(groups).forEach(function(g){
       var mem=groups[g];if(mem.length<2)return;
       var sig=mem.map(function(d){return d.id+':'+d.questions.length+':'+d.questions.filter(function(q){return q.answer}).length}).join('|');
-      var c=state.decks.filter(function(d){return d.combo&&d.group===g})[0],name=g+' — all together';
-      if(c&&c.sig===sig){if(c.name!==name){c.name=name;changed=true}return}
+      var struct=mem.map(function(d){return d.id+':'+d.questions.length}).join('|'),c=state.decks.filter(function(d){return d.combo&&d.group===g})[0],name=g+' — all together';
+      if(c&&c.sig===sig){if(!c.struct)c.struct=struct;if(c.name!==name) Find: questions:qs,sig:sig,struct:struct};state.decks.push(c)}{c.name=name;changed=true}return}
       var qs=[],n=0;mem.slice().reverse().forEach(function(d){d.questions.forEach(function(q){var o={};for(var k in q)o[k]=q[k];o.id=++n;o.from=d.name;qs.push(o)})});
       if(!c){c={id:'combo-'+Date.now()+'-'+Math.floor(Math.random()*1e4),name:name,isSample:false,combo:true,group:g,subtitle:'Every deck in '+g,questions:qs,sig:sig};state.decks.push(c)}
-      else{c.questions=qs;c.sig=sig;c.name=name;try{delete state.progress[c.id]}catch(e){}}
+      else{var same=c.struct===struct;c.questions=qs;c.sig=sig;c.struct=struct;c.name=name;if(!same){try{delete state.progress[c.id]}catch(e){}}}
       changed=true});
     if(!state.decks.some(function(d){return d.id===state.activeDeckId}))state.activeDeckId=(state.decks[0]||{}).id;
     if(changed)try{saveState()}catch(e){}
