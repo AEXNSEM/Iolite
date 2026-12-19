@@ -18,9 +18,9 @@ async function start() {
   const ref = (...p) => F.doc(db, 'users', uid, ...p);
   const stamp = () => +localStorage.getItem('ptq_at') || 0;
   let last = JSON.stringify(state);
-  const localSave = saveState;
+  const localSave = saveState;   const pj = {}, snap = st => { for (const id in state.progress) { const { t, ...r } = state.progress[id], j = JSON.stringify(r); if (pj[id] !== j) { if (st) state.progress[id].t = Date.now(); pj[id] = j; } } };   snap(false);
   saveState = () => {
-    localSave();
+    snap(true); localSave();
     const now = JSON.stringify(state);
     if (now === last) return;
     last = now; localStorage.setItem('ptq_at', Date.now());
@@ -28,30 +28,30 @@ async function start() {
   };
   async function push() {     dispatchEvent(new CustomEvent('iolite-sync-start'));
     try {
-      for (const d of state.decks) {
+      const at = stamp() || Date.now(), real = state.decks.filter(d => !d.combo), combo = new Set(state.decks.filter(d => d.combo).map(d => d.id));       for (const d of real) {
         const json = JSON.stringify(d);
         if (sent[d.id] !== json) { await F.setDoc(ref('decks', String(d.id)), { json }); sent[d.id] = json; }
       }
-      await F.setDoc(ref('meta', 'state'), { at: stamp() || Date.now(), ids: state.decks.map(d => String(d.id)), active: state.activeDeckId, progress: JSON.stringify(state.progress) });
+      const prog = {}; for (const id in state.progress) if (!combo.has(id)) prog[id] = state.progress[id];       await F.setDoc(ref('meta', 'state'), { at, ids: real.map(d => String(d.id)), active: state.activeDeckId, progress: JSON.stringify(prog) });       if (!stamp()) localStorage.setItem('ptq_at', at);       localStorage.setItem('ptq_base', at);
       localStorage.setItem('ptq_uid', uid);
       localStorage.setItem('ptq_synced_at', Date.now()); dispatchEvent(new CustomEvent('iolite-sync'));
     } catch (e) { dispatchEvent(new CustomEvent('iolite-sync-error')); showToast('Sync failed. Your work is still saved on this device.', 'error'); }
   }
-  async function pull(soft) {
+  async function merge(m, soft) {     const rd = [];     for (const id of m.ids) {       const s = await F.getDocFromServer(ref('decks', id));       if (!s.exists()) throw new Error('Missing deck');       const dk = JSON.parse(s.data().json); if (!dk.combo) rd.push(dk);     }     const gr = d => d.questions.filter(q => q.answer).length, loc = new Map(state.decks.map(d => [String(d.id), d]));     const decks = rd.map(r => { const l = loc.get(String(r.id)); return l && gr(l) > gr(r) ? l : r; });     state.decks.forEach(d => { if (!decks.some(x => String(x.id) === String(d.id))) decks.push(d); });     const rp = JSON.parse(m.progress), lp = state.progress, prog = {};     new Set([...Object.keys(rp), ...Object.keys(lp)]).forEach(id => { const a = lp[id], b = rp[id]; prog[id] = !b ? a : !a ? b : (a.t || 0) >= (b.t || 0) ? a : b; });     state = { decks, activeDeckId: state.activeDeckId, progress: prog };     if (!decks.some(d => d.id === state.activeDeckId)) state.activeDeckId = m.active;     snap(false); last = JSON.stringify(state);     localStorage.setItem(STORAGE_KEY, last); localStorage.setItem('ptq_at', Date.now());     renderAll(); if (!soft) showHome(true); applySettings();     await push();   }   async function pull(soft) {
     const meta = await F.getDocFromServer(ref('meta', 'state'));
     if (!meta.exists()) return push();
     const m = meta.data(), first = localStorage.getItem('ptq_uid') !== uid;
-    if (!first && m.at === stamp()) { localStorage.setItem('ptq_synced_at', Date.now()); dispatchEvent(new CustomEvent('iolite-sync')); return; }     if (!first && m.at < stamp()) return push();
+    if (!first && m.at === stamp()) { localStorage.setItem('ptq_base', m.at); localStorage.setItem('ptq_synced_at', Date.now()); dispatchEvent(new CustomEvent('iolite-sync')); return; }     const base = +localStorage.getItem('ptq_base') || 0;     if (!first && stamp() !== base) return m.at === base ? push() : merge(m, soft);
     const decks = [];
     for (const id of m.ids) {
       const s = await F.getDocFromServer(ref('decks', id));
       if (!s.exists()) throw new Error('Missing deck');
-      decks.push(JSON.parse(s.data().json));
+      const dk = JSON.parse(s.data().json); if (!dk.combo) decks.push(dk);
     }
     if (first) state.decks.forEach(d => { if (!m.ids.includes(String(d.id))) decks.push(d); });
-    state = { decks, activeDeckId: m.active, progress: JSON.parse(m.progress) };
+    const keep = {}; state.decks.forEach(d => { if ((d.combo || first) && state.progress[d.id]) keep[d.id] = state.progress[d.id]; });     decks.push(...state.decks.filter(d => d.combo && !decks.some(x => x.id === d.id)));     state = { decks, activeDeckId: m.active, progress: Object.assign(keep, JSON.parse(m.progress)) }; snap(false);
     last = JSON.stringify(state);
-    localStorage.setItem(STORAGE_KEY, last); localStorage.setItem('ptq_at', m.at); localStorage.setItem('ptq_uid', uid);
+    localStorage.setItem(STORAGE_KEY, last); localStorage.setItem('ptq_at', m.at); localStorage.setItem('ptq_base', m.at); localStorage.setItem('ptq_uid', uid);
     renderAll(); if (!soft) showHome(true); applySettings(); localStorage.setItem('ptq_synced_at', Date.now()); dispatchEvent(new CustomEvent('iolite-sync'));
     if (first) await push();
   }
