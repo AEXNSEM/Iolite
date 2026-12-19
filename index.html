@@ -426,7 +426,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         <div id="options-container" class="flex flex-col gap-3"></div>
 
         <!-- Feedback / Explanation Box -->
-        <div id="feedback-box" class="hidden rounded-xl p-4 border text-sm leading-relaxed"></div>
+        <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div><div id="feedback-box" class="hidden rounded-xl p-4 border text-sm leading-relaxed"></div>
 
         <!-- Bottom Navigation -->
         <div class="flex items-center justify-between pt-3 border-t border-borderSubtle gap-3">
@@ -468,7 +468,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
   </div>
 
   <!-- Upload / Import Modal -->
-  <div id="upload-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 modal-backdrop">
+  <div id="upload-modal" role="dialog" aria-modal="true" aria-label="Import quiz deck" class="fixed inset-0 z-40 hidden items-center justify-center p-4 modal-backdrop">
     <div class="bg-bgCard border border-borderSubtle rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <div class="p-5 border-b border-borderSubtle flex items-center justify-between">
         <div>
@@ -606,7 +606,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     </div>
   </div>
 
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+  <div id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
     <div class="bg-bgCard border border-borderSubtle rounded-2xl max-w-sm w-full p-5 shadow-2xl">
       <h4 id="confirm-title" class="text-base font-bold text-white mb-2">Confirm Action</h4>
       <p id="confirm-message" class="text-sm text-slate-300 mb-5">Are you sure?</p>
@@ -956,7 +956,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       const feedbackBox = document.getElementById('feedback-box');
       if (showFeedback) {
         const isRight = !q.answer || userAnswer === q.answer;
-        feedbackBox.classList.remove('hidden');
+        feedbackBox.classList.remove('hidden'); document.getElementById('sr-live').textContent = !q.answer ? 'No answer key for this question' : isRight ? 'Correct' : 'Incorrect. Correct answer is ' + q.answer;
         feedbackBox.className = `rounded-xl p-4 border text-sm leading-relaxed ${
           !q.answer ? 'bg-slate-500/10 border-slate-500/30 text-slate-200' : isRight
             ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
@@ -970,7 +970,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
           ${!q.answer ? `<div class="flex flex-wrap gap-2 mt-2 items-center text-xs">Set the correct answer: ${q.options.map(o => `<button data-setans="${o[0]}" class="px-3 py-1 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo font-bold cursor-pointer">${o[0]}</button>`).join('')}</div>` : ''}
         `;
       } else {
-        feedbackBox.classList.add('hidden');
+        feedbackBox.classList.add('hidden'); document.getElementById('sr-live').textContent = '';
       }
 
       // Buttons
@@ -1176,7 +1176,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
             pages.push(lns.map(l => l.t));
           }
           fullText = stripRepeats(pages).map(pg => pg.join('\n')).join('\n');
-          const parsed = parseMCQText(fullText);
+          if (fullText.replace(/\s/g, '').length < 20 * pdf.numPages) throw new Error('This PDF looks scanned: no selectable text was found. Run OCR on it or export it as text first.'); const parsed = parseMCQText(fullText);
           questions = parsed.questions;
           keyFound = parsed.keyFound;
           skipped = parsed.skipped || [];
@@ -1940,7 +1940,9 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
 
   /* ---------- Gemini tutor (replaces "copy for Claude") ---------- */
   var KEY='iolite_gemini_key',MODEL='iolite_gemini_model',CACHE='iolite_ai_cache',chats={},busy={},errs={},cool=0;
-  var SYS='You are a friendly university geology tutor (igneous and metamorphic petrology, geochemistry, geophysics). Write plain text, no markdown headings. Use Unicode subscripts and superscripts for formulas (SiO₂, Fe²⁺, 10⁻³). Be concise, under 170 words. Structure: one line on the student\'s choice; why the correct option is right; one short line for each wrong option saying why it fails; one short memory tip. The supplied answer key can occasionally be wrong: if you are confident it is, say so clearly. If no key is supplied, say which option you think is correct and how sure you are.';
+  var SYS='Write plain text, no markdown headings. Use Unicode subscripts and superscripts for formulas (SiO₂, Fe²⁺, 10⁻³). Be concise, under 170 words. Structure: one line on the student\'s choice; why the correct option is right; one short line for each wrong option saying why it fails; one short memory tip. The supplied answer key can occasionally be wrong: if you are confident it is, say so clearly. If no key is supplied, say which option you think is correct and how sure you are.';
+  function sysText(){var d=getActiveDeck(),n=d?String(d.group||d.name||'').replace(/["
+]/g,' ').trim().slice(0,80):'';return 'You are a friendly university tutor'+(n?' helping with the study deck "'+n+'"':'')+'. Stay within its subject area, inferring it from the deck name and the question. '+SYS}
   function hash(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)}
   function cget(k){try{return JSON.parse(ls(CACHE)||'{}')[k]}catch(e){return null}}
   function cset(k,v){try{var o=JSON.parse(ls(CACHE)||'{}'),ks=Object.keys(o);if(ks.length>400)delete o[ks[0]];o[k]=v;ls(CACHE,JSON.stringify(o))}catch(e){}}
@@ -1954,7 +1956,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   function call(hist){
     var key=ls(KEY)||'',model=ls(MODEL)||'gemini-flash-latest';
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({systemInstruction:{parts:[{text:SYS}]},contents:hist.map(function(m){return {role:m.role,parts:[{text:m.text}]}}),generationConfig:{temperature:.3}})})
+      body:JSON.stringify({systemInstruction:{parts:[{text:sysText()}]},contents:hist.map(function(m){return {role:m.role,parts:[{text:m.text}]}}),generationConfig:{temperature:.3}})})
     .then(function(r){if(!r.ok)return gemErr(r).then(function(x){throw x});return r.json()})
     .then(function(d){var t=((d.candidates||[])[0]||{}).content;t=t&&t.parts?t.parts.map(function(p){return p.text||''}).join('').trim():'';if(!t)throw new Error('Gemini sent an empty reply. Try again.');return t});
   }
