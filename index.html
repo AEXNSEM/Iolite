@@ -1988,7 +1988,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   /* ---------- Gemini tutor (replaces "copy for Claude") ---------- */
   var KEY='iolite_gemini_key',MODEL='iolite_gemini_model',CACHE='iolite_ai_cache',chats={},busy={},errs={},cool=0;
   var SYS='Write plain text, no markdown headings. Use Unicode subscripts and superscripts for formulas (SiO₂, Fe²⁺, 10⁻³). Be concise, under 170 words. Structure: one line on the student\'s choice; why the correct option is right; one short line for each wrong option saying why it fails; one short memory tip. The supplied answer key can occasionally be wrong: if you are confident it is, say so clearly. If no key is supplied, say which option you think is correct and how sure you are.';
-  function sysText(){var d=getActiveDeck(),n=d?String(d.group||d.name||'').replace(/["\n\r]/g,' ').trim().slice(0,80):'';return 'You are a friendly university tutor'
+  function sysText(){var d=getActiveDeck(),n=d?String(d.group||d.name||'').replace(/["\n\r]/g,' ').trim().slice(0,80):'';return 'You are a friendly university tutor'+(n?' helping a student study '+n:'')+'. Be concise and clear.'}
   function hash(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)}
   function cget(k){try{return JSON.parse(ls(CACHE)||'{}')[k]}catch(e){return null}}
   function cset(k,v){try{var o=JSON.parse(ls(CACHE)||'{}'),ks=Object.keys(o);if(ks.length>400)delete o[ks[0]];o[k]=v;ls(CACHE,JSON.stringify(o))}catch(e){}}
