@@ -1958,9 +1958,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     .then(function(r){if(!r.ok)return gemErr(r).then(function(x){throw x});return r.json()})
     .then(function(d){var t=((d.candidates||[])[0]||{}).content;t=t&&t.parts?t.parts.map(function(p){return p.text||''}).join('').trim():'';if(!t)throw new Error('Gemini sent an empty reply. Try again.');return t});
   }
-  function send(c,userText){     if(!userText&&!(chats[c.key]&&chats[c.key].length)){var ca=cget(c.ck);if(ca){chats[c.key]=[{role:'user',text:ctxText(c)+'
-
-Explain this question to the student.',show:null},{role:'model',text:ca}];refresh();return}}
+  function send(c,userText){     if(!userText&&!(chats[c.key]&&chats[c.key].length)){var ca=cget(c.ck);if(ca){chats[c.key]=[{role:'user',text:ctxText(c)+String.fromCharCode(10,10)+'Explain this question to the student.',show:null},{role:'model',text:ca}];refresh();return}}
     var h=chats[c.key]||(chats[c.key]=[]);
     if(!h.length)h.push({role:'user',text:ctxText(c)+'\n\n'+(userText?'The student asks: '+userText:'Explain this question to the student.'),show:userText||null});
     else h.push({role:'user',text:userText});
