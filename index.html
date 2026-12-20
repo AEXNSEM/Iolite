@@ -378,6 +378,8 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
             class="text-xs font-medium px-3 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition cursor-pointer">
             ↺ Review (<span id="missed-count">0</span>)
           </button>
+          <button id="resume-btn"
+            class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 transition cursor-pointer">▶ Continue</button>
           <button id="toggle-nav-btn"
             class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">
             Grid
@@ -465,7 +467,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
           </button>
           <button id="summary-retry-missed-btn"
             class="px-5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-sm font-semibold transition cursor-pointer">
-            ↺ Retry Missed Questions
+            ↺ Review Missed
           </button>
           <button id="summary-restart-btn"
             class="px-5 py-2.5 rounded-xl bg-accentIndigo hover:bg-accentHover text-white text-sm font-semibold transition cursor-pointer">
@@ -554,7 +556,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         <dt><kbd>S</kbd></dt><dd>Shuffle questions</dd>
         <dt><kbd>G</kbd></dt><dd>Question grid</dd>
         <dt><kbd>M</kbd></dt><dd>Toggle exam / instant mode</dd>
-        <dt><kbd>R</kbd></dt><dd>Retry missed</dd>
+        <dt><kbd>R</kbd></dt><dd>Review missed</dd>
         <dt><kbd>H</kbd></dt><dd>Home screen</dd>
         <dt><kbd>I</kbd></dt><dd>Import report</dd>
         <dt><kbd>N</kbd></dt><dd>Show / hide side panel</dd>
@@ -888,6 +890,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       document.getElementById('stat-score').textContent = `${scorePct}%`;
       document.getElementById('stat-streak').textContent = String(prog.streak);
       document.getElementById('stat-progress').textContent = `${answeredCount} / ${total}`; { const ns = deck.questions.map(q => q.id).filter(Number.isFinite), lo = ns.length ? Math.min(...ns) : 1, hi = ns.length ? Math.max(...ns) : total; document.getElementById('toggle-nav-btn').textContent = 'Grid'; }
+      { const rb = document.getElementById('resume-btn'); if (rb) rb.classList.toggle('hidden', !prog.resume); }
       document.getElementById('missed-count').textContent = missedIndices.length;
       document.getElementById('progress-bar-fill').style.width = `${total ? (answeredCount / total) * 100 : 0}%`;
 
@@ -1354,6 +1357,21 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     document.getElementById('retry-missed-btn').onclick = () => retryMissed();
     document.getElementById('summary-retry-missed-btn').onclick = () => retryMissed();
 
+    function resumeFromReview() {
+      const deck = getActiveDeck(), prog = getDeckProgress(deck.id), r = prog.resume;
+      if (!r) return;
+      prog.order = r.order;
+      prog.currentIdx = Math.min(r.idx, Math.max(0, r.order.length - 1));
+      prog.mode = r.mode || 'instant';
+      prog.finished = !!r.fin;
+      prog.missedOnly = false;
+      delete prog.resume;
+      saveState();
+      renderQuiz();
+      showToast('Back where you left off.', 'info');
+    }
+    document.getElementById('resume-btn').onclick = () => resumeFromReview();
+
     function retryMissed() {
       const deck = getActiveDeck();
       const prog = getDeckProgress(deck.id);
@@ -1365,17 +1383,18 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         }
       });
       if (!missed.length) {
-        showToast('No missed questions to retry right now!', 'warn');
+        showToast('No missed questions to review right now!', 'warn');
         return;
       }
-      missed.forEach(idx => { delete prog.answers[idx]; const cq = deck.questions[idx]; if (deck.combo && cq && cq.src && state.progress[cq.src]) delete state.progress[cq.src].answers[cq.si]; });
+      if (!prog.resume) prog.resume = { order: prog.order.slice(), idx: prog.currentIdx, mode: prog.mode, fin: !!prog.finished };
+      prog.mode = 'instant';
       prog.order = missed;
       prog.currentIdx = 0;
       prog.missedOnly = true;
       prog.finished = false;
       saveState();
       renderQuiz();
-      showToast(`Drilling ${missed.length} missed question(s).`, 'info');
+      showToast(`Reviewing ${missed.length} missed question(s). Press Continue to go back.`, 'info');
     }
 
     document.getElementById('toggle-nav-btn').onclick = () => {
@@ -1395,6 +1414,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 
     document.getElementById('summary-review-btn').onclick = () => {
       const prog = getDeckProgress(state.activeDeckId);
+      if (!prog.resume) prog.resume = { order: prog.order.slice(), idx: prog.currentIdx, mode: prog.mode, fin: !!prog.finished };
       prog.mode = 'instant';
       prog.currentIdx = 0;
       prog.finished = false;
@@ -1428,6 +1448,9 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       const prog = getDeckProgress(state.activeDeckId);
       if (prog.currentIdx < prog.order.length - 1) {
         prog.currentIdx++;
+      } else if (prog.resume) {
+        resumeFromReview();
+        return;
       } else {
         prog.finished = true;
       }
