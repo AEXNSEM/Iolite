@@ -521,6 +521,10 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
             class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-accentIndigo font-mono"></textarea>
         </div>
 
+        <button id="parse-theory-btn"
+          class="w-full mb-2 py-2.5 rounded-xl border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 font-semibold text-sm transition cursor-pointer">
+          Parse as Theory (Q: / A:) & Create Deck
+        </button>
         <button id="parse-raw-btn"
           class="w-full py-2.5 rounded-xl bg-accentIndigo hover:bg-accentHover text-white font-semibold text-sm transition cursor-pointer">
           Parse Pasted Text & Create Deck
@@ -985,7 +989,8 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 
       // Buttons
       { const vb = document.getElementById('toggle-view-btn'); if (vb) vb.textContent = prog.view === 'cards' ? 'View: Cards' : 'View: Quiz'; }
-      if (prog.view === 'cards') renderCard(deck, prog, actualQIdx, q);
+      { const vb2 = document.getElementById('toggle-view-btn'); if (vb2) vb2.classList.toggle('hidden', deck.type === 'theory'); }
+      if (prog.view === 'cards' || deck.type === 'theory') renderCard(deck, prog, actualQIdx, q);
       document.getElementById('prev-btn').disabled = prog.currentIdx === 0;
       const gradeBtn = document.getElementById('grade-exam-btn');
       const nextBtn = document.getElementById('next-btn');
@@ -998,8 +1003,34 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       }
     }
 
+    function renderTheory(deck, prog, idx, q) {
+      prog.fc = prog.fc || {}; prog.th = prog.th || {};
+      const key = deck.id + ':' + idx, shown = fcShown === key;
+      const oc = document.getElementById('options-container'), fb = document.getElementById('feedback-box');
+      const got = Object.values(prog.fc).filter(v => v === 'k').length;
+      document.getElementById('question-number-label').textContent = 'Theory ' + (prog.currentIdx + 1) + ' of ' + prog.order.length + ' • Got it ' + got;
+      document.getElementById('sr-live').textContent = shown ? 'Model answer shown' : '';
+      oc.innerHTML = '<textarea id="th-in" rows="5" aria-label="Your answer" placeholder="Write your answer here..." class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-accentIndigo"></textarea>' + (shown ? '' : '<button type="button" id="th-reveal" class="option-card w-full text-center p-3 rounded-xl border border-borderSubtle bg-bgBase/70 text-slate-100 text-sm font-semibold cursor-pointer">Reveal model answer</button>');
+      const ta = document.getElementById('th-in');
+      ta.value = prog.th[idx] || ''; ta.readOnly = shown;
+      ta.oninput = () => { prog.th[idx] = ta.value; };
+      ta.onblur = () => saveState();
+      if (!shown) {
+        fb.classList.add('hidden');
+        document.getElementById('th-reveal').onclick = () => { prog.th[idx] = ta.value; fcShown = key; saveState(); renderQuiz(); };
+        return;
+      }
+      fb.className = 'rounded-xl p-4 border text-sm leading-relaxed bg-slate-500/10 border-slate-500/30 text-slate-200';
+      fb.innerHTML = '<div class="font-bold mb-1">Model answer</div><div class="text-slate-200 text-sm whitespace-pre-line">' + formatMathText(q.modelAnswer || 'No model answer provided.') + '</div><div class="flex flex-wrap gap-2 mt-3"><button type="button" id="th-miss" class="px-4 py-2 rounded-lg border border-red-500/40 bg-red-500/15 text-red-300 text-sm font-semibold cursor-pointer">Missed</button><button type="button" id="th-part" class="px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 text-sm font-semibold cursor-pointer">Partly</button><button type="button" id="th-got" class="px-4 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-sm font-semibold cursor-pointer">Got it</button></div>';
+      const mark = v => { prog.fc[idx] = v; fcShown = ''; if (prog.currentIdx < prog.order.length - 1) prog.currentIdx++; saveState(); renderQuiz(); };
+      document.getElementById('th-miss').onclick = () => mark('a');
+      document.getElementById('th-part').onclick = () => mark('p');
+      document.getElementById('th-got').onclick = () => mark('k');
+    }
+
     let fcShown = '';
     function renderCard(deck, prog, idx, q) {
+      if (deck.type === 'theory') return renderTheory(deck, prog, idx, q);
       prog.fc = prog.fc || {};
       const key = deck.id + ':' + idx, shown = fcShown === key;
       const oc = document.getElementById('options-container'), fb = document.getElementById('feedback-box');
@@ -1253,9 +1284,9 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       if (ok) { showToast(`Loaded ${ok} deck(s)`, 'success'); if (!problem) closeUploadModal(); }
     }
 
-    function addNewDeck(name, questions, subtitle) {
+    function addNewDeck(name, questions, subtitle, type) {
       const id = 'deck-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-      state.decks.unshift({ id, name, isSample: false, subtitle, questions }); if (window.repairAll) repairAll();
+      state.decks.unshift({ id, name, isSample: false, subtitle, questions, ...(type ? { type } : {}) }); if (window.repairAll) repairAll();
       state.activeDeckId = id;
       saveState();
       renderAll();
@@ -1441,6 +1472,21 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       document.getElementById('raw-paste-input').value = '';
       closeUploadModal();
       showToast(`Created "${deckName}" with ${questions.length} questions!`, 'success');
+    };
+
+    document.getElementById('parse-theory-btn').onclick = () => {
+      const raw = document.getElementById('raw-paste-input').value.trim();
+      if (!raw) { showToast('Paste some Q: / A: text first.', 'warn'); return; }
+      const questions = raw.split(/^\s*Q\s*[:.]\s*/im).slice(1).map((chunk, i) => {
+        const parts = chunk.split(/^\s*A\s*[:.]\s*/im);
+        return { id: i + 1, question: parts[0].trim(), options: [], answer: '', modelAnswer: parts.slice(1).join('\n').trim() };
+      }).filter(q => q.question && q.modelAnswer);
+      if (!questions.length) { showToast('Could not find "Q:" / "A:" pairs.', 'error'); return; }
+      const deckName = document.getElementById('import-deck-name').value.trim() || 'Pasted Theory Deck';
+      addNewDeck(deckName, questions, 'Theory deck (' + questions.length + ' questions)', 'theory');
+      document.getElementById('raw-paste-input').value = '';
+      closeUploadModal();
+      showToast('Created "' + deckName + '" with ' + questions.length + ' theory questions!', 'success');
     };
 
     const $ = id => document.getElementById(id);
