@@ -2053,7 +2053,8 @@ window.ensureUids=function(nosave){var n=0,by={};(state.decks||[]).forEach(funct
 d.questions.forEach(function(q){if(!q||q.uid)return;var b=h(d.id+'|'+q.question+'|'+(q.options||[]).join('|')),u=b,k=1;while(seen[u])u=b+'-'+(++k);seen[u]=1;q.uid=u;n++})});
 (state.decks||[]).forEach(function(d){if(!d.combo||!Array.isArray(d.questions))return;d.questions.forEach(function(q){if(!q||q.uid)return;var s=by[q.src],sq=s&&s.questions[q.si];if(sq&&sq.uid){q.uid=sq.uid;n++}})});
 if(n&&!nosave)try{saveState()}catch(e){}return n};
-var r0=renderAll;renderAll=function(){try{ensureUids()}catch(e){}return r0.apply(this,arguments)};})();</script>
+function fixComboSi(){var by={};(state.decks||[]).forEach(function(d){if(!d.combo)by[d.id]=d});var map={};(state.decks||[]).forEach(function(c){if(!c.combo||!Array.isArray(c.questions))return;c.questions.forEach(function(q){if(!q||!q.src||!q.uid)return;var m=map[q.src];if(!m){m=map[q.src]={};var s=by[q.src];if(s&&Array.isArray(s.questions))s.questions.forEach(function(x,i){if(x&&x.uid&&!(x.uid in m))m[x.uid]=i})}if(q.uid in m&&q.si!==m[q.uid])q.si=m[q.uid]})})}
+var r0=renderAll;renderAll=function(){try{ensureUids();fixComboSi()}catch(e){}return r0.apply(this,arguments)};})();</script>
 <script>(function(){
 function deriveAu(){(state.decks||[]).forEach(function(d){if(d.combo||!Array.isArray(d.questions))return;var p=state.progress&&state.progress[d.id];if(!p||!p.answers)return;var au={};Object.keys(p.answers).forEach(function(i){var q=d.questions[+i];if(q&&q.uid)au[q.uid]=p.answers[i]});p.au=au})}
 var s0=saveState;saveState=function(){try{deriveAu()}catch(e){}return s0.apply(this,arguments)};
