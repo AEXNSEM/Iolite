@@ -368,6 +368,8 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
             class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">
             Mode: <span id="mode-label" class="text-emerald-400 font-semibold">Instant Feedback</span>
           </button>
+          <button id="toggle-view-btn"
+            class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">View: Quiz</button>
           <button id="shuffle-btn"
             class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M3 7h4l10 10h4M3 17h4L17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg> Shuffle
@@ -982,6 +984,8 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       }
 
       // Buttons
+      { const vb = document.getElementById('toggle-view-btn'); if (vb) vb.textContent = prog.view === 'cards' ? 'View: Cards' : 'View: Quiz'; }
+      if (prog.view === 'cards') renderCard(deck, prog, actualQIdx, q);
       document.getElementById('prev-btn').disabled = prog.currentIdx === 0;
       const gradeBtn = document.getElementById('grade-exam-btn');
       const nextBtn = document.getElementById('next-btn');
@@ -992,6 +996,29 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         nextBtn.textContent = 'Next Question →';
         gradeBtn.classList.toggle('hidden', prog.mode !== 'exam');
       }
+    }
+
+    let fcShown = '';
+    function renderCard(deck, prog, idx, q) {
+      prog.fc = prog.fc || {};
+      const key = deck.id + ':' + idx, shown = fcShown === key;
+      const oc = document.getElementById('options-container'), fb = document.getElementById('feedback-box');
+      const ao = (q.options || []).map((o, i) => { const m = o.trim().match(/^([A-E])[\.\)\s]/i); return { l: m ? m[1].toUpperCase() : String.fromCharCode(65 + i), t: m ? o.trim().slice(m[0].length).trim() : o.trim() }; }).find(x => x.l === q.answer);
+      const known = Object.values(prog.fc).filter(v => v === 'k').length;
+      document.getElementById('question-number-label').textContent = 'Card ' + (prog.currentIdx + 1) + ' of ' + prog.order.length + ' • Known ' + known;
+      document.getElementById('sr-live').textContent = shown ? 'Answer shown' : '';
+      if (!shown) {
+        oc.innerHTML = '<button type="button" id="fc-flip" class="option-card w-full text-center p-4 rounded-xl border border-borderSubtle bg-bgBase/70 text-slate-100 text-sm font-semibold cursor-pointer">Show answer</button>';
+        fb.classList.add('hidden');
+        document.getElementById('fc-flip').onclick = () => { fcShown = key; renderQuiz(); };
+        return;
+      }
+      oc.innerHTML = '';
+      fb.className = 'rounded-xl p-4 border text-sm leading-relaxed bg-slate-500/10 border-slate-500/30 text-slate-200';
+      fb.innerHTML = '<div class="font-bold mb-1">' + (q.answer ? 'Answer: ' + q.answer + (ao ? '. ' + formatMathText(ao.t) : '') : 'No answer key for this card') + '</div>' + (q.explanation ? '<div class="text-slate-300 text-xs sm:text-sm">' + formatMathText(q.explanation) + '</div>' : '') + '<div class="flex gap-2 mt-3"><button type="button" id="fc-again" class="px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 text-sm font-semibold cursor-pointer">Again</button><button type="button" id="fc-got" class="px-4 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-sm font-semibold cursor-pointer">Got it</button></div>';
+      const mark = v => { prog.fc[idx] = v; fcShown = ''; if (prog.currentIdx < prog.order.length - 1) prog.currentIdx++; saveState(); renderQuiz(); };
+      document.getElementById('fc-again').onclick = () => mark('a');
+      document.getElementById('fc-got').onclick = () => mark('k');
     }
 
     function renderNavigator(deck, prog) {
@@ -1282,6 +1309,15 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       saveState();
       renderQuiz();
       showToast('Question order shuffled!');
+    };
+
+    document.getElementById('toggle-view-btn').onclick = () => {
+      const prog = getDeckProgress(state.activeDeckId);
+      prog.view = prog.view === 'cards' ? 'mcq' : 'cards';
+      if (prog.view === 'cards') prog.mode = 'instant';
+      prog.finished = false; fcShown = '';
+      saveState();
+      renderQuiz();
     };
 
     document.getElementById('retry-missed-btn').onclick = () => retryMissed();
