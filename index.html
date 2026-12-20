@@ -1024,6 +1024,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 
       const wasAnswered = Boolean(prog.answers[actualQIdx]);
       prog.answers[actualQIdx] = letter;
+      if (deck.combo && q.src && state.decks.some(x => x.id === q.src)) { getDeckProgress(q.src).answers[q.si] = letter; }
 
       if (prog.mode === 'instant' && !wasAnswered) {
         if (letter === q.answer) prog.streak += 1;
@@ -1292,7 +1293,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         showToast('No missed questions to retry right now!', 'warn');
         return;
       }
-      missed.forEach(idx => delete prog.answers[idx]);
+      missed.forEach(idx => { delete prog.answers[idx]; const cq = deck.questions[idx]; if (deck.combo && cq && cq.src && state.progress[cq.src]) delete state.progress[cq.src].answers[cq.si]; });
       prog.order = missed;
       prog.currentIdx = 0;
       prog.missedOnly = true;
@@ -1308,6 +1309,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 
     document.getElementById('reset-deck-btn').onclick = () => {
       askConfirm('Reset Deck Progress?', 'This will clear all answers and streak for the current deck.', () => {
+        clearComboMembers(getActiveDeck());
         const deck = getActiveDeck();
         delete state.progress[deck.id];
         saveState();
@@ -1317,6 +1319,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     };
 
     document.getElementById('summary-restart-btn').onclick = () => {
+      clearComboMembers(getActiveDeck());
       const deck = getActiveDeck();
       delete state.progress[deck.id];
       saveState();
@@ -1959,16 +1962,16 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
       var mem=groups[g];if(mem.length<2)return;
       var sig=mem.map(function(d){return d.id+':'+d.questions.length+':'+d.questions.filter(function(q){return q.answer}).length}).join('|');
       var struct=mem.map(function(d){return d.id+':'+d.questions.length}).join('|'),c=state.decks.filter(function(d){return d.combo&&d.group===g})[0],name=g+' — all together';
-      if(c&&c.sig===sig){if(!c.struct)c.struct=struct;if(c.name!==name){c.name=name;changed=true}return}
-      var qs=[],n=0;mem.slice().reverse().forEach(function(d){d.questions.forEach(function(q){var o={};for(var k in q)o[k]=q[k];o.id=++n;o.from=d.name;qs.push(o)})});
+      if(c&&c.sig===sig&&c.questions[0]&&c.questions[0].src){if(!c.struct)c.struct=struct;if(c.name!==name){c.name=name;changed=true}return}
+      var qs=[],n=0;mem.slice().reverse().forEach(function(d){d.questions.forEach(function(q,qi){var o={};for(var k in q)o[k]=q[k];o.id=++n;o.from=d.name;o.src=d.id;o.si=qi;qs.push(o)})});
       if(!c){c={id:'combo-'+Date.now()+'-'+Math.floor(Math.random()*1e4),name:name,isSample:false,combo:true,group:g,subtitle:'Every deck in '+g,questions:qs,sig:sig};state.decks.push(c)}
-      else{var same=c.struct===struct;c.questions=qs;c.sig=sig;c.struct=struct;c.name=name;if(!same){try{delete state.progress[c.id]}catch(e){}}}
+      else{var same=c.struct===struct,old=state.progress[c.id],legacy=!(c.questions[0]&&c.questions[0].src);if(same&&legacy&&old&&old.answers)Object.keys(old.answers).forEach(function(j){var q=qs[j],m=q&&getDeckProgress(q.src);if(m&&!m.answers[q.si])m.answers[q.si]=old.answers[j]});c.questions=qs;c.sig=sig;c.struct=struct;c.name=name;if(!same){try{delete state.progress[c.id]}catch(e){}}}
       changed=true});
     if(!state.decks.some(function(d){return d.id===state.activeDeckId}))state.activeDeckId=(state.decks[0]||{}).id;
     if(changed)try{saveState()}catch(e){}
     return changed;
   };
-  var ra2=renderAll;renderAll=function(){try{rebuildCombos()}catch(e){}return ra2.apply(this,arguments)};
+  window.syncComboAnswers=function(){(state.decks||[]).forEach(function(c){if(!c.combo||!c.questions.length||!c.questions[0].src)return;var p=getDeckProgress(c.id),a={};c.questions.forEach(function(q,j){var m=state.progress[q.src];if(m&&m.answers&&m.answers[q.si]!==undefined)a[j]=m.answers[q.si]});p.answers=a})};window.clearComboMembers=function(d){if(d&&d.combo)d.questions.forEach(function(q){var m=q.src&&state.progress[q.src];if(m&&m.answers)delete m.answers[q.si]})};var ra2=renderAll;renderAll=function(){try{rebuildCombos();syncComboAnswers()}catch(e){}return ra2.apply(this,arguments)};
 
   /* ---------- rename / group modal ---------- */
   var editing=null;
