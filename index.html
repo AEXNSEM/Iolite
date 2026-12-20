@@ -1220,7 +1220,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 
     function addNewDeck(name, questions, subtitle) {
       const id = 'deck-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-      state.decks.unshift({ id, name, isSample: false, subtitle, questions });
+      state.decks.unshift({ id, name, isSample: false, subtitle, questions }); if (window.repairAll) repairAll();
       state.activeDeckId = id;
       saveState();
       renderAll();
@@ -1758,6 +1758,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     // Boot
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      if (window.repairAll) repairAll();
       renderAll();
       showHome(true);
       applySettings();
@@ -1909,7 +1910,6 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     if(n){try{saveState();showToast('Repaired '+n+' merged answer option'+(n>1?'s':'')+'.','info')}catch(e){}}
     return n;
   };
-  var ra=renderAll;renderAll=function(){repairAll();return ra.apply(this,arguments)};
   document.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('#tools-more-btn');if(!b)return;
     var on=document.getElementById('deck-tools').classList.toggle('show-more');b.textContent=on?'Less':'More';
