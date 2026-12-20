@@ -1876,7 +1876,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   var C={deep:'#0b0d21',day:'#c9cfdc',warm:'#d5cebc',graphite:'#131417',moss:'#0e1814',dusk:'#1b1512',mist:'#c9ced2',sepia:'#c5bba3',crimson:'#180c0f',rose:'#cdb9b9'},H={deep:262,day:232,warm:40,graphite:218,moss:165,dusk:35,mist:210,sepia:35,crimson:352,rose:350},ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
   function setTheme(t){if(!C[t])t='deep';document.documentElement.dataset.theme=t;ls('iolite_theme',t);
     var m=document.querySelector('meta[name=theme-color]');if(m)m.content=C[t];
-    document.querySelectorAll('[data-theme-btn]').forEach(function(b){b.classList.toggle('on',b.dataset.themeBtn===t)})};if(document.body.classList.contains('tilt'))nudge()}
+    document.querySelectorAll('[data-theme-btn]').forEach(function(b){b.classList.toggle('on',b.dataset.themeBtn===t)})};if(document.body.classList.contains('tilt'))nudge();
   function setTilt(on){document.body.classList.toggle('tilt',on);ls('iolite_tilt',on?'1':'0');var c=document.getElementById('set-tilt');if(c)c.checked=on;nudge()}
   function nudge(){try{var p=(state.progress||{})[state.activeDeckId]||{},h=H[document.documentElement.dataset.theme]||262;document.body.style.setProperty('--tilt',h+Math.round(25*Math.sin((p.currentIdx||0)*.55)))}catch(e){}}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-theme-btn]');if(b)setTheme(b.dataset.themeBtn)});
