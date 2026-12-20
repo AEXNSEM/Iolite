@@ -24,7 +24,7 @@ async function start() {
     const now = JSON.stringify(state);
     if (now === last) return;
     last = now; localStorage.setItem('ptq_at', Date.now());
-    if (ready) { clearTimeout(timer); timer = setTimeout(() => chain = chain.then(push), 1500); }
+    if (ready) { dispatchEvent(new CustomEvent('iolite-sync-start')); clearTimeout(timer); timer = setTimeout(() => chain = chain.then(push), 1500); }
   };
   async function push() {     dispatchEvent(new CustomEvent('iolite-sync-start'));
     try {
@@ -55,12 +55,16 @@ async function start() {
     renderAll(); if (!soft) showHome(true); applySettings(); localStorage.setItem('ptq_synced_at', Date.now()); dispatchEvent(new CustomEvent('iolite-sync'));
     if (first) await push();
   }
-  window.ioliteAuth.syncNow = async () => {     if (!uid || !ready) throw new Error(uid ? 'Still connecting. Try again in a moment.' : 'Sign in first to sync.');     dispatchEvent(new CustomEvent('iolite-sync-start'));     try { await pull(); } catch (e) { dispatchEvent(new CustomEvent('iolite-sync-error')); showToast('Sync failed. Your work is still saved on this device.', 'error'); throw Object.assign(e, { quiet: true }); }     if (window.ioliteSyncError) throw Object.assign(new Error('Sync failed'), { quiet: true });   };   let lastAuto = 0;   const autoPull = () => {     if (!uid || document.hidden || Date.now() - lastAuto < 30000) return;     lastAuto = Date.now();     chain = chain.then(async () => {       dispatchEvent(new CustomEvent('iolite-sync-start'));       try { await pull(true); ready = true; } catch (e) { dispatchEvent(new CustomEvent('iolite-sync-error')); }     }).catch(() => {});   };   document.addEventListener('visibilitychange', autoPull); addEventListener('online', autoPull);   A.onAuthStateChanged(auth, async user => {
+  window.ioliteAuth.syncNow = async () => {     if (!uid) throw new Error('Sign in first to sync.');     dispatchEvent(new CustomEvent('iolite-sync-start'));     const p = chain.then(() => pull(true)); chain = p.catch(() => {}); try { await p; ready = true; } catch (e) { dispatchEvent(new CustomEvent('iolite-sync-error')); showToast('Sync failed. Your work is still saved on this device.', 'error'); throw Object.assign(e, { quiet: true }); }     if (window.ioliteSyncError) throw Object.assign(new Error('Sync failed'), { quiet: true });   };   let lastAuto = 0;   const autoPull = force => {     if (!uid || document.hidden || (!force && Date.now() - lastAuto < 30000)) return;     lastAuto = Date.now();
+    chain = chain.then(async () => {       dispatchEvent(new CustomEvent('iolite-sync-start'));
+      try { await pull(true); ready = true; } catch (e) { dispatchEvent(new CustomEvent('iolite-sync-error')); }
+    }).catch(() => {});
+  };   document.addEventListener('visibilitychange', () => autoPull()); addEventListener('online', () => autoPull(true)); addEventListener('offline', () => dispatchEvent(new CustomEvent('iolite-sync-error')));   A.onAuthStateChanged(auth, async user => {
     window.ioliteUser = user || null; dispatchEvent(new CustomEvent('iolite-auth'));
     uid = user?.uid; ready = false; sent = {};
     btn.textContent = user ? 'Sign out' : 'Sign in';
     if (!user) return;
-    dispatchEvent(new CustomEvent('iolite-sync-start'));     try { await pull(); ready = true; } catch (e) { dispatchEvent(new CustomEvent('iolite-sync-error')); showToast('Could not load your account. It will retry when you return to this tab.', 'error'); }
+    dispatchEvent(new CustomEvent('iolite-sync-start'));     try { await pull(); ready = true; lastAuto = Date.now(); } catch (e) { dispatchEvent(new CustomEvent('iolite-sync-error')); showToast('Could not load your account. It will retry when you return to this tab.', 'error'); }
   });
 }
 if (document.readyState === 'complete') start(); else addEventListener('load', start);
