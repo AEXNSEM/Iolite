@@ -207,7 +207,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
  main{padding-left:1rem!important;padding-right:1rem!important}
  main section{padding:1rem;border-radius:1.1rem}
  main button{min-height:2.75rem}
- #bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:36;background:rgba(11,13,33,.94);backdrop-filter:blur(14px);border-top:1px solid #2b3160;padding:.35rem .5rem calc(.35rem + env(safe-area-inset-bottom))}
+ #bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:36;background:rgba(11,13,33,.94);backdrop-filter:blur(14px);border-top:1px solid #2b3160;padding:.35rem .5rem calc(.35rem + env(safe-area-inset-bottom))}
  #bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.4rem 0;background:none;border:0;color:#8b93a7;font-size:.68rem;font-weight:600;border-radius:.8rem;cursor:pointer}
  #bottom-nav button.on{color:#c7d2fe;background:rgba(99,102,241,.16);box-shadow:0 0 16px rgba(99,102,241,.3)}
  #settings-modal .sp{max-width:none;border:0;animation:spUp .28s ease}.sp-rail{display:none}
@@ -224,7 +224,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
   <!-- Toast Notification Container (No alert()/confirm()) -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <nav id="bottom-nav" aria-label="Primary"><button data-bn="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button data-bn="quiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><span>Quiz</span></button><button data-bn="progress"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progress</span></button><button data-bn="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg><span>Settings</span></button></nav>
+  <nav id="bottom-nav" aria-label="Primary"><button data-bn="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button data-bn="quiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><span>Quiz</span></button><button data-bn="flash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg><span>Cards</span></button><button data-bn="progress"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progress</span></button><button data-bn="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg><span>Settings</span></button></nav>
     <div id="nav-backdrop" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:34"></div>
   <nav id="app-nav" aria-label="Main" class="flex fixed inset-y-0 left-0 w-60 flex-col bg-[#13161f] border-r border-borderSubtle" style="z-index:35">
     <div class="px-3 flex items-center gap-2 border-b border-borderSubtle shrink-0" style="height:81px;box-shadow:0 1px 0 rgba(129,140,248,.25);position:relative;z-index:1">
@@ -235,6 +235,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     <div class="p-3 space-y-1 shrink-0">
       <button class="nav-item" data-nav="home"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg> <span>Home</span></button>
       <button class="nav-item" data-nav="quiz"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg> <span>Quiz</span></button>
+      <button class="nav-item" data-nav="flash"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg> <span>Flashcards</span></button>
       <button class="nav-item" data-nav="progress"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> <span>Progress</span></button>
       <button class="nav-item" data-nav="import"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg> <span>Import files</span></button>       <button class="nav-item" data-nav="report"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M9 4H5v17h14V4h-4M9 2h6v4H9zM8 12h8M8 16h6"/></svg> <span class="flex-1 text-left">Import report</span><span id="nav-report-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300"></span></button>
       <button class="nav-item" data-nav="settings"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg> <span>Settings</span></button>
@@ -305,6 +306,25 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     <div id="home-decks" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
   </section>
 
+  <section id="flash-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" style="max-width:48rem">
+    <div class="fl-top"><h2>Flashcards</h2><span class="fl-sub" id="fl-deck"></span></div>
+    <div class="fl-gen">
+      <select id="fl-src" aria-label="Card source"><option value="q">From questions</option><option value="s">From slides</option></select>
+      <select id="fl-n" aria-label="Number of cards"><option>10</option><option selected>20</option><option>30</option><option>50</option></select>
+      <button id="fl-gen" class="fl-b pri" type="button">Generate cards</button>
+      <span id="fl-msg" class="fl-sub" role="status" aria-live="polite"></span>
+    </div>
+    <div id="fl-empty" class="fl-sub" style="padding:2.5rem 0;text-align:center">No cards for this deck yet. Pick a source and press Generate cards.</div>
+    <div id="fl-stage" class="fl-stage hidden">
+      <div class="fl-row" style="justify-content:space-between"><span id="fl-pos" class="fl-cnt" aria-live="polite"></span><span class="fl-cnt"><span style="color:#34d399">Got it <b id="fl-got">0</b></span> &nbsp; <span style="color:#fbbf24">Still learning <b id="fl-learn">0</b></span></span></div>
+      <div class="fl-bar"><div id="fl-bar" style="width:0"></div></div>
+      <div class="fl-scene"><div id="fl-card" role="button" tabindex="0"><div id="fl-front" class="fl-face"></div><div id="fl-back" class="fl-face fl-back"></div></div></div>
+      <div class="fl-row"><button id="fl-prev" class="fl-b" type="button" aria-label="Previous card">←</button><button id="fl-learn-btn" class="fl-b" type="button">Still learning</button><button id="fl-got-btn" class="fl-b pri" type="button">Got it</button><button id="fl-next" class="fl-b" type="button" aria-label="Next card">→</button></div>
+      <div class="fl-row"><button id="fl-star" class="fl-b" type="button" aria-label="Star card" aria-pressed="false">☆</button><button id="fl-star-only" class="fl-b" type="button" aria-pressed="false">★ only</button><button id="fl-shuf" class="fl-b" type="button">Shuffle</button><button id="fl-reset" class="fl-b" type="button">Reset marks</button></div>
+      <div class="fl-sub" style="text-align:center">Space flips · ← → moves · S shuffles · K stars</div>
+    </div>
+  </section>
+
   <div id="workspace" class="flex-1 hidden relative max-w-7xl w-full mx-auto">
 
     <!-- Collapsible Sidebar (Decks List) -->
@@ -368,8 +388,6 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
             class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">
             Mode: <span id="mode-label" class="text-emerald-400 font-semibold">Instant Feedback</span>
           </button>
-          <button id="toggle-view-btn"
-            class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">View: Quiz</button>
           <button id="shuffle-btn"
             class="text-xs font-medium px-3 py-1.5 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 transition cursor-pointer">
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M3 7h4l10 10h4M3 17h4L17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg> Shuffle
@@ -991,9 +1009,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       }
 
       // Buttons
-      { const vb = document.getElementById('toggle-view-btn'); if (vb) vb.textContent = prog.view === 'cards' ? 'View: Cards' : 'View: Quiz'; }
-      { const vb2 = document.getElementById('toggle-view-btn'); if (vb2) vb2.classList.toggle('hidden', deck.type === 'theory'); }
-      if (prog.view === 'cards' || deck.type === 'theory') renderCard(deck, prog, actualQIdx, q);
+      if (deck.type === 'theory') renderCard(deck, prog, actualQIdx, q);
       document.getElementById('prev-btn').disabled = prog.currentIdx === 0;
       const gradeBtn = document.getElementById('grade-exam-btn');
       const nextBtn = document.getElementById('next-btn');
@@ -1345,15 +1361,6 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       showToast('Question order shuffled!');
     };
 
-    document.getElementById('toggle-view-btn').onclick = () => {
-      const prog = getDeckProgress(state.activeDeckId);
-      prog.view = prog.view === 'cards' ? 'mcq' : 'cards';
-      if (prog.view === 'cards') prog.mode = 'instant';
-      prog.finished = false; fcShown = '';
-      saveState();
-      renderQuiz();
-    };
-
     document.getElementById('retry-missed-btn').onclick = () => retryMissed();
     document.getElementById('summary-retry-missed-btn').onclick = () => retryMissed();
 
@@ -1609,17 +1616,17 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     $('nav-backdrop').onclick = () => setNav(false); window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.btnFx = async (b, fn, o = {}) => {   if (!b || b.classList.contains('is-busy')) return;   const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent.trim()), set = (c, s) => { b.classList.remove('is-busy', 'is-ok', 'is-err'); if (c) b.classList.add(c); b.textContent = s; b.setAttribute('aria-busy', c === 'is-busy'); };   set('is-busy', o.busy || 'Working…');   try { const r = await fn(); if (o.needs && !r) throw Object.assign(new Error('failed'), { quiet: true }); set('is-ok', o.ok || 'Done'); if (o.okToast) showToast(o.okToast, 'success'); return r; }   catch (e) { set('is-err', o.err || 'Failed'); if (!e || !e.quiet) showToast((e && e.message) || 'Something went wrong.', 'error'); }   finally { setTimeout(() => set('', t0), 1800); } }; window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.btnFx = async (b, fn, o = {}) => {   if (!b || b.classList.contains('is-busy')) return;   const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent.trim()), set = (c, s) => { b.classList.remove('is-busy', 'is-ok', 'is-err'); if (c) b.classList.add(c); b.textContent = s; b.setAttribute('aria-busy', c === 'is-busy'); };   set('is-busy', o.busy || 'Working…');   try { const r = await fn(); if (o.needs && !r) throw Object.assign(new Error('failed'), { quiet: true }); set('is-ok', o.ok || 'Done'); if (o.okToast) showToast(o.okToast, 'success'); return r; }   catch (e) { set('is-err', o.err || 'Failed'); if (!e || !e.quiet) showToast((e && e.message) || 'Something went wrong.', 'error'); }   finally { setTimeout(() => set('', t0), 1800); } };
     (function () { let v = null; try { v = localStorage.getItem('easc321_nav'); } catch (e) {} setNav(v === null ? window.innerWidth >= 1024 : (v === '1' && window.innerWidth >= 1024) || (v === '1' && false)); })();
     function renderNav() {
-      const onHome = !$('home-view').classList.contains('hidden');
-      document.querySelectorAll('#app-nav [data-nav]').forEach(b => b.classList.toggle('active', (b.dataset.nav === 'home' && onHome) || (b.dataset.nav === 'quiz' && !onHome)));
+      const onHome = !$('home-view').classList.contains('hidden'), onFlash = !$('flash-view').classList.contains('hidden');
+      document.querySelectorAll('#app-nav [data-nav]').forEach(b => b.classList.toggle('active', (b.dataset.nav === 'home' && onHome) || (b.dataset.nav === 'quiz' && !onHome && !onFlash) || (b.dataset.nav === 'flash' && onFlash)));
       $('nav-decks').innerHTML = state.decks.map(d => { const s = deckStats(d), pct = s.total ? Math.round(s.a / s.total * 100) : 0;
         return `<button data-deck="${escapeHtml(d.id)}" class="nav-item ${d.id === state.activeDeckId && !onHome ? 'active' : ''}" style="font-size:.8rem"><span class="truncate flex-1 text-left">${escapeHtml(d.name)}</span>${needsAttention(d) ? '<span title="Needs attention — see Import report" class="text-amber-300 text-xs">⚠</span>' : ''}<span class="text-[10px] text-slate-500">${pct}%</span></button>`; }).join('');
       const bad = state.decks.filter(needsAttention).length, bd = $('nav-report-badge');
       bd.textContent = bad || ''; bd.classList.toggle('hidden', !bad);
     }
-    const NAV = { home: () => showHome(true), quiz: () => showHome(false), progress: openDashboard, report: openReport, settings: openSettings, help: () => openM('help-modal'), import: () => openUploadModal() };
+    const NAV = { home: () => showHome(true), quiz: () => showHome(false), progress: openDashboard, report: openReport, settings: openSettings, help: () => openM('help-modal'), import: () => openUploadModal(), flash: () => showFlash() };
     document.querySelectorAll('#app-nav [data-nav]').forEach(b => b.onclick = () => { NAV[b.dataset.nav](); if (window.innerWidth < 1024) setNav(false); });
     $('nav-import-btn').onclick = openUploadModal; document.querySelectorAll('#app-nav .nav-item[data-nav]').forEach(b => { const l = b.querySelector('span').textContent.trim(); b.dataset.tip = l; b.setAttribute('aria-label', l); }); { const t = $('nav-close-btn'); t.title = 'Collapse / expand side panel'; t.setAttribute('aria-label', 'Toggle side panel'); t.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>'; }
-    $('nav-decks').addEventListener('click', e => { const b = e.target.closest('[data-deck]'); if (!b) return; state.activeDeckId = b.dataset.deck; saveState(); showHome(false); renderAll(); if (window.innerWidth < 1024) setNav(false); });
+    $('nav-decks').addEventListener('click', e => { const b = e.target.closest('[data-deck]'); if (!b) return; state.activeDeckId = b.dataset.deck; saveState(); $('flash-view').classList.contains('hidden') ? showHome(false) : showFlash(); renderAll(); if (window.innerWidth < 1024) setNav(false); });
 
     function deleteDeck(id) {
       const d = state.decks.find(x => x.id === id); if (!d) return;
@@ -1637,6 +1644,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       return { p, a, g, c, total: d.questions.length, ungraded: d.questions.filter(q => !q.answer).length };
     }
     function showHome(on) {
+      $('flash-view').classList.add('hidden');
       $('home-view').classList.toggle('hidden', !on);
       $('workspace').classList.toggle('hidden', on);
       if (on) renderHome();
@@ -1881,6 +1889,78 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       };
     })();
 
+    // Shared Gemini helper: Auto routing, per-model spacing, one fallback retry on 429/503
+    window.GEM = { sp: { 'gemini-flash-lite-latest': 4000, 'gemini-flash-latest': 12000 }, last: {}, route: k => k === 'slides' ? ['gemini-flash-latest', 'gemini-flash-lite-latest'] : ['gemini-flash-lite-latest', 'gemini-flash-latest'] };
+    window.gemGen = async ({ kind = 'bulk', prompt, temp = .4, signal }) => {
+      const key = localStorage.getItem('iolite_gemini_key') || ''; if (!key) throw new Error('Save your Gemini key in Settings, AI first.');
+      const ms = GEM.route(kind);
+      for (let i = 0; i < 2; i++) {
+        const m = ms[i], w = (GEM.sp[m] || 4000) - (Date.now() - (GEM.last[m] || 0)); if (w > 0) await new Promise(r => setTimeout(r, w));
+        GEM.last[m] = Date.now();
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: temp } }) });
+        if (r.ok) { const d = await r.json(), t = ((d.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```(?:json)?|```$/gm, '').trim(); if (!t) throw new Error('Gemini sent an empty reply. Try again.'); return t; }
+        if (i === 0 && (r.status === 429 || r.status === 503)) continue;
+        throw await gemErr(r);
+      }
+    };
+    // Flashcards tab. Data: deck.flash = { src, t, cards: [{ f, b, k: 0|1|2, s: 0|1 }] }
+    (function () {
+      const D = () => getActiveDeck(), F = () => (D() || {}).flash, V = () => $('flash-view');
+      let ord = [], pos = 0, flip = false, only = false;
+      const build = keep => { const f = F(); ord = f ? f.cards.map((c, i) => i).filter(i => !only || f.cards[i].s) : []; if (!keep) pos = 0; pos = Math.min(pos, Math.max(ord.length - 1, 0)); flip = false; };
+      const cur = () => { const f = F(); return f ? f.cards[ord[pos]] : null; };
+      function render() {
+        const d = D(), f = F(), has = !!(f && f.cards.length), s = $('fl-src').querySelector('option[value="s"]');
+        $('fl-deck').textContent = d ? d.name : ''; $('fl-empty').classList.toggle('hidden', has); $('fl-stage').classList.toggle('hidden', !has);
+        s.disabled = !(d && Array.isArray(d.slides) && d.slides.length); if (s.disabled && $('fl-src').value === 's') $('fl-src').value = 'q';
+        if (!has) return;
+        const c = cur(), n = ord.length;
+        $('fl-got').textContent = f.cards.filter(x => x.k === 1).length; $('fl-learn').textContent = f.cards.filter(x => x.k === 2).length;
+        $('fl-pos').textContent = n ? (pos + 1) + ' / ' + n : 'No starred cards'; $('fl-bar').style.width = (n ? (pos + 1) / n * 100 : 0) + '%';
+        $('fl-front').innerHTML = c ? formatMathText(c.f) : 'No starred cards yet. Press K on a card to star it.'; $('fl-back').innerHTML = c ? formatMathText(c.b) : '';
+        $('fl-front').setAttribute('aria-hidden', flip); $('fl-back').setAttribute('aria-hidden', !flip);
+        $('fl-card').classList.toggle('on', flip && !!c); $('fl-card').setAttribute('aria-label', flip ? 'Answer. Press Space to show the question.' : 'Question. Press Space to show the answer.');
+        $('fl-star').textContent = c && c.s ? '★' : '☆'; $('fl-star').setAttribute('aria-pressed', !!(c && c.s)); $('fl-star-only').setAttribute('aria-pressed', only);
+      }
+      const flipIt = () => { if (!cur()) return; flip = !flip; render(); };
+      const go = d => { if (!ord.length) return; const was = flip; pos = (pos + d + ord.length) % ord.length; flip = false; $('fl-card').classList.remove('on'); was ? setTimeout(render, 220) : render(); };
+      const mark = k => { const c = cur(); if (!c) return; c.k = k; F().t = Date.now(); saveState(); if (pos < ord.length - 1) go(1); else { flip = false; render(); } };
+      const starIt = () => { const c = cur(); if (!c) return; c.s = c.s ? 0 : 1; F().t = Date.now(); saveState(); render(); };
+      const shuf = () => { for (let i = ord.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [ord[i], ord[j]] = [ord[j], ord[i]]; } pos = 0; flip = false; render(); showToast('Shuffled', 'info'); };
+      async function gen() {
+        const d = D(), n = +$('fl-n').value, src = $('fl-src').value, btn = $('fl-gen'), m = $('fl-msg'); if (!d) return;
+        let mat = src === 's'
+          ? (d.slides || []).map((s, i) => 'Slide ' + (i + 1) + ': ' + (typeof s === 'string' ? s : Object.values(s).flat(2).filter(v => typeof v === 'string').join(' | '))).join('\n')
+          : d.questions.map((q, i) => (i + 1) + '. ' + q.question + (q.options && q.options.length ? '\n' + q.options.join('\n') + '\nAnswer: ' + (q.answer || '?') : '') + (q.modelAnswer ? '\nModel answer: ' + q.modelAnswer : '') + (q.explanation ? '\nNote: ' + q.explanation : '')).join('\n\n');
+        mat = mat.slice(0, 40000); if (mat.length < 100) { m.textContent = 'Not enough material in this deck.'; return; }
+        const prompt = 'Write ' + n + ' study flashcards from the material below. Each card tests one fact or idea: the front is a short question or term, the back is a clear answer of at most 2 sentences. Use only facts in the material. Do not repeat a card. For multiple-choice items, use the keyed correct option as the answer and never mention option letters. Use plain text with Unicode subscripts and superscripts (H₂O, m²). Reply with only a JSON array of objects shaped {"front": string, "back": string}.\n\nMATERIAL:\n' + mat;
+        btn.disabled = true; m.textContent = 'Writing cards. This can take up to a minute...';
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 90000);
+        try {
+          const arr = JSON.parse(await gemGen({ kind: 'bulk', prompt, signal: ctl.signal })), cards = (Array.isArray(arr) ? arr : []).filter(x => x && x.front && x.back).slice(0, n).map(x => ({ f: String(x.front).trim(), b: String(x.back).trim(), k: 0, s: 0 }));
+          if (!cards.length) throw new Error('Gemini did not return usable cards. Try again.');
+          d.flash = { src, t: Date.now(), cards }; saveState(); build(); render(); m.textContent = ''; showToast(cards.length + ' cards added.', 'success');
+        } catch (x) { m.textContent = x.name === 'AbortError' ? 'That took too long. Try fewer cards.' : (x.message && !/JSON|Unexpected/.test(x.message) ? x.message : 'Could not read Gemini’s reply. Try again.'); }
+        finally { clearTimeout(tm); btn.disabled = false; }
+      }
+      const B = (id, fn) => $(id).onclick = e => { fn(); if (e.detail) e.currentTarget.blur(); };
+      B('fl-prev', () => go(-1)); B('fl-next', () => go(1)); B('fl-got-btn', () => mark(1)); B('fl-learn-btn', () => mark(2)); B('fl-star', starIt); B('fl-shuf', shuf);
+      B('fl-star-only', () => { only = !only; build(); render(); });
+      B('fl-reset', () => { const f = F(); if (!f) return; f.cards.forEach(c => c.k = 0); f.t = Date.now(); saveState(); render(); });
+      $('fl-card').onclick = flipIt;
+      $('fl-gen').onclick = () => { const f = F(); f && f.cards.length ? askConfirm('Replace flashcards?', 'New cards replace this deck’s current set and clear its marks and stars.', gen) : gen(); };
+      window.showFlash = () => { $('home-view').classList.add('hidden'); $('workspace').classList.add('hidden'); V().classList.remove('hidden'); build(); render(); renderNav(); };
+      window.addEventListener('keydown', e => {
+        if (V().classList.contains('hidden') || e.ctrlKey || e.metaKey || e.altKey || anyModalOpen()) return;
+        const ae = document.activeElement, tag = ae.tagName; if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+        const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+        if (k === 'Enter') { if (ae.id === 'fl-card') { e.preventDefault(); e.stopImmediatePropagation(); flipIt(); } else if (!/BUTTON|A/.test(tag)) e.stopImmediatePropagation(); return; }
+        const own = { ' ': () => { if (tag === 'BUTTON') ae.blur(); flipIt(); }, ArrowLeft: () => go(-1), ArrowRight: () => go(1), S: shuf, K: starIt };
+        if (own[k]) { e.preventDefault(); e.stopImmediatePropagation(); own[k](); }
+        else if (/^[A-Z0-9]$/.test(k) && !'HNPIT'.includes(k)) e.stopImmediatePropagation();
+      }, true);
+    })();
+
     // Boot
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
@@ -1915,6 +1995,7 @@ html[data-wm="black"] #app-nav .wordmark{font-family:'IoliteBlack','UnifrakturCo
 html[data-wm="fraktur"] #app-nav .wordmark{font-family:'UnifrakturMaguntia',serif!important}
 @media(max-width:640px){header>div{height:4rem!important;min-height:4rem!important}#side-nav .nav-head,nav>div:first-child{height:4.3rem!important;min-height:4.3rem!important}}
 </style>
+<style id="fl-css">.fl-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:.75rem}.fl-top h2{font-size:1.6rem}.fl-sub{font:600 .75rem 'Inter',system-ui,sans-serif;color:#94a3b8;text-transform:none}.fl-gen,.fl-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}.fl-row{justify-content:center}.fl-stage{display:flex;flex-direction:column;gap:1rem}.fl-stage.hidden,#fl-empty.hidden{display:none}.fl-b,#flash-view select{font:500 .8rem/1 'Inter',system-ui,sans-serif!important;text-transform:none!important;padding:.6rem .85rem;border-radius:.6rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-base,20 27 42));color:#e2e8f0;cursor:pointer}.fl-b:hover{border-color:rgb(var(--ac,148 169 252))}.fl-b.pri{background:rgb(var(--ac,148 169 252)/.18);border-color:rgb(var(--ac,148 169 252));color:#fff}.fl-b[aria-pressed=true]{border-color:#facc15;color:#facc15}.fl-b:disabled{opacity:.5;cursor:not-allowed}.fl-cnt{font:600 .8rem 'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-transform:none}.fl-bar{height:6px;border-radius:9px;background:rgb(var(--c-border,46 52 98)/.6);overflow:hidden}#fl-bar{height:100%;background:linear-gradient(90deg,rgb(var(--ac,148 169 252)),#34d399);transition:width .25s}.fl-scene{perspective:1400px}#fl-card{position:relative;height:min(52vh,360px);min-height:240px;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1);cursor:pointer;outline-offset:4px}#fl-card.on{transform:rotateY(180deg)}.fl-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:2rem 1.5rem 1.5rem;overflow:auto;border-radius:1.1rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-base,20 27 42));backface-visibility:hidden;-webkit-backface-visibility:hidden;font:400 1.15rem/1.55 'Inter',system-ui,sans-serif!important;text-transform:none!important;color:#e2e8f0;box-shadow:0 18px 40px -22px rgb(var(--ac,148 169 252)/.45)}.fl-back{transform:rotateY(180deg);border-color:rgb(var(--ac,148 169 252)/.6)}.fl-face:before{position:absolute;top:.7rem;left:1rem;font:700 .62rem 'Inter',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#64748b}#fl-front:before{content:'Question'}#fl-back:before{content:'Answer'}@media (prefers-reduced-motion:reduce){#fl-card,#fl-bar{transition:none}}</style>
 <style id="tb-fix">#app-nav>div:first-child{height:calc(4rem + 1px)!important;padding:0 .75rem!important;gap:.5rem!important;position:relative;box-shadow:0 1px 0 rgba(129,140,248,.25),0 10px 30px -18px rgba(99,102,241,.7)}#app-nav #nav-close-btn{position:absolute;top:.5rem;right:.5rem;margin:0}#app-nav .wordmark{overflow:visible!important;text-overflow:clip!important}@media(min-width:1024px){body:not(.nav-open){padding-left:4.25rem}#nav-toggle-btn{display:none!important}#app-nav{transform:none!important;width:4.25rem!important;transition:width .25s ease}body.nav-open #app-nav{width:15rem!important}#app-nav .nav-item{white-space:nowrap}#app-nav .nav-item svg{width:20px;height:20px}body:not(.nav-open) #app-nav>div:first-child{justify-content:center;padding:0!important}body:not(.nav-open) #app-nav>div:first-child>:not(#nav-close-btn){display:none}body:not(.nav-open) #app-nav #nav-close-btn{position:static}body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding:.65rem 0;gap:0;position:relative}body:not(.nav-open) #app-nav .nav-item>span:not(.sp-av){display:none}body:not(.nav-open) #app-nav .nav-item.active{box-shadow:none}body:not(.nav-open) #app-nav .nav-item #nav-report-badge:not(.hidden){display:block;position:absolute;top:.45rem;right:.9rem;width:.5rem;height:.5rem;padding:0;font-size:0;border-radius:9999px;background:#fbbf24}body:not(.nav-open) #app-nav>div:nth-child(3){height:0;font-size:0;padding:0;margin:.5rem .9rem;border-top:1px solid #2b3160;overflow:hidden}body:not(.nav-open) #nav-decks{visibility:hidden;overflow:hidden}body:not(.nav-open) #nav-acct{padding:.35rem 0}body:not(.nav-open) #nav-acct .sp-dot{position:absolute;right:.5rem;bottom:.2rem;width:.75rem;height:.75rem;box-sizing:border-box;border:2px solid #13161f}body:not(.nav-open) #app-nav [data-tip]:hover::after{content:attr(data-tip);position:absolute;left:calc(100% + .6rem);top:50%;transform:translateY(-50%);background:#1b1f2e;color:#e2e8f0;font-size:.75rem;font-weight:500;padding:.35rem .6rem;border-radius:.5rem;border:1px solid #2b3160;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap;z-index:50}body.nav-open #app-nav .nav-item>span{animation:navIn .3s ease}}@keyframes navIn{from{opacity:0}to{opacity:1}}#app-nav{box-shadow:1px 0 0 rgba(129,140,248,.14),10px 0 32px -14px rgba(0,0,0,.65)}#app-nav .nav-item{color:#94a3b8;border-radius:.7rem}#app-nav .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}#app-nav .nav-item.active{background:rgba(99,102,241,.18);color:#c7d2fe;box-shadow:none}#app-nav>div:last-child{border-color:rgba(129,140,248,.14)}#nav-decks{scrollbar-width:thin;scrollbar-color:#2b3160 transparent}button:not(:disabled):active,.nav-item:active{transform:scale(.97);filter:brightness(.92)}button:focus-visible,.nav-item:focus-visible{outline:2px solid #818cf8;outline-offset:2px}.sp-btn:disabled{opacity:.5;cursor:not-allowed}.is-busy{pointer-events:none;opacity:.85}.is-busy::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.45em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.1em;animation:fxSpin .7s linear infinite}.is-ok{border-color:#34d399!important;color:#6ee7b7!important}.is-err{border-color:#f87171!important;color:#fca5a5!important}@keyframes fxSpin{to{transform:rotate(360deg)}}#app-nav>div:first-child>.min-w-0>div:nth-child(2){font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#open-upload-btn,#home-upload-btn,#sidebar-upload-btn,#hdr-av{font-family:'Inter',system-ui,sans-serif!important;text-transform:none!important;letter-spacing:normal!important;white-space:nowrap;line-height:1.25}#home-upload-btn{padding:.6rem 1rem!important;min-height:2.5rem}#open-upload-btn svg{flex:none}#home-upload-btn,#nav-import-btn{display:none!important}</style><style id="hdr-compact">header>div{height:4rem!important;min-height:4rem!important}#app-nav>div:first-child{height:calc(4rem + 1px)!important;min-height:calc(4rem + 1px)!important}html header #brand h1.wordmark-title,html[data-wm] header #brand h1.wordmark-title{font-size:1.9rem!important;line-height:1.1!important;padding:0 .2em .08em 0!important;letter-spacing:.03em!important}header #brand>div{display:flex;flex-direction:column;justify-content:center;overflow:visible!important}header #brand p{margin:-.1rem 0 0!important;line-height:1.15!important}</style>
 <style id="ui-tidy">@media(min-width:640px){#deck-tools{gap:.4rem}#deck-tools button{padding:.4rem .75rem!important;min-height:0!important}#deck-tools::after{content:"";flex-basis:100%;order:98;height:0}#deck-tools:not(.show-more)::after{display:none}#tools-more-btn{order:0!important}#deck-tools:not(.show-more) :is(#shuffle-btn,#rename-deck-btn,#reset-deck-btn,#delete-deck-btn){display:none}#deck-tools :is(#shuffle-btn,#rename-deck-btn,#reset-deck-btn,#delete-deck-btn){order:99}#deck-tools #reset-deck-btn{margin-left:0!important}#deck-tools.show-more #delete-deck-btn{position:static!important;box-shadow:none}}
 [id^=stat-]{font-family:'Inter',system-ui,sans-serif!important;font-variant-numeric:tabular-nums;letter-spacing:0!important}
