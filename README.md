@@ -1,26 +1,63 @@
 # Iolite
-Iolite: interactive quiz and study app. Turns quiz documents into interactive quizzes.
-Live at https://aexnsem.github.io/Iolite/
 
-## Done
+Interactive quiz and study app. Turns quiz documents into interactive MCQ decks, tracks your progress, and syncs across devices.
+
+**Live:** https://aexnsem.github.io/iolite/
+
+## Features
 - Built-in deck: EASC 321 practice exam (100 questions with answers)
-- Imports PDF, DOCX, PPTX, TXT, CSV, JSON
-- Removes repeated PDF headers/footers and section headings
-- Keeps superscripts and subscripts in most documents
-- Logo, outline icons, roomier layout, backup and restore
-- Settings and account panel (profile, sync, fonts, Gemini key, backup, shortcuts, help)
-- Font pairings and separate heading/body fonts, larger fluid headings, favicon and search description
-- Phone layout: bottom navigation, minimal top bar, full-screen settings and question-navigator sheets, safe-area padding
-- Gemini question generation from pasted text or a loaded file (your own key, kept in localStorage; untested)
-- Google sign-in and sync code (off until firebase-config.js is filled; untested)
+- Import PDF, DOCX, PPTX, TXT, CSV, JSON, or paste raw text
+- Cleans repeated PDF headers/footers and section headings; keeps superscripts and subscripts
+- Practice and exam modes, shuffle, question navigator, retry missed, dashboard and per-deck report
+- Decks can be renamed, grouped, reset or deleted; combo decks merge several decks
+- Backup and restore (JSON)
+- Responsive layout: sidebar on desktop, bottom navigation and full-screen sheets on phones
 
-## Not done
-- Testing in browsers and on iPhone
+## Themes and fonts
+- Ten colour themes: Deep, Dusk, Graphite, Moss, Mist, Day, Warm, Sepia, Rose, Crimson
+- Optional tilt and glow effects (Settings)
+- Typography: Cinzel for h1-h3, Inter for body text, quiz questions/options, buttons and inputs, UnifrakturMaguntia for the Iolite wordmark (wordmark style presets via `data-wm`)
+
+## Cloud sync (Firebase)
+Sign in with Google (Settings > Account) to sync decks and progress.
+- Decks are stored one document per deck at `users/{uid}/decks/{deckId}`; progress and active deck at `users/{uid}/meta/state`
+- Per-deck merge on pull; newest progress wins per question
+- Auto-pull on load and when the tab becomes visible; manual **Sync Now** in Settings
+- A deck over about 900 KB stays on the device and is not synced (a warning is shown)
+- Sync is off until `firebase-config.js` holds a real config
+
+### Firebase setup
+1. Create a Firebase project and add a Web app. Paste its config into `firebase-config.js`.
+2. Authentication > Sign-in method > enable Google.
+3. Authentication > Settings > Authorized domains > add `aexnsem.github.io`.
+4. Firestore Database > create database, then paste `firestore.rules` into Rules and publish. The rules allow each signed-in user to read and write only `users/{their uid}/**`.
+
+## Gemini (AI) setup
+Optional. Used for AI question generation and the tutor panel on the question screen.
+1. Create a key at https://aistudio.google.com/.
+2. Settings > Gemini > paste the key > Save > Test.
+3. The key is kept in this browser's localStorage only. It is never synced.
+- Model: Auto routing by default (Flash Lite for bulk tasks, Flash for outlines and slides), with spaced-out requests and a single retry on 429/503 errors. You can pick a model manually in Settings.
+- Free-tier quotas apply; if you hit a limit, wait a minute and retry.
+
+## Offline / install (PWA)
+- `sw.js` caches the app shell (network-first, so updates arrive when online) and Google Fonts and Firebase SDK files (cache-first)
+- Firestore, Auth and Gemini requests are never intercepted
+- `manifest.webmanifest` makes the app installable (Add to Home Screen)
+- After one online visit the app opens offline; sync and AI resume when back online
 
 ## Files
-index.html (app), sync.js (sign-in), firebase-config.js (your settings),
-firestore.rules (paste into Firebase; keeps each person's data private)
+- `index.html` - the app (markup, CSS, JS)
+- `sync.js` - Google sign-in and Firestore sync
+- `firebase-config.js` - your Firebase web config
+- `firestore.rules` - Firestore security rules
+- `sw.js` - service worker
+- `manifest.webmanifest` and icon files - PWA install metadata
 
-## Publish
-Upload all files to a public GitHub repository, then Settings > Pages >
-Deploy from a branch > main, / (root).
+## Publish (GitHub Pages)
+Upload all files to a public GitHub repository, then Settings > Pages > Deploy from a branch > `main`, `/ (root)`. The site is served at `https://<user>.github.io/<repo>/`.
+
+## Planned
+- Flashcard and short-answer (theory) modes
+- Slides from a course outline plus uploaded questions, and question generation from slides
+- Weak-question review queue, exam countdown timer, bookmarks and flags, daily streak history
