@@ -1790,8 +1790,6 @@ html[data-theme="graphite"]{--c-base:19 20 23;--c-card:30 32 36;--c-elev:42 44 5
 html[data-theme="moss"]{--c-base:14 24 20;--c-card:22 36 31;--c-elev:31 50 43;--c-border:62 92 80;--c-nav:17 29 24;--ac:104 190 166;--ach:164 222 205;--s1:#12211b;--s2:#0b1411;--s3:#1b2e26;--tx:#eaf1e4;--hd:#eef4d2;--tx2:#bccdc2;--tx3:#8aa396}
 html[data-theme="dusk"]{--c-base:27 21 18;--c-card:39 31 26;--c-elev:54 44 36;--c-border:94 77 62;--c-nav:31 25 21;--ac:228 172 98;--ach:244 208 148;--s1:#261e19;--s2:#171110;--s3:#31281f;--tx:#f5ead8;--hd:#f6e3b9;--tx2:#d4c4ac;--tx3:#a3927a}
 html[data-theme="crimson"]{--c-base:24 12 15;--c-card:36 18 22;--c-elev:51 26 31;--c-border:98 52 60;--c-nav:28 14 18;--ac:232 92 104;--ach:247 160 166;--s1:#27131a;--s2:#180b0e;--s3:#341a20;--tx:#f6e6e3;--hd:#f7dccb;--tx2:#d9bfbc;--tx3:#aa8a8a}
-html[data-theme="mist"]{filter:invert(1) hue-rotate(180deg) saturate(.4) brightness(.9) contrast(.95)}
-html[data-theme="sepia"]{filter:invert(1) hue-rotate(180deg) sepia(.75) saturate(.9) brightness(.86) contrast(.95)}
 html:is([data-theme="mist"],[data-theme="sepia"]) :is(.bg-accentIndigo,.bg-emerald-600,.bg-wrongCoral,.sp-btn.pri,.sp-av,.sp-dot,.sw,.ai-form button){filter:invert(1) hue-rotate(180deg)}
 html:is([data-theme="graphite"],[data-theme="moss"],[data-theme="dusk"],[data-theme="crimson"]){& body{background-color:rgb(var(--c-base));background-image:radial-gradient(60rem 30rem at 50% -8rem,rgb(var(--ac)/.14),transparent),radial-gradient(40rem 30rem at 100% 100%,rgb(var(--ac)/.05),transparent)}
 & :is(.text-white,.text-slate-100){color:var(--tx)}
@@ -1861,13 +1859,11 @@ html:is([data-theme="graphite"],[data-theme="moss"],[data-theme="dusk"],[data-th
 .app-icon{width:2.25rem;height:2.25rem;border-radius:.65rem;flex:none;box-shadow:0 0 18px rgba(99,102,241,.45)}
 @property --tilt{syntax:'<number>';inherits:true;initial-value:262}
 :root{--c-base:11 13 33;--c-card:20 23 53;--c-elev:28 32 71;--c-border:46 52 98;--c-nav:13 15 38;color-scheme:dark}
-/* Pale Blue (Day) and Champagne (Warm) are the deep palette flipped light, so contrast is preserved everywhere */
-html[data-theme="day"]{filter:invert(1) hue-rotate(180deg) saturate(.85) brightness(.9) contrast(.95)}
-html[data-theme="warm"]{filter:invert(1) hue-rotate(180deg) sepia(.5) saturate(1.1)}
-html[data-theme="day"] :is(.bg-accentIndigo,.bg-emerald-600,.bg-wrongCoral,.sp-btn.pri,.sp-av,.sp-dot,.sw,.ai-form button),
-html[data-theme="whtml[data-theme="warm"]{filter:invert(1) hue-rotate(180deg) sepia(.5) saturate(1.05) brightness(.9) contrast(.95)}
-html[data-theme="rose"]{filter:invert(1) hue-rotate(180deg) sepia(.45) saturate(1.1) hue-rotate(-42deg) brightness(.9) contrast(.95)}
-html[data-theme="rose"] :is(.bg-accentIndigo,.bg-emerald-600,.bg-wrongCoral,.sp-btn.pri,.sp-av,.sp-dot,.sw,.ai-form button){filter:invert(1) hue-rotate(180deg)}
+html[data-theme="day"]{filter:invert(1) hue-rotate(180deg) brightness(.94);--c-base:20 27 42;--c-card:9 15 28;--c-elev:3 8 18;--c-border:54 65 89;--c-nav:27 36 53;--tx:#c9d0e7;--hd:#d7def9;--tx2:#a3acc7;--tx3:#7f87a3}
+html[data-theme="warm"]{filter:invert(1) hue-rotate(180deg) brightness(.94);--c-base:41 31 5;--c-card:30 20 0;--c-elev:20 12 0;--c-border:83 68 35;--c-nav:54 42 16;--tx:#d4cabb;--hd:#e3d8ca;--tx2:#b4a794;--tx3:#8e826a}
+html[data-theme="mist"]{filter:invert(1) hue-rotate(180deg) brightness(.94);--c-base:23 29 35;--c-card:12 17 22;--c-elev:5 9 14;--c-border:56 65 74;--c-nav:31 38 44;--tx:#cad3db;--hd:#d7dfe8;--tx2:#a2adb8;--tx3:#7c8791}
+html[data-theme="sepia"]{filter:invert(1) hue-rotate(180deg) brightness(.94);--c-base:65 48 14;--c-card:51 36 4;--c-elev:40 27 0;--c-border:113 92 52;--c-nav:76 59 25;--tx:#d7c8b5;--hd:#e5d8c7;--tx2:#b7a68f;--tx3:#958266}
+html[data-theme="rose"]{filter:invert(1) hue-rotate(180deg) brightness(.94);--c-base:49 27 30;--c-card:33 15 18;--c-elev:20 6 8;--c-border:106 67 76;--c-nav:63 39 43;--tx:#edcbd4;--hd:#f5d8e0;--tx2:#d2a7b2;--tx3:#ac818c}
 .sw{display:inline-block;width:1rem;height:1rem;border-radius:50%;margin-right:.45rem;vertical-align:-.15rem;border:1px solid rgba(255,255,255,.35)}
 body{transition:--tilt 1.4s ease}
 body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background:linear-gradient(90deg,transparent,hsl(var(--tilt) 70% 62%/.6) 50%,transparent) top/100% 2px no-repeat,radial-gradient(55% 35% at 100% 0,hsl(var(--tilt) 65% 58%/.1),transparent 70%)}@media(prefers-reduced-motion:reduce){body{transition:none}}</style>
