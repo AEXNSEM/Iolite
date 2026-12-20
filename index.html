@@ -1759,6 +1759,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       if (window.repairAll) repairAll();
+      if (window.ensureUids) { ensureUids(true); if (window.uidRestore) uidRestore(); }
       renderAll();
       showHome(true);
       applySettings();
@@ -2047,12 +2048,17 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
 </script>
 <script>document.addEventListener('click',function(e){if(innerWidth<640)return;var t=document.getElementById('deck-tools');if(t&&t.classList.contains('show-more')&&!e.target.closest('#tools-more-btn')){t.classList.remove('show-more');var b=document.getElementById('tools-more-btn');if(b)b.textContent='More'}});</script>
 <script>document.getElementById('ask-ai-btn').onclick=function(){var k;try{k=localStorage.getItem('iolite_gemini_key')}catch(e){}if(!k){var o=document.getElementById('ai-open-set');if(o){o.click()}else{try{NAV.settings();var b=document.querySelector('#sp-list [data-sec="ai"]');if(b)b.click()}catch(e){}}return}var fb=document.getElementById('feedback-box'),p=document.getElementById('ai-panel');if(!fb||fb.classList.contains('hidden')||!p){showToast('Answer the question in Instant Feedback mode first, then ask the tutor.','info');return}p.scrollIntoView({behavior:'smooth',block:'center'});var g=document.getElementById('ai-go');if(g)g.click();else{var q=document.getElementById('ai-q');if(q)q.focus()}};</script> <script>(function(){function h(s){var x=2166136261;for(var i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return(x>>>0).toString(36)}
-window.ensureUids=function(){var n=0,by={};(state.decks||[]).forEach(function(d){by[d.id]=d});
+window.ensureUids=function(nosave){var n=0,by={};(state.decks||[]).forEach(function(d){by[d.id]=d});
 (state.decks||[]).forEach(function(d){if(d.combo||!Array.isArray(d.questions))return;var seen={};d.questions.forEach(function(q){if(q&&q.uid)seen[q.uid]=1});
 d.questions.forEach(function(q){if(!q||q.uid)return;var b=h(d.id+'|'+q.question+'|'+(q.options||[]).join('|')),u=b,k=1;while(seen[u])u=b+'-'+(++k);seen[u]=1;q.uid=u;n++})});
 (state.decks||[]).forEach(function(d){if(!d.combo||!Array.isArray(d.questions))return;d.questions.forEach(function(q){if(!q||q.uid)return;var s=by[q.src],sq=s&&s.questions[q.si];if(sq&&sq.uid){q.uid=sq.uid;n++}})});
-if(n)try{saveState()}catch(e){}return n};
+if(n&&!nosave)try{saveState()}catch(e){}return n};
 var r0=renderAll;renderAll=function(){try{ensureUids()}catch(e){}return r0.apply(this,arguments)};})();</script>
+<script>(function(){
+function deriveAu(){(state.decks||[]).forEach(function(d){if(d.combo||!Array.isArray(d.questions))return;var p=state.progress&&state.progress[d.id];if(!p||!p.answers)return;var au={};Object.keys(p.answers).forEach(function(i){var q=d.questions[+i];if(q&&q.uid)au[q.uid]=p.answers[i]});p.au=au})}
+var s0=saveState;saveState=function(){try{deriveAu()}catch(e){}return s0.apply(this,arguments)};
+window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.combo||!Array.isArray(d.questions))return;var p=state.progress&&state.progress[d.id];if(!p||!p.au)return;var a={};d.questions.forEach(function(q,i){if(q&&q.uid&&p.au[q.uid]!==undefined)a[i]=p.au[q.uid];else if(q&&!q.uid&&p.answers&&p.answers[i]!==undefined)a[i]=p.answers[i]});if(JSON.stringify(a)!==JSON.stringify(p.answers||{})){p.answers=a;p.order=[];p.missedOnly=false;p.currentIdx=Math.min(p.currentIdx||0,Math.max(0,d.questions.length-1));n++}});return n};
+})();</script>
 <script type="module" src="sync.js"></script>
 </body>
 </html>
