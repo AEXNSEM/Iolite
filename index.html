@@ -1548,7 +1548,6 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       const d = getActiveDeck(), n = d ? d.questions.filter(q => !q.answer).length : 0, b = $('fix-key-btn');
       b.classList.toggle('hidden', !n); b.textContent = `${n} ungraded question${n > 1 ? 's' : ''} — add answer key`;
     }
-    function extractKeyMap(t) { return extractKey(t); }
     $('home-btn').onclick = () => showHome(true);
     $('home-upload-btn').onclick = openUploadModal;
     $('home-continue').onclick = () => showHome(false);
