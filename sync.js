@@ -14,7 +14,7 @@ async function start() {
 
   window.ioliteAuth = { signIn: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(() => showToast('Sign-in failed. Open the link in Safari or Chrome and try again.', 'error')), signOut: () => A.signOut(auth).then(() => location.reload()) };
 
-  let uid = null, ready = false, timer, chain = Promise.resolve(), sent = {};
+  let uid = null, ready = false, timer, chain = Promise.resolve(), sent = {}; const big = new Set((() => { try { return JSON.parse(localStorage.getItem('ptq_big') || '[]'); } catch (e) { return []; } })());
   const ref = (...p) => F.doc(db, 'users', uid, ...p);
   const stamp = () => +localStorage.getItem('ptq_at') || 0;
   let last = JSON.stringify(state);
@@ -30,9 +30,9 @@ async function start() {
     try {
       const at = stamp() || Date.now(), real = state.decks.filter(d => !d.combo), combo = new Set(state.decks.filter(d => d.combo).map(d => d.id));       for (const d of real) {
         const json = JSON.stringify(d);
-        if (sent[d.id] !== json) { await F.setDoc(ref('decks', String(d.id)), { json }); sent[d.id] = json; }
+        const key = String(d.id); if (json.length > 225000 && new Blob([json]).size > 900000) { if (!big.has(key)) showToast('"' + (d.name || 'A deck') + '" is too large to sync (over 900 KB). It stays on this device.', 'warn'); big.add(key); continue; } big.delete(key); if (sent[d.id] !== json) { await F.setDoc(ref('decks', String(d.id)), { json }); sent[d.id] = json; }
       }
-      const prog = {}; for (const id in state.progress) if (!combo.has(id)) prog[id] = state.progress[id];       await F.setDoc(ref('meta', 'state'), { at, ids: real.map(d => String(d.id)), active: state.activeDeckId, progress: JSON.stringify(prog) });       if (!stamp()) localStorage.setItem('ptq_at', at);       localStorage.setItem('ptq_base', at);
+      localStorage.setItem('ptq_big', JSON.stringify([...big])); const prog = {}; for (const id in state.progress) if (!combo.has(id) && !big.has(id)) prog[id] = state.progress[id];       const pjs = JSON.stringify(prog); if (pjs.length > 225000 && new Blob([pjs]).size > 900000) { showToast('Your progress is too large to sync. It stays on this device.', 'error'); dispatchEvent(new CustomEvent('iolite-sync-error')); return; } await F.setDoc(ref('meta', 'state'), { at, ids: real.filter(d => !big.has(String(d.id))).map(d => String(d.id)), active: state.activeDeckId, progress: pjs });       if (!stamp()) localStorage.setItem('ptq_at', at);       localStorage.setItem('ptq_base', at);
       localStorage.setItem('ptq_uid', uid);
       localStorage.setItem('ptq_synced_at', Date.now()); dispatchEvent(new CustomEvent('iolite-sync'));
     } catch (e) { dispatchEvent(new CustomEvent('iolite-sync-error')); showToast('Sync failed. Your work is still saved on this device.', 'error'); }
@@ -49,7 +49,7 @@ async function start() {
       const dk = JSON.parse(s.data().json); if (!dk.combo) decks.push(dk);
     }
     if (first) state.decks.forEach(d => { if (!m.ids.includes(String(d.id))) decks.push(d); });
-    const keep = {}; state.decks.forEach(d => { if ((d.combo || first) && state.progress[d.id]) keep[d.id] = state.progress[d.id]; });     decks.push(...state.decks.filter(d => d.combo && !decks.some(x => x.id === d.id)));     state = { decks, activeDeckId: m.active, progress: Object.assign(keep, JSON.parse(m.progress)) }; if (window.ensureUids) ensureUids(true); if (window.uidRestore) uidRestore(); snap(false);
+    const keep = {}; state.decks.forEach(d => { if ((d.combo || first || big.has(String(d.id))) && state.progress[d.id]) keep[d.id] = state.progress[d.id]; });     decks.push(...state.decks.filter(d => (d.combo || big.has(String(d.id))) && !decks.some(x => x.id === d.id)));     state = { decks, activeDeckId: m.active, progress: Object.assign(keep, JSON.parse(m.progress)) }; if (window.ensureUids) ensureUids(true); if (window.uidRestore) uidRestore(); snap(false);
     last = JSON.stringify(state);
     localStorage.setItem(STORAGE_KEY, last); localStorage.setItem('ptq_at', m.at); localStorage.setItem('ptq_base', m.at); localStorage.setItem('ptq_uid', uid);
     renderAll(); if (!soft) showHome(true); applySettings(); localStorage.setItem('ptq_synced_at', Date.now()); dispatchEvent(new CustomEvent('iolite-sync'));
