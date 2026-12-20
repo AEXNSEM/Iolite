@@ -2061,5 +2061,6 @@ var s0=saveState;saveState=function(){try{deriveAu()}catch(e){}return s0.apply(t
 window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.combo||!Array.isArray(d.questions))return;var p=state.progress&&state.progress[d.id];if(!p||!p.au)return;var a={};d.questions.forEach(function(q,i){if(q&&q.uid&&p.au[q.uid]!==undefined)a[i]=p.au[q.uid];else if(q&&!q.uid&&p.answers&&p.answers[i]!==undefined)a[i]=p.answers[i]});if(JSON.stringify(a)!==JSON.stringify(p.answers||{})){p.answers=a;p.order=[];p.missedOnly=false;p.currentIdx=Math.min(p.currentIdx||0,Math.max(0,d.questions.length-1));n++}});return n};
 })();</script>
 <script type="module" src="sync.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
 </body>
 </html>
