@@ -453,6 +453,14 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         <h3 class="text-2xl font-bold text-white">Deck Complete!</h3>
         <p id="summary-text" class="text-slate-300 text-sm max-w-md">You scored 0 / 0 (0%).</p>
         <div class="flex flex-wrap justify-center gap-3 mt-2">
+          <button id="summary-review-btn"
+            class="px-5 py-2.5 rounded-xl bg-bgElevated hover:border-accentIndigo border border-borderSubtle text-slate-200 text-sm font-semibold transition cursor-pointer">
+            Review Answers
+          </button>
+          <button id="summary-jump-btn"
+            class="px-5 py-2.5 rounded-xl bg-bgElevated hover:border-accentIndigo border border-borderSubtle text-slate-200 text-sm font-semibold transition cursor-pointer">
+            Jump to Question
+          </button>
           <button id="summary-retry-missed-btn"
             class="px-5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-sm font-semibold transition cursor-pointer">
             ↺ Retry Missed Questions
@@ -1316,6 +1324,20 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         renderAll();
         showToast('Deck reset cleanly.', 'info');
       });
+    };
+
+    document.getElementById('summary-review-btn').onclick = () => {
+      const prog = getDeckProgress(state.activeDeckId);
+      prog.mode = 'instant';
+      prog.currentIdx = 0;
+      prog.finished = false;
+      saveState();
+      renderQuiz();
+    };
+
+    document.getElementById('summary-jump-btn').onclick = () => {
+      document.getElementById('navigator-panel').classList.remove('hidden');
+      document.getElementById('navigator-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     };
 
     document.getElementById('summary-restart-btn').onclick = () => {
