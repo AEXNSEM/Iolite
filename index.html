@@ -2033,25 +2033,33 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     // Library manager (Step 2a). Interim modal UI; Step 3 turns it into the side drawer.
     (function () {
       const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
+      const dg = f => { if (f.scan || !f.parts.length) return ''; const d = f.parts.filter(p => p.st === 'done').length, n = f.parts.length, e = f.parts.some(p => p.st === 'error'); return d === n ? 'summarized' : e ? 'summary failed' : 'summaries ' + d + '/' + n; };
       async function render() {
         const L = $('lib-list'); let fs = [];
         try { fs = await ioliteStore.listFiles(); } catch (e) { L.innerHTML = ''; $('lib-msg').textContent = e.message; return; }
-        L.innerHTML = fs.map(f => '<div class="lib-row"><div style="min-width:0;flex:1"><b>' + E(f.name) + '</b><span class="fl-sub">' + [f.kind.toUpperCase(), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', f.course].filter(Boolean).map(E).join(' · ') + '</span></div>' + (f.srcUrl ? '<a href="' + E(f.srcUrl) + '" target="_blank" rel="noopener noreferrer">Open source ↗</a>' : '') + '<button class="fl-b" type="button" data-del="' + E(f.hash) + '" aria-label="Delete ' + E(f.name) + '">✕</button></div>').join('');
+        L.innerHTML = fs.map(f => '<div class="lib-row"><div style="min-width:0;flex:1"><b>' + E(f.name) + '</b><span class="fl-sub">' + [f.kind.toUpperCase(), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', dg(f), f.course].filter(Boolean).map(E).join(' · ') + '</span></div>' + (f.srcUrl ? '<a href="' + E(f.srcUrl) + '" target="_blank" rel="noopener noreferrer">Open source ↗</a>' : '') + (f.parts.some(p => p.st === 'error') ? '<button class="fl-b" type="button" data-retry="' + E(f.hash) + '">Retry summary</button>' : '') + '<button class="fl-b" type="button" data-del="' + E(f.hash) + '" aria-label="Delete ' + E(f.name) + '">✕</button></div>').join('');
         $('lib-courses').innerHTML = [...new Set(fs.map(f => f.course).filter(Boolean))].map(c => '<option value="' + E(c) + '">').join('');
         try { const u = await ioliteStore.usage(); $('lib-meter').textContent = mb(u.own) + ' stored' + (u.quota ? ' · device ' + Math.round(u.pct * 100) + '% full' : ''); } catch (e) {}
       }
+window.libRender = render;
       $('lib-btn').onclick = () => { $('lib-msg').textContent = ''; render(); openM('lib-modal'); };
       $('lib-add').onclick = () => $('lib-file').click();
       $('lib-file').onchange = async e => {
         const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
         $('lib-add').disabled = true;
         const r = await ioliteIngest.addMany(fs, { course: $('lib-course').value.trim().slice(0, 40), srcUrl: fs.length === 1 ? $('lib-url').value.trim() : '', onStatus: t => { $('lib-msg').textContent = t; }, same: (s, f) => confirm('"' + s.name + '" is already in your library with the same page count. Is "' + f.name + '" the same file? OK = yes (reuse it). Cancel = add it as a new file.') });
-        $('lib-add').disabled = false; $('lib-url').value = ''; $('lib-msg').textContent = r.summary; render();
+        $('lib-add').disabled = false; $('lib-url').value = ''; $('lib-msg').textContent = r.summary; render(); ioliteDigest.resume();
       };
       $('lib-list').onclick = e => {
-        const b = e.target.closest('[data-del]'); if (!b) return; const h = b.dataset.del;
+        const rt = e.target.closest('[data-retry]'); if (rt) { ioliteDigest.retry(rt.dataset.retry); return; } const b = e.target.closest('[data-del]'); if (!b) return; const h = b.dataset.del;
         askConfirm('Remove from library?', 'The file, its text and its images are deleted from this device only.', async () => { try { await ioliteStore.delFile(h); } catch (x) { $('lib-msg').textContent = x.message; } render(); });
       };
+    })();
+
+    // Digest queue wiring (Step 2b)
+    (function () {
+      ioliteDigest.onChange(s => { if ($('lib-modal').classList.contains('hidden')) return; if (s && s.msg) $('lib-msg').textContent = s.msg; if (window.libRender) libRender(); });
+      setTimeout(() => { try { if (localStorage.getItem('iolite_gemini_key')) ioliteDigest.resume(); } catch (e) {} }, 4000);
     })();
 
     // Boot
@@ -2364,6 +2372,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
 })();</script>
 <script src="store.js"></script>
 <script src="ingest.js"></script>
+<script src="digest.js"></script>
 <script type="module" src="sync.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
 </body>

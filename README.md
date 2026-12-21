@@ -66,3 +66,5 @@ Upload all files to a public GitHub repository, then Settings > Pages > Deploy f
 store.js keeps uploaded files, extracted text and images in IndexedDB on the device that added them. They are not synced. Files are keyed by a SHA-256 hash, so picking the same file again on another device re-links to the same record. Each file can also hold an optional source link (srcUrl) for an "Open source" button.
 
 ingest.js reads PDF, PPTX, DOCX and TXT files for the library: it saves the page text, splits long files into logical parts of 60 pages or slides, and keeps downscaled images from PPTX and DOCX files. The Library button in the quiz toolbar opens the manager.
+
+digest.js summarizes each 60-page part of a library file once with Gemini (your own key) and caches the summary on this device, so later tools reuse it instead of re-sending the whole file.
