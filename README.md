@@ -61,3 +61,6 @@ Upload all files to a public GitHub repository, then Settings > Pages > Deploy f
 - Flashcard and short-answer (theory) modes
 - Slides from a course outline plus uploaded questions, and question generation from slides
 - Weak-question review queue, exam countdown timer, bookmarks and flags, daily streak history
+
+## Library storage (on this device)
+store.js keeps uploaded files, extracted text and images in IndexedDB on the device that added them. They are not synced. Files are keyed by a SHA-256 hash, so picking the same file again on another device re-links to the same record. Each file can also hold an optional source link (srcUrl) for an "Open source" button.
