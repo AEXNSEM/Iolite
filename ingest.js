@@ -154,7 +154,7 @@
     if (file.size > st.MAX_FILE) throw new Error('over ' + (st.MAX_FILE >> 20) + ' MB');
     say('Checking ' + file.name + '...');
     const h = await st.hash(file), ex = await st.findByHash(h);
-    if (ex) { if (o.course) await st.patchFile(ex.hash, m => { m.course = o.course; }); if (o.srcUrl) await st.setSrc(ex.hash, o.srcUrl); return { file: ex, dup: true }; }
+    if (ex) { if (ex.noBlob) await st.restoreBlob(ex.hash, file); if (o.course) await st.patchFile(ex.hash, m => { m.course = o.course; }); if (o.srcUrl) await st.setSrc(ex.hash, o.srcUrl); return { file: ex, dup: true }; }
     const p = await parse(file, kind, say);
     if (!p.pages.length) throw new Error('no readable content');
     const sim = await st.findSimilar(file.name, p.pages.length);

@@ -1,7 +1,7 @@
 /* Iolite on-device library (IndexedDB). Loaded by index.html before sync.js; exposes window.ioliteStore.
    Nothing here is synced. Records are keyed by content hash, so the same file picked on another device re-links to the same record.
    Stores:
-   files: { hash, name, kind, size, bytes, course, srcUrl, aliases, added, pages, parts: [{ n, from, to, digest, st }] }   metadata + digests
+   files: { hash, name, kind, size, bytes, noBlob, course, srcUrl, aliases, added, pages, parts: [{ n, from, to, digest, st }] }   metadata + digests
           srcUrl = optional https link to the original (Drive, OneDrive, Dropbox, school site); aliases = other hashes of the same file (re-saved or re-exported copies)
    blobs: { hash, blob }
    text:  { hash, pages: [string] }   raw text, one string per slide/page
@@ -51,6 +51,19 @@
     }));
     return { own, used, quota, pct: quota ? used / quota : 0 };
   }
+  async function usageDetail() {
+    const { used, quota } = await est();
+    const [files, images] = await Promise.all([
+      open().then(d => rq(d.transaction('files').objectStore('files').getAll())),
+      open().then(d => rq(d.transaction('imgs').objectStore('imgs').getAll()))
+    ]);
+    return {
+      originals: files.reduce((n, f) => n + (f.size || 0), 0),
+      text: files.reduce((n, f) => n + ((f.bytes || 0) - (f.noBlob ? 0 : (f.size || 0))), 0),
+      imgs: images.reduce((n, i) => n + (i.size || 0), 0),
+      used, quota
+    };
+  }
   async function level(extra) {
     const u = await usage(), p = u.quota ? (u.used + (extra || 0)) / u.quota : 0;
     u.pct = p; u.level = p >= FULL ? 'full' : p >= HIGH ? 'high' : p >= WARN ? 'warn' : 'ok'; return u;
@@ -84,6 +97,30 @@
     t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(fail(t.error));
   }));
   const getFile = h => one('files', h).then(r => r || null);
+  async function slimFile(h) {
+    return open().then(d => new Promise((res, rej) => {
+      const t = d.transaction(['files', 'blobs'], 'readwrite'), s = t.objectStore('files'); let out = null;
+      t.objectStore('blobs').delete(h);
+      s.get(h).onsuccess = e => {
+        const m = e.target.result; if (!m) return;
+        if (!m.noBlob) { m.noBlob = true; m.bytes = Math.max(0, (m.bytes || 0) - (m.size || 0)); }
+        s.put(m); out = m;
+      };
+      t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(fail(t.error));
+    }));
+  }
+  async function restoreBlob(h, blob) {
+    if (!blob) throw new Error('Missing file blob.');
+    return open().then(d => new Promise((res, rej) => {
+      const t = d.transaction(['files', 'blobs'], 'readwrite'), s = t.objectStore('files'); let out = null;
+      s.get(h).onsuccess = e => {
+        const m = e.target.result; if (!m) return;
+        if (m.noBlob) { m.noBlob = false; m.bytes = (m.bytes || 0) + (m.size || 0); }
+        t.objectStore('blobs').put({ hash: h, blob }); s.put(m); out = m;
+      };
+      t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(fail(t.error));
+    }));
+  }
   const getText = h => one('text', h).then(r => r ? r.pages : null);
   const getBlob = h => one('blobs', h).then(r => r ? r.blob : null);
   const listFiles = course => open().then(d => rq(d.transaction('files').objectStore('files').getAll())).then(a => a.filter(f => course == null || f.course === course).sort((x, y) => y.added - x.added));
@@ -130,5 +167,5 @@
     return { ok: !!(f && f.srcUrl === 'https://example.com/x' && f.aliases[0] === 'alias-test' && viaAlias && viaAlias.hash === h && sim && sim.hash === h && t && t[0] === 'hello' && b && b.size === 5 && u && gone), usage: await usage() };
   }
 
-  window.ioliteStore = { MAX_FILE, hash, imgId, usage, level, canStore, putFile, patchFile, getFile, listFiles, getText, getBlob, delFile, findByHash, findSimilar, addAlias, setSrc, putImg, getImg, hasImg, imgURL, delImg, selfTest };
+  window.ioliteStore = { MAX_FILE, hash, imgId, usage, usageDetail, level, canStore, putFile, patchFile, getFile, slimFile, restoreBlob, listFiles, getText, getBlob, delFile, findByHash, findSimilar, addAlias, setSrc, putImg, getImg, hasImg, imgURL, delImg, selfTest };
 })();
