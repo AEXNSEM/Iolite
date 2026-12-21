@@ -2008,6 +2008,84 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       }, true);
     })();
 
+  </script>
+  <script id="src-js">
+  (function () {
+    'use strict';
+    const KEY = 'iolite_src', active = new Set(), listeners = new Set();
+    try { const saved = JSON.parse(window.sessionStorage.getItem(KEY) || '[]'); if (Array.isArray(saved)) saved.forEach(h => { if (typeof h === 'string') active.add(h); }); }
+    catch (e) { console.warn('Could not read active library sources.', e); }
+    const list = () => [...active], save = () => {
+      try { window.sessionStorage.setItem(KEY, JSON.stringify(list())); }
+      catch (e) { console.warn('Could not save active library sources.', e); }
+    };
+    async function text(max = 40000) {
+      const budget = Number.isFinite(Number(max)) ? Math.max(0, Math.floor(Number(max))) : 40000;
+      const records = await ioliteStore.listFiles(), byHash = new Map(records.map(f => [f.hash, f])), chosen = [];
+      for (const h of active) {
+        const f = byHash.get(h); if (!f) continue;
+        let body = String(await ioliteDigest.text(h) || '').trim();
+        if (!body) {
+          const pages = await ioliteStore.getText(h);
+          body = (pages || []).map((p, i) => `[p${i + 1}] ${p || ''}`).join('\n').trim();
+        }
+        if (!body && f.scan) continue;
+        if (!body) continue;
+        chosen.push({ header: `=== ${f.name || 'Untitled'} ===\n`, body });
+      }
+      if (!chosen.length) return { text: '', chars: 0, trimmed: false, files: 0 };
+      const share = Math.floor(budget / chosen.length); let trimmed = false;
+      const parts = chosen.map((f, i) => {
+        const separator = i < chosen.length - 1 ? '\n' : '';
+        const room = Math.max(0, share - f.header.length - separator.length), body = f.body.slice(0, room);
+        if (body.length < f.body.length) trimmed = true;
+        return f.header + body + separator;
+      });
+      const result = parts.join('');
+      return { text: result, chars: result.length, trimmed, files: chosen.length };
+    }
+    async function meter() {
+      const elements = document.querySelectorAll('[data-src-meter]');
+      if (!elements.length) return;
+      const n = active.size, detail = n ? await text(40000) : { chars: 0, trimmed: false };
+      const label = n ? `Active sources: ${n} files · ~${Math.round(detail.chars / 4)} tokens of ~10k${detail.trimmed ? ' · trimmed to fit' : ''}` : 'No sources on';
+      const width = Math.min(100, detail.chars / 40000 * 100).toFixed(1);
+      elements.forEach(el => {
+        el.style.fontFamily = "'Inter',system-ui,sans-serif"; el.style.textTransform = 'none';
+        el.innerHTML = `<span style="display:block;font:500 .72rem/1.35 'Inter',system-ui,sans-serif;text-transform:none">${label}</span><span aria-hidden="true" style="display:block;height:3px;margin-top:.25rem;border-radius:4px;background:rgba(148,163,184,.2);overflow:hidden"><span style="display:block;height:100%;width:${width}%;background:#a5b4fc"></span></span>`;
+      });
+    }
+    const refreshMeter = () => meter().catch(e => console.error('Source meter update failed.', e));
+    const notify = () => {
+      listeners.forEach(fn => { try { fn(list()); } catch (e) { console.error('Source change listener failed.', e); } });
+      refreshMeter();
+    };
+    async function init() {
+      const records = await ioliteStore.listFiles(), valid = new Set(records.map(f => f.hash));
+      let changed = false;
+      for (const h of active) if (!valid.has(h)) { active.delete(h); changed = true; }
+      if (changed) save();
+      notify();
+    }
+    window.ioliteSrc = {
+      has: h => active.has(h),
+      set(h, on) { if (!h) throw new Error('A source file hash is required.'); const changed = on ? !active.has(h) : active.has(h); if (on) active.add(h); else active.delete(h); if (changed) { save(); notify(); } },
+      count: () => active.size,
+      list,
+      onChange(fn) { if (typeof fn !== 'function') throw new Error('A source change listener is required.'); listeners.add(fn); return () => listeners.delete(fn); },
+      text,
+      meter
+    };
+    const wrap = render => typeof render === 'function' ? function (...args) { try { return render.apply(this, args); } finally { refreshMeter(); } } : render;
+    if (typeof window.libRender === 'function') window.libRender = wrap(window.libRender);
+    else {
+      let render;
+      Object.defineProperty(window, 'libRender', { configurable: true, get() { return render; }, set(value) { render = wrap(value); } });
+    }
+    init().catch(e => console.error('Could not initialize active library sources.', e));
+  })();
+  </script>
+  <script>
     // Slide viewer (2.4a). Data: deck.slides = [{ t: title, p: [bullets], n: notes }]
     window.normSlides = a => (Array.isArray(a) ? a : []).map(s => s && { t: String(s.t || s.title || '').trim().slice(0, 140), p: (Array.isArray(s.p) ? s.p : Array.isArray(s.bullets) ? s.bullets : []).map(x => String(x).trim().slice(0, 300)).filter(Boolean).slice(0, 8), n: String(s.n || s.notes || '').trim().slice(0, 600) }).filter(s => s && (s.t || s.p.length)).slice(0, 60);
     (function () {
