@@ -1,4 +1,4 @@
-const CACHE = 'iolite-v2';
+const CACHE = 'iolite-v3';
 const SHELL = ['./', 'index.html', 'sync.js', 'firebase-config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const EXT = u => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com' || (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/'));
 self.addEventListener('install', e => {
