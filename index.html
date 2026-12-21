@@ -2065,6 +2065,33 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       if (changed) save();
       notify();
     }
+    const PAGE_STOP = new Set(['that', 'with', 'this', 'which', 'what', 'from', 'have', 'does', 'your', 'about', 'would', 'there', 'their', 'these', 'those', 'because', 'correct', 'answer', 'option', 'question', 'student', 'chose', 'key']);
+    function sig() {
+      if (!active.size) return '';
+      let h = 0; const s = list().slice().sort().join('|');
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+      return String(h);
+    }
+    async function ctx(query, max = 9000) {
+      if (!active.size) return '';
+      const budget = Number.isFinite(Number(max)) ? Math.max(0, Math.floor(Number(max))) : 9000;
+      const records = await ioliteStore.listFiles(), byHash = new Map(records.map(f => [f.hash, f])), files = list().map(h => byHash.get(h)).filter(Boolean);
+      const tokens = [...new Set(String(query || '').toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !PAGE_STOP.has(t)))];
+      const digests = [], pages = [];
+      for (const f of files) {
+        const name = f.name || 'Untitled';
+        const digest = String(await ioliteDigest.text(f.hash) || '').trim();
+        if (digest) digests.push(`=== ${name} ===\n` + digest.slice(0, 1500));
+        const pgs = await ioliteStore.getText(f.hash);
+        (pgs || []).forEach((pg, i) => {
+          const low = String(pg || '').toLowerCase();
+          let score = 0; for (const t of tokens) if (low.indexOf(t) >= 0) score++;
+          if (score > 0) pages.push({ score, text: `[${name} p${i + 1}] ` + String(pg || '').slice(0, 1800) });
+        });
+      }
+      pages.sort((a, b) => b.score - a.score);
+      return digests.concat(pages.slice(0, 3).map(p => p.text)).join('\n').slice(0, budget);
+    }
     window.ioliteSrc = {
       has: h => active.has(h),
       set(h, on) { if (!h) throw new Error('A source file hash is required.'); const changed = on ? !active.has(h) : active.has(h); if (on) active.add(h); else active.delete(h); if (changed) { save(); notify(); } },
@@ -2072,7 +2099,9 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       list,
       onChange(fn) { if (typeof fn !== 'function') throw new Error('A source change listener is required.'); listeners.add(fn); return () => listeners.delete(fn); },
       text,
-      meter
+      meter,
+      sig,
+      ctx
     };
     const wrap = render => typeof render === 'function' ? function (...args) { try { return render.apply(this, args); } finally { refreshMeter(); } } : render;
     if (typeof window.libRender === 'function') window.libRender = wrap(window.libRender);
@@ -2368,6 +2397,7 @@ html:is([data-theme="graphite"],[data-theme="moss"],[data-theme="dusk"],[data-th
 .ai-form{display:flex;gap:.4rem;margin-top:.7rem}.ai-form input{flex:1;min-width:0;background:rgb(var(--c-base));border:1px solid rgb(var(--c-border));border-radius:.65rem;padding:.5rem .7rem;color:#e2e8f0;font-size:.85rem}
 .ai-form button{background:#4f46e5;color:#fff;border:0;border-radius:.65rem;padding:.5rem .95rem;font-weight:600;font-size:.8rem;cursor:pointer}.ai-form button:disabled{opacity:.5}
 .ai-link{background:none;border:0;color:#a5b4fc;text-decoration:underline;cursor:pointer;font-size:inherit;padding:0}
+.ai-head label.ai-src-l{display:inline-flex;align-items:center;gap:.3rem;margin-left:.5rem;font-family:'Inter',system-ui,sans-serif;text-transform:none;letter-spacing:0;font-weight:500;font-size:.68rem;color:#a5b4fc;cursor:pointer}.ai-src-l input{margin:0}
 @media(max-width:640px){#deck-tools:not(.show-more) #rename-deck-btn{display:none}}
 @media(max-width:640px){
 #active-deck-subtitle,#active-deck-badge{display:none}
@@ -2519,15 +2549,21 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   function cset(k,v){try{var o=JSON.parse(ls(CACHE)||'{}'),ks=Object.keys(o);if(ks.length>400)delete o[ks[0]];o[k]=v;ls(CACHE,JSON.stringify(o))}catch(e){}}
   function ctx(){
     var d=getActiveDeck();if(!d)return null;var p=getDeckProgress(d.id),qi=p.order[p.currentIdx],q=d.questions[qi];if(!q)return null;
-    var ch=p.answers[qi]||'';return {q:q,chosen:ch,key:d.id+'|'+q.id+'|'+qi+'|'+ch,ck:hash(q.question+q.options.join('|'))+'|'+(q.answer||'')+'|'+ch};
+    var ch=p.answers[qi]||'',useSrc=ls('iolite_ai_src')!=='0'&&window.ioliteSrc&&ioliteSrc.count();return {q:q,chosen:ch,key:d.id+'|'+q.id+'|'+qi+'|'+ch,ck:hash(q.question+q.options.join('|'))+'|'+(q.answer||'')+'|'+ch+(useSrc?'|s'+ioliteSrc.sig():'')};
   }
   function ctxText(c){var q=c.q;return 'Question: '+q.question+'\n'+q.options.join('\n')+'\nAnswer key: '+(q.answer||'not available')+'\nStudent chose: '+(c.chosen||'(nothing yet)')+(q.answer&&c.chosen?(c.chosen===q.answer?' (correct)':' (wrong)'):'')}
   function fmt(t){return formatMathText(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
   function autoOn(){return ls('iolite_ai_auto')==='1'}
   function call(hist){
     var key=ls(KEY)||'',model=ls(MODEL)||'gemini-flash-latest';
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({systemInstruction:{parts:[{text:sysText()}]},contents:hist.map(function(m){return {role:m.role,parts:[{text:m.text}]}}),generationConfig:{temperature:.3}})})
+    var useSrc=ls('iolite_ai_src')!=='0'&&window.ioliteSrc&&ioliteSrc.count();
+    var query=String((hist[0]&&hist[0].text)||'')+' '+String((hist[hist.length-1]&&hist[hist.length-1].text)||'');
+    var mat=useSrc?Promise.resolve(ioliteSrc.ctx(query)).catch(function(){return ''}):Promise.resolve('');
+    return mat.then(function(m){
+      var sys=sysText()+(m?' Use the course material below when it is relevant, and name the source as (File name, p#) when you rely on it. If the material does not cover the question, say so briefly and answer from general knowledge.\n\nCOURSE MATERIAL:\n'+m:'');
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:hist.map(function(m){return {role:m.role,parts:[{text:m.text}]}}),generationConfig:{temperature:.3}})})
+    })
     .then(function(r){if(!r.ok)return gemErr(r).then(function(x){throw x});return r.json()})
     .then(function(d){var t=((d.candidates||[])[0]||{}).content;t=t&&t.parts?t.parts.map(function(p){return p.text||''}).join('').trim():'';if(!t)throw new Error('Gemini sent an empty reply. Try again.');return t});
   }
@@ -2541,18 +2577,20 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
       .then(function(){busy[c.key]=false;refresh()});
   }
   function refresh(){var c=ctx();if(c)render(c)}
+  function srcToggle(){if(!(window.ioliteSrc&&ioliteSrc.count()>0))return '';return ' <label class="ai-src-l"><input type="checkbox" id="ai-src"'+(ls('iolite_ai_src')==='0'?'':' checked')+'> Use my sources ('+ioliteSrc.count()+')</label>'}
   function render(c){
     var box=G('ai-panel');if(!box)return;
     if(!(ls(KEY)||'')){
       box.innerHTML='<div class="ai-card"><div class="ai-head">Gemini tutor</div>Add your free Gemini key to get an explanation of every answer here, and to ask follow-up questions about the ones you got wrong. <button type="button" class="ai-link" id="ai-open-set">Add key</button></div>';
       G('ai-open-set').onclick=function(){try{NAV.settings();var b=document.querySelector('#sp-list [data-sec="ai"]');if(b)b.click()}catch(e){}};return}
     var h=chats[c.key]||(chats[c.key]=[]),prev=G('ai-q'),val=prev?prev.value:'',had=prev&&document.activeElement===prev;
-    var html='<div class="ai-card"><div class="ai-head">Gemini tutor</div>';
+    var html='<div class="ai-card"><div class="ai-head">Gemini tutor'+srcToggle()+'</div>';
     h.forEach(function(m){var t=m.role==='user'?(m.show===undefined?m.text:m.show):m.text;if(t===null||t===undefined)return;html+='<div class="ai-msg'+(m.role==='user'?' me':'')+'">'+(m.role==='user'?esc(t):fmt(t))+'</div>'});
     if(!h.length&&!busy[c.key]&&!errs[c.key]&&!(autoOn()&&c.chosen&&Date.now()>=cool))html+='<div class="ai-msg"><button type="button" class="ai-link" id="ai-go">Explain this question</button>'+(Date.now()<cool?' (auto-explain paused after a rate limit)':'')+'</div>';if(busy[c.key])html+='<div class="ai-msg" style="color:#a5b4fc">Thinking\u2026</div>';
     if(errs[c.key])html+='<div class="ai-msg ai-err">'+esc(errs[c.key])+' <button type="button" class="ai-link" id="ai-retry">Retry</button></div>';
     html+='<form class="ai-form" id="ai-form"><input id="ai-q" autocomplete="off" placeholder="Ask about this question\u2026" aria-label="Ask Gemini"><button type="submit"'+(busy[c.key]?' disabled':'')+'>Ask</button></form></div>';
     box.innerHTML=html;var q=G('ai-q');q.value=val;if(had)q.focus();
+    var sc=G('ai-src');if(sc)sc.onchange=function(){ls('iolite_ai_src',sc.checked?'1':'0');refresh()};
     G('ai-form').onsubmit=function(e){e.preventDefault();var t=q.value.trim();if(!t||busy[c.key])return;q.value='';send(c,t)};
     var go=G('ai-go');if(go)go.onclick=function(){send(c,null)};var rt=G('ai-retry');if(rt)rt.onclick=function(){errs[c.key]='';var last=chats[c.key]&&chats[c.key][chats[c.key].length-1];if(last&&last.role==='user'){chats[c.key].pop();send(c,last.show===undefined?last.text:last.show)}else send(c,null)};
   }
@@ -2565,6 +2603,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   }
   var rq3=renderQuiz;renderQuiz=function(){var p=G('ai-q'),v=p?p.value:'',f=p&&document.activeElement===p,r=rq3.apply(this,arguments);try{mountAI();var n=G('ai-q');if(n&&v){n.value=v;if(f)n.focus()}}catch(e){}return r};
   var tg=G('set-aiauto');if(tg){tg.checked=autoOn();tg.onchange=function(){ls('iolite_ai_auto',tg.checked?'1':'0')}}
+  if(window.ioliteSrc&&ioliteSrc.onChange)ioliteSrc.onChange(refresh);
 })();
 </script>
 <script>document.addEventListener('click',function(e){if(innerWidth<640)return;var t=document.getElementById('deck-tools');if(t&&t.classList.contains('show-more')&&!e.target.closest('#tools-more-btn')){t.classList.remove('show-more');var b=document.getElementById('tools-more-btn');if(b)b.textContent='More'}});</script>
