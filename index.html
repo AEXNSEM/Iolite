@@ -323,7 +323,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
   <section id="flash-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" style="max-width:48rem">
     <div class="fl-top"><h2>Flashcards</h2><span class="fl-sub" id="fl-deck"></span></div>
     <div class="fl-gen">
-      <select id="fl-src" aria-label="Card source"><option value="q">From questions</option><option value="s">From slides</option></select>
+      <select id="fl-src" aria-label="Card source"><option value="q">From questions</option><option value="s">From sources</option></select><span data-src-meter></span>
       <select id="fl-n" aria-label="Number of cards"><option>10</option><option selected>20</option><option>30</option><option>50</option></select>
       <button id="fl-gen" class="fl-b pri" type="button">Generate cards</button>
       <span id="fl-msg" class="fl-sub" role="status" aria-live="polite"></span>
@@ -1967,7 +1967,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       function render() {
         const d = D(), f = F(), has = !!(f && f.cards.length), s = $('fl-src').querySelector('option[value="s"]');
         $('fl-deck').textContent = d ? d.name : ''; $('fl-empty').classList.toggle('hidden', has); $('fl-stage').classList.toggle('hidden', !has);
-        s.disabled = !(d && Array.isArray(d.slides) && d.slides.length); if (s.disabled && $('fl-src').value === 's') $('fl-src').value = 'q';
+        s.disabled = !(window.ioliteSrc && ioliteSrc.count()); s.title = s.disabled ? 'Turn on a source in Library' : ''; if (s.disabled && $('fl-src').value === 's') $('fl-src').value = 'q';
         if (!has) return;
         const c = cur(), n = ord.length;
         $('fl-got').textContent = f.cards.filter(x => x.k === 1).length; $('fl-learn').textContent = f.cards.filter(x => x.k === 2).length;
@@ -1977,6 +1977,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         $('fl-card').classList.toggle('on', flip && !!c); $('fl-card').setAttribute('aria-label', flip ? 'Answer. Press Space to show the question.' : 'Question. Press Space to show the answer.');
         $('fl-star').textContent = c && c.s ? '★' : '☆'; $('fl-star').setAttribute('aria-pressed', !!(c && c.s)); $('fl-star-only').setAttribute('aria-pressed', only);
       }
+      Promise.resolve().then(() => ioliteSrc.onChange(render));
       const flipIt = () => { if (!cur()) return; flip = !flip; render(); };
       const go = d => { if (!ord.length) return; const was = flip; pos = (pos + d + ord.length) % ord.length; flip = false; $('fl-card').classList.remove('on'); was ? setTimeout(render, 220) : render(); };
       const mark = k => { const c = cur(); if (!c) return; c.k = k; F().t = Date.now(); saveState(); if (pos < ord.length - 1) go(1); else { flip = false; render(); } };
@@ -1984,10 +1985,9 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       const shuf = () => { for (let i = ord.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [ord[i], ord[j]] = [ord[j], ord[i]]; } pos = 0; flip = false; render(); showToast('Shuffled', 'info'); };
       async function gen() {
         const d = D(), n = +$('fl-n').value, src = $('fl-src').value, btn = $('fl-gen'), m = $('fl-msg'); if (!d) return;
-        let mat = src === 's'
-          ? (d.slides || []).map((s, i) => 'Slide ' + (i + 1) + ': ' + (typeof s === 'string' ? s : Object.values(s).flat(2).filter(v => typeof v === 'string').join(' | '))).join('\n')
-          : d.questions.map((q, i) => (i + 1) + '. ' + q.question + (q.options && q.options.length ? '\n' + q.options.join('\n') + '\nAnswer: ' + (q.answer || '?') : '') + (q.modelAnswer ? '\nModel answer: ' + q.modelAnswer : '') + (q.explanation ? '\nNote: ' + q.explanation : '')).join('\n\n');
-        mat = mat.slice(0, 40000); if (mat.length < 100) { m.textContent = 'Not enough material in this deck.'; return; }
+        let mat; if (src === 's') mat = (await ioliteSrc.text(40000)).text;
+        else mat = d.questions.map((q, i) => (i + 1) + '. ' + q.question + (q.options && q.options.length ? '\n' + q.options.join('\n') + '\nAnswer: ' + (q.answer || '?') : '') + (q.modelAnswer ? '\nModel answer: ' + q.modelAnswer : '') + (q.explanation ? '\nNote: ' + q.explanation : '')).join('\n\n');
+        mat = mat.slice(0, 40000); if (mat.length < 100) { m.textContent = 'Not enough source material. Turn on a source in Library.'; return; }
         const prompt = 'Write ' + n + ' study flashcards from the material below. Each card tests one fact or idea: the front is a short question or term, the back is a clear answer of at most 2 sentences. Use only facts in the material. Do not repeat a card. For multiple-choice items, use the keyed correct option as the answer and never mention option letters. Use plain text with Unicode subscripts and superscripts (H₂O, m²). Reply with only a JSON array of objects shaped {"front": string, "back": string}.\n\nMATERIAL:\n' + mat;
         btn.disabled = true; m.textContent = 'Writing cards. This can take up to a minute...';
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 90000);
