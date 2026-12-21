@@ -60,7 +60,7 @@
     return {
       originals: files.reduce((n, f) => n + (f.size || 0), 0),
       text: files.reduce((n, f) => n + ((f.bytes || 0) - (f.noBlob ? 0 : (f.size || 0))), 0),
-      imgs: images.reduce((n, i) => n + (i.size || 0), 0),
+      imgs: images.reduce((n, i) => n + (i.bytes || i.size || 0), 0),
       used, quota
     };
   }
