@@ -3,7 +3,7 @@
    Self-contained on purpose: it has its own zip reader and sub/superscript maps and does not call functions from index.html. */
 (function () {
   'use strict';
-  const S = () => window.ioliteStore, PART = 60, MAXW = 1600, CHUNK = 1800;
+  const S = () => window.ioliteStore, PART = 60, MAXW = 2000, CHUNK = 1800;
   const SUB = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', 'x': 'ₓ' };
   const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '−': '⁻' };
   const shift = (t, m) => [...t].map(c => m[c] || c).join('');
@@ -45,19 +45,22 @@
         line += t;
       }
       const e = [...para.matchAll(/<a:blip\b[^>]*\br:embed="([^"]+)"/g)].map(m => m[1]);
-      if (line.trim() || e.length) out.push({ t: line.trim(), e });
+      const x = [];
+      if (/<c:chart\b/.test(para)) x.push('chart'); if (/<dgm:relIds\b/.test(para)) x.push('SmartArt diagram'); if (/<m:oMath|<a14:m\b/.test(para)) x.push('equation');
+      if (line.trim() || e.length || x.length) out.push({ t: line.trim(), e, x });
     }
     return out;
   }
 
   async function prep(bytes, type) {
-    if (bytes.length < 8000) return null;
+    if (bytes.length < 4000) return null;
     let bm; try { bm = await createImageBitmap(new Blob([bytes], { type })); } catch (e) { return null; }
-    if (bm.width < 120 || bm.height < 120) { if (bm.close) bm.close(); return null; }
+    if (bm.width < 80 || bm.height < 80) { if (bm.close) bm.close(); return null; }
     const k = Math.min(1, MAXW / Math.max(bm.width, bm.height)), w = Math.round(bm.width * k), h = Math.round(bm.height * k), c = document.createElement('canvas');
     c.width = w; c.height = h;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bm, 0, 0, w, h); if (bm.close) bm.close();
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+    let blob = await new Promise(r => c.toBlob(r, 'image/webp', .92));
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
     return blob ? { blob, w, h } : null;
   }
   async function img(z, path, cache, st) {
@@ -65,7 +68,7 @@
     let r = null;
     try {
       const type = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' }[path.split('.').pop().toLowerCase()];
-      if (!type) st.skip++;
+      if (!type) { st.skip++; st.bad.add(path); }
       else if (z[path]) { const bytes = await z[path](), p = await prep(bytes, type); if (p) r = Object.assign({ id: await S().imgId(bytes) }, p); }
     } catch (e) {}
     return cache[path] = r;
@@ -98,33 +101,35 @@
   }
   async function pptx(buf, say) {
     const z = await zip(buf), names = Object.keys(z).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => a.match(/\d+/)[0] - b.match(/\d+/)[0]);
-    const pages = [], imgs = [], cache = {}, st = { skip: 0 };
+    const pages = [], imgs = [], notes = [], cache = {}, st = { skip: 0, bad: new Set() };
     for (let i = 0; i < names.length; i++) {
       if (say) say('Reading slide ' + (i + 1) + ' of ' + names.length);
       const n = names[i], xml = await txt(z[n]), rels = await relMap(z, n.replace('slides/', 'slides/_rels/') + '.rels', 'ppt/slides/'), ps = paras(xml, 'a'), l = [];
       pages.push(ps.map(x => x.t).filter(Boolean).join('\n'));
-      for (const r of new Set(ps.flatMap(x => x.e))) if (rels[r]) { const m = await img(z, rels[r], cache, st); if (m) l.push(m); }
-      imgs.push(l);
+      const nt = new Set(ps.flatMap(x => x.x));
+      for (const r of new Set(ps.flatMap(x => x.e))) if (rels[r]) { const m = await img(z, rels[r], cache, st); if (m) l.push(m); else if (st.bad.has(rels[r])) nt.add('picture (EMF/WMF or unsupported format)'); }
+      imgs.push(l); notes.push([...nt]);
     }
-    return { pages, imgs, skip: st.skip };
+    return { pages, imgs, notes, skip: st.skip };
   }
   async function docx(buf, say) {
     const z = await zip(buf); if (!z['word/document.xml']) throw new Error('This file could not be opened.');
-    const xml = await txt(z['word/document.xml']), rels = await relMap(z, 'word/_rels/document.xml.rels', 'word/'), cache = {}, st = { skip: 0 }, pages = [], imgs = [];
-    let cur = [], len = 0, ci = [];
-    const flush = () => { if (cur.length || ci.length) { pages.push(cur.join('\n')); imgs.push(ci); } cur = []; len = 0; ci = []; };
+    const xml = await txt(z['word/document.xml']), rels = await relMap(z, 'word/_rels/document.xml.rels', 'word/'), cache = {}, st = { skip: 0, bad: new Set() }, pages = [], imgs = [], notes = [];
+    let cur = [], len = 0, ci = [], cn = new Set();
+    const flush = () => { if (cur.length || ci.length || cn.size) { pages.push(cur.join('\n')); imgs.push(ci); notes.push([...cn]); } cur = []; len = 0; ci = []; cn = new Set(); };
     if (say) say('Reading document');
     for (const p of paras(xml, 'w')) {
       if (p.t) { cur.push(p.t); len += p.t.length; }
-      for (const r of p.e) if (rels[r]) { const m = await img(z, rels[r], cache, st); if (m) ci.push(m); }
+      p.x.forEach(n => cn.add(n));
+      for (const r of p.e) if (rels[r]) { const m = await img(z, rels[r], cache, st); if (m) ci.push(m); else if (st.bad.has(rels[r])) cn.add('picture (EMF/WMF or unsupported format)'); }
       if (len >= CHUNK) flush();
     }
     flush();
-    return { pages, imgs, skip: st.skip };
+    return { pages, imgs, notes, skip: st.skip };
   }
   async function parse(file, kind, say) {
-    if (kind === 'txt') { const pages = chunk(await file.text()); return { pages, imgs: pages.map(() => []), skip: 0 }; }
-    if (kind === 'pdf') { const pages = await pdfPages(file, say); return { pages, imgs: pages.map(() => []), skip: 0, scan: pages.join('').replace(/\s/g, '').length < 20 * pages.length }; }
+    if (kind === 'txt') { const pages = chunk(await file.text()); return { pages, imgs: pages.map(() => []), notes: pages.map(() => []), skip: 0 }; }
+    if (kind === 'pdf') { const pages = await pdfPages(file, say); return { pages, imgs: pages.map(() => []), notes: pages.map(() => []), skip: 0, scan: pages.join('').replace(/\s/g, '').length < 20 * pages.length }; }
     return kind === 'pptx' ? pptx(await file.arrayBuffer(), say) : docx(await file.arrayBuffer(), say);
   }
 
@@ -136,7 +141,8 @@
       const ids = [...new Set(l.filter(x => cnt[x.id] <= lim).map(x => { if (!store.has(x.id)) store.set(x.id, { id: x.id, blob: x.blob, w: x.w, h: x.h, slide: i + 1 }); return x.id; }))];
       if (ids.length) pageImgs[i + 1] = ids;
     });
-    return { pageImgs, store: [...store.values()] };
+    const pageNotes = {}; (p.notes || []).forEach((n, i) => { if (n && n.length) pageNotes[i + 1] = n.join(', '); });
+    return { pageImgs, pageNotes, store: [...store.values()] };
   }
   const mkParts = n => Array.from({ length: Math.max(1, Math.ceil(n / PART)) }, (_, i) => ({ n: 'Part ' + (i + 1), from: i * PART + 1, to: Math.min(n, (i + 1) * PART), digest: '', st: 'pending' }));
 
@@ -155,7 +161,7 @@
     if (sim && o.same && await o.same(sim, file)) { await st.addAlias(sim.hash, h); return { file: sim, dup: true }; }
     if (!(await st.canStore(file.size))) throw new Error('not enough device storage');
     const f = finish(p); say('Saving ' + file.name + '...');
-    const meta = { hash: h, name: file.name, kind, course: o.course || '', srcUrl: url(o.srcUrl), pages: p.pages.length, parts: p.scan ? [] : mkParts(p.pages.length), pageImgs: f.pageImgs, scan: !!p.scan, skippedImgs: p.skip };
+    const meta = { hash: h, name: file.name, kind, course: o.course || '', srcUrl: url(o.srcUrl), pages: p.pages.length, parts: p.scan ? [] : mkParts(p.pages.length), pageImgs: f.pageImgs, pageNotes: f.pageNotes, scan: !!p.scan, skippedImgs: p.skip };
     await st.putFile(meta, file, p.pages);
     try { for (const im of f.store) await st.putImg(im.id, im.blob, { file: h, slide: im.slide, w: im.w, h: im.h }); } catch (e) {}
     return { file: meta, dup: false, scan: !!p.scan };
