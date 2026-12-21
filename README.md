@@ -68,3 +68,5 @@ store.js keeps uploaded files, extracted text and images in IndexedDB on the dev
 ingest.js reads PDF, PPTX, DOCX and TXT files for the library: it saves the page text, splits long files into logical parts of 60 pages or slides, and keeps downscaled images from PPTX and DOCX files. The Library button in the quiz toolbar opens the manager.
 
 digest.js summarizes each 60-page part of a library file once with Gemini (your own key) and caches the summary on this device, so later tools reuse it instead of re-sending the whole file.
+
+The Library button opens a side drawer: add files, open a PDF (page view with zoom) or a PPTX, DOCX or TXT file (text and images per page), jump between 60-page parts and read each part's summary. On screens 1400px wide and up it sits beside the quiz; on smaller screens it overlays.

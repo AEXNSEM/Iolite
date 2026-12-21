@@ -570,9 +570,10 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       <div class="flex justify-between items-center mt-5 text-xs text-slate-400"><span>Click a deck to jump to it.</span><button id="dash-print-btn" class="px-3 py-1.5 rounded-lg border border-borderSubtle hover:bg-bgElevated text-slate-200 cursor-pointer">Print report</button></div>
     </div>
   </div>
-  <div id="lib-modal" role="dialog" aria-modal="true" aria-label="Library" class="fixed inset-0 z-40 hidden items-center justify-center p-4 modal-backdrop">
-    <div class="bg-bgCard border border-borderSubtle rounded-2xl w-full shadow-2xl sv-box" style="max-width:44rem">
-      <div class="sv-top"><h3>Library</h3><span class="fl-sub" id="lib-meter"></span><button data-close="lib-modal" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-bgElevated cursor-pointer">✕</button></div>
+
+  <aside id="lib-drawer" class="hidden" role="complementary" aria-label="Library" tabindex="-1">
+    <div class="ld-head"><button id="lv-back" class="fl-b hidden" type="button" aria-label="Back to library">←</button><h3 id="ld-title">Library</h3><span class="fl-sub" id="lib-meter"></span><button id="ld-close" class="fl-b" type="button" aria-label="Close library">✕</button></div>
+    <div id="ld-list">
       <div class="fl-gen" style="margin-bottom:.6rem">
         <input id="lib-course" class="fl-b" style="cursor:text;min-width:9rem" maxlength="40" placeholder="Course (optional)" list="lib-courses" aria-label="Course">
         <datalist id="lib-courses"></datalist>
@@ -581,7 +582,13 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       <div class="fl-gen"><button id="lib-add" class="fl-b pri" type="button">Add files</button><input id="lib-file" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md" class="hidden"><span id="lib-msg" class="fl-sub" role="status" aria-live="polite"></span></div>
       <div id="lib-list" style="margin-top:.9rem"></div>
     </div>
-  </div>
+    <div id="ld-view" class="hidden">
+      <div id="lv-parts" class="fl-row" style="justify-content:flex-start"></div>
+      <div class="fl-row" style="margin-top:.6rem"><button id="lv-prev" class="fl-b" type="button" aria-label="Previous page">←</button><input id="lv-go" class="fl-b" type="number" min="1" style="cursor:text;width:4.5rem;text-align:center" aria-label="Page number"><span id="lv-pos" class="fl-cnt" aria-live="polite"></span><button id="lv-next" class="fl-b" type="button" aria-label="Next page">→</button><span id="lv-zoom"><button id="lv-zo" class="fl-b" type="button" aria-label="Zoom out">−</button> <button id="lv-zi" class="fl-b" type="button" aria-label="Zoom in">+</button></span></div>
+      <div id="lv-body"><canvas id="lv-cv" class="hidden"></canvas><div id="lv-txt" class="hidden"></div></div>
+      <details id="lv-dg" class="hidden"><summary>Summary of this part</summary><div id="lv-dgt"></div></details>
+    </div>
+  </aside>
 
   <div id="slides-modal" role="dialog" aria-modal="true" aria-label="Slides" class="fixed inset-0 z-40 hidden items-center justify-center p-4 modal-backdrop">
     <div class="bg-bgCard border border-borderSubtle rounded-2xl w-full shadow-2xl sv-box">
@@ -1559,7 +1566,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     const $ = id => document.getElementById(id);
     function openM(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
     function closeM(id) { $(id).classList.add('hidden'); $(id).classList.remove('flex'); }
-    function anyModalOpen() { return ['upload-modal','confirm-modal','dash-modal','help-modal','key-modal','report-modal','settings-modal','slides-modal','lib-modal'].some(id => !$(id).classList.contains('hidden')); }
+    function anyModalOpen() { return ['upload-modal','confirm-modal','dash-modal','help-modal','key-modal','report-modal','settings-modal','slides-modal'].some(id => !$(id).classList.contains('hidden')); }
 
     function renderDashboard() {
       let tQ = 0, tA = 0, tG = 0, tC = 0, rows = '';
@@ -1749,7 +1756,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'Escape') { ['dash-modal','help-modal','upload-modal','confirm-modal','key-modal','report-modal','settings-modal','slides-modal','lib-modal'].forEach(closeM); return; }
+      if (e.key === 'Escape') { ['dash-modal','help-modal','upload-modal','confirm-modal','key-modal','report-modal','settings-modal','slides-modal'].forEach(closeM); return; }
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
       if (anyModalOpen()) return;
       const sc = { '?': () => openM('help-modal'), 'P': openDashboard, 'F': () => toggleClassMode(),
@@ -2037,12 +2044,12 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       async function render() {
         const L = $('lib-list'); let fs = [];
         try { fs = await ioliteStore.listFiles(); } catch (e) { L.innerHTML = ''; $('lib-msg').textContent = e.message; return; }
-        L.innerHTML = fs.map(f => '<div class="lib-row"><div style="min-width:0;flex:1"><b>' + E(f.name) + '</b><span class="fl-sub">' + [f.kind.toUpperCase(), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', dg(f), f.course].filter(Boolean).map(E).join(' · ') + '</span></div>' + (f.srcUrl ? '<a href="' + E(f.srcUrl) + '" target="_blank" rel="noopener noreferrer">Open source ↗</a>' : '') + (f.parts.some(p => p.st === 'error') ? '<button class="fl-b" type="button" data-retry="' + E(f.hash) + '">Retry summary</button>' : '') + '<button class="fl-b" type="button" data-del="' + E(f.hash) + '" aria-label="Delete ' + E(f.name) + '">✕</button></div>').join('');
+        L.innerHTML = fs.map(f => '<div class="lib-row"><button type="button" class="lib-main" data-open="' + E(f.hash) + '"><b>' + E(f.name) + '</b><span class="fl-sub">' + [f.kind.toUpperCase(), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', dg(f), f.course].filter(Boolean).map(E).join(' · ') + '</span></button>' + (f.srcUrl ? '<a href="' + E(f.srcUrl) + '" target="_blank" rel="noopener noreferrer">Open source ↗</a>' : '') + (f.parts.some(p => p.st === 'error') ? '<button class="fl-b" type="button" data-retry="' + E(f.hash) + '">Retry summary</button>' : '') + '<button class="fl-b" type="button" data-del="' + E(f.hash) + '" aria-label="Delete ' + E(f.name) + '">✕</button></div>').join('');
         $('lib-courses').innerHTML = [...new Set(fs.map(f => f.course).filter(Boolean))].map(c => '<option value="' + E(c) + '">').join('');
         try { const u = await ioliteStore.usage(); $('lib-meter').textContent = mb(u.own) + ' stored' + (u.quota ? ' · device ' + Math.round(u.pct * 100) + '% full' : ''); } catch (e) {}
       }
 window.libRender = render;
-      $('lib-btn').onclick = () => { $('lib-msg').textContent = ''; render(); openM('lib-modal'); };
+      $('lib-btn').onclick = () => { $('lib-msg').textContent = ''; render(); libToggle($('lib-drawer').classList.contains('hidden')); };
       $('lib-add').onclick = () => $('lib-file').click();
       $('lib-file').onchange = async e => {
         const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
@@ -2051,15 +2058,87 @@ window.libRender = render;
         $('lib-add').disabled = false; $('lib-url').value = ''; $('lib-msg').textContent = r.summary; render(); ioliteDigest.resume();
       };
       $('lib-list').onclick = e => {
-        const rt = e.target.closest('[data-retry]'); if (rt) { ioliteDigest.retry(rt.dataset.retry); return; } const b = e.target.closest('[data-del]'); if (!b) return; const h = b.dataset.del;
+        const op = e.target.closest('[data-open]'); if (op) { libOpenFile(op.dataset.open); return; } const rt = e.target.closest('[data-retry]'); if (rt) { ioliteDigest.retry(rt.dataset.retry); return; } const b = e.target.closest('[data-del]'); if (!b) return; const h = b.dataset.del;
         askConfirm('Remove from library?', 'The file, its text and its images are deleted from this device only.', async () => { try { await ioliteStore.delFile(h); } catch (x) { $('lib-msg').textContent = x.message; } render(); });
       };
     })();
 
     // Digest queue wiring (Step 2b)
     (function () {
-      ioliteDigest.onChange(s => { if ($('lib-modal').classList.contains('hidden')) return; if (s && s.msg) $('lib-msg').textContent = s.msg; if (window.libRender) libRender(); });
+      ioliteDigest.onChange(s => { if ($('lib-drawer').classList.contains('hidden')) return; if (s && s.msg) $('lib-msg').textContent = s.msg; if (window.libRender) libRender(); });
       setTimeout(() => { try { if (localStorage.getItem('iolite_gemini_key')) ioliteDigest.resume(); } catch (e) {} }, 4000);
+    })();
+
+    // Library drawer (Step 3a): file viewer. Side-by-side at 1400px and up, overlay below.
+    (function () {
+      const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0;
+      const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+      function reset() { tok++; dr++; if (task) { try { task.cancel(); } catch (e) {} task = null; } if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } cur = null; pages = null; }
+      function list() { reset(); $('ld-list').classList.remove('hidden'); $('ld-view').classList.add('hidden'); $('lv-back').classList.add('hidden'); $('ld-title').textContent = 'Library'; }
+      window.libToggle = on => {
+        el.classList.toggle('hidden', !on); document.body.classList.toggle('lib-open', !!on); $('lib-btn').setAttribute('aria-expanded', !!on);
+        if (on) { list(); el.focus(); } else { reset(); $('lib-btn').focus(); }
+      };
+      window.libOpenFile = async h => {
+        const f = await ioliteStore.getFile(h); if (!f) return;
+        reset(); const my = tok; cur = f; pg = 1; zoom = 1;
+        $('ld-list').classList.add('hidden'); $('ld-view').classList.remove('hidden'); $('lv-back').classList.remove('hidden'); $('ld-title').textContent = f.name;
+        $('lv-cv').classList.toggle('hidden', f.kind !== 'pdf'); $('lv-txt').classList.toggle('hidden', f.kind === 'pdf'); $('lv-zoom').classList.toggle('hidden', f.kind !== 'pdf');
+        try {
+          if (f.kind === 'pdf') {
+            const b = await ioliteStore.getBlob(h); if (!b) throw new Error('This file is not on this device. Add it again from the library.');
+            if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
+            const d = await pdfjsLib.getDocument({ data: new Uint8Array(await b.arrayBuffer()) }).promise;
+            if (my !== tok) { d.destroy(); return; } pdf = d;
+          } else {
+            const t = await ioliteStore.getText(h); if (my !== tok) return;
+            if (!t) throw new Error('The text for this file is not on this device. Add it again.'); pages = t;
+          }
+          draw();
+        } catch (e) { $('lv-txt').classList.remove('hidden'); $('lv-cv').classList.add('hidden'); $('lv-txt').textContent = e.message; }
+      };
+      async function draw() {
+        if (!cur) return; const my = ++dr, n = cur.pages; pg = Math.max(1, Math.min(n, pg));
+        $('lv-pos').textContent = pg + ' / ' + n; $('lv-go').value = pg; $('lv-go').max = n; $('lv-prev').disabled = pg <= 1; $('lv-next').disabled = pg >= n;
+        const ps = cur.parts || [], part = ps.find(p => pg >= p.from && pg <= p.to);
+        $('lv-parts').innerHTML = ps.length > 1 ? ps.map(p => '<button type="button" class="fl-b' + (p === part ? ' pri' : '') + '" data-pg="' + p.from + '">' + E(p.n) + ' · ' + p.from + '–' + p.to + '</button>').join('') : '';
+        $('lv-dg').classList.toggle('hidden', !(part && part.digest)); $('lv-dgt').textContent = (part && part.digest) || '';
+        if (cur.kind === 'pdf') await drawPdf(my); else await drawText(my);
+      }
+      async function drawText(my) {
+        const t = $('lv-txt'); t.textContent = (pages[pg - 1] || '').trim() || '(No text on this page.)';
+        for (const id of ((cur.pageImgs || {})[pg]) || []) {
+          const u = await ioliteStore.imgURL(id); if (my !== dr) return;
+          if (u) { const im = new Image(); im.src = u; im.alt = 'Image from page ' + pg; t.appendChild(im); }
+          else { const d = document.createElement('div'); d.className = 'fl-sub'; d.textContent = 'Image not on this device. Add the file again to restore it.'; t.appendChild(d); }
+        }
+      }
+      async function drawPdf(my) {
+        if (task) { try { task.cancel(); } catch (e) {} task = null; }
+        const page = await pdf.getPage(pg); if (my !== dr) return;
+        const c = $('lv-cv'), v1 = page.getViewport({ scale: 1 }), s = Math.max(.3, ($('lv-body').clientWidth - 4) / v1.width) * zoom, dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let vp = page.getViewport({ scale: s * dpr }); const k = Math.min(1, Math.sqrt(4e6 / (vp.width * vp.height)));
+        if (k < 1) vp = page.getViewport({ scale: s * dpr * k });
+        c.width = Math.floor(vp.width); c.height = Math.floor(vp.height); c.style.width = Math.round(v1.width * s) + 'px'; c.style.height = Math.round(v1.height * s) + 'px';
+        task = page.render({ canvasContext: c.getContext('2d'), viewport: vp });
+        try { await task.promise; } catch (e) {}
+      }
+      const go = d => { pg += d; draw(); };
+      $('lv-prev').onclick = () => go(-1); $('lv-next').onclick = () => go(1);
+      $('lv-go').onchange = e => { pg = parseInt(e.target.value, 10) || 1; draw(); };
+      $('lv-zi').onclick = () => { zoom = Math.min(3, +(zoom + .2).toFixed(1)); draw(); };
+      $('lv-zo').onclick = () => { zoom = Math.max(.6, +(zoom - .2).toFixed(1)); draw(); };
+      $('lv-parts').onclick = e => { const b = e.target.closest('[data-pg]'); if (b) { pg = +b.dataset.pg; draw(); } };
+      $('lv-back').onclick = list; $('ld-close').onclick = () => libToggle(false);
+      window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cur && pdf && !el.classList.contains('hidden')) draw(); }, 200); });
+      window.addEventListener('keydown', e => {
+        if (el.classList.contains('hidden') || !el.contains(document.activeElement) || e.ctrlKey || e.metaKey || e.altKey || !$('confirm-modal').classList.contains('hidden') || typing()) return;
+        const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+        if (k === 'Escape') { e.stopImmediatePropagation(); if (cur) list(); else libToggle(false); return; }
+        if (cur && (k === 'ArrowLeft' || k === 'ArrowRight')) { e.preventDefault(); e.stopImmediatePropagation(); go(k === 'ArrowLeft' ? -1 : 1); return; }
+        if (/^[A-Z0-9]$/.test(k) && !'HNPIT'.includes(k)) e.stopImmediatePropagation();
+      }, true);
     })();
 
     // Boot
@@ -2099,6 +2178,7 @@ html[data-wm="fraktur"] #app-nav .wordmark{font-family:'UnifrakturMaguntia',seri
 <style id="fl-css">.fl-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:.75rem}.fl-top h2{font-size:1.6rem}.fl-sub{font:600 .75rem 'Inter',system-ui,sans-serif;color:#94a3b8;text-transform:none}.fl-gen,.fl-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}.fl-row{justify-content:center}.fl-stage{display:flex;flex-direction:column;gap:1rem}.fl-stage.hidden,#fl-empty.hidden{display:none}.fl-b,#flash-view select{font:500 .8rem/1 'Inter',system-ui,sans-serif!important;text-transform:none!important;padding:.6rem .85rem;border-radius:.6rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-base,20 27 42));color:#e2e8f0;cursor:pointer}.fl-b:hover{border-color:rgb(var(--ac,148 169 252))}.fl-b.pri{background:rgb(var(--ac,148 169 252)/.18);border-color:rgb(var(--ac,148 169 252));color:#fff}.fl-b[aria-pressed=true]{border-color:#facc15;color:#facc15}.fl-b:disabled{opacity:.5;cursor:not-allowed}.fl-cnt{font:600 .8rem 'Inter',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-transform:none}.fl-bar{height:6px;border-radius:9px;background:rgb(var(--c-border,46 52 98)/.6);overflow:hidden}#fl-bar{height:100%;background:linear-gradient(90deg,rgb(var(--ac,148 169 252)),#34d399);transition:width .25s}.fl-scene{perspective:1400px}#fl-card{position:relative;height:min(52vh,360px);min-height:240px;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1);cursor:pointer;outline-offset:4px}#fl-card.on{transform:rotateY(180deg)}.fl-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:2rem 1.5rem 1.5rem;overflow:auto;border-radius:1.1rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-base,20 27 42));backface-visibility:hidden;-webkit-backface-visibility:hidden;font:400 1.15rem/1.55 'Inter',system-ui,sans-serif!important;text-transform:none!important;color:#e2e8f0;box-shadow:0 18px 40px -22px rgb(var(--ac,148 169 252)/.45)}.fl-back{transform:rotateY(180deg);border-color:rgb(var(--ac,148 169 252)/.6)}.fl-face:before{position:absolute;top:.7rem;left:1rem;font:700 .62rem 'Inter',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#64748b}#fl-front:before{content:'Question'}#fl-back:before{content:'Answer'}@media (prefers-reduced-motion:reduce){#fl-card,#fl-bar{transition:none}}</style>
 <style id="sv-css">.sv-box{max-width:60rem;max-height:92vh;overflow:auto;padding:1.25rem}.sv-top{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}.sv-top h3{font-size:1.15rem}.sv-top .fl-sub{margin-right:auto}.sv-slide{min-height:min(52vh,26rem);padding:2rem 2.25rem;border-radius:1.1rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-base,20 27 42));box-shadow:0 18px 40px -22px rgb(var(--ac,148 169 252)/.45)}#sv-t{font-size:clamp(1.4rem,3.4vw,2.1rem);line-height:1.2;margin-bottom:1.1rem;color:#fff}#sv-p{margin:0;padding-left:1.3rem;list-style:disc;font:400 clamp(1rem,2vw,1.2rem)/1.6 'Inter',system-ui,sans-serif;text-transform:none;color:#e2e8f0}#sv-p li{margin:.4rem 0}#sv-n{margin-top:1.4rem;padding-top:.8rem;border-top:1px dashed rgb(var(--c-border,46 52 98));font:400 .85rem/1.5 'Inter',system-ui,sans-serif;text-transform:none;color:#94a3b8}#sv-text{width:100%;min-height:16rem;padding:.8rem;border-radius:.7rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-base,20 27 42));color:#e2e8f0;font:400 .85rem/1.5 'Inter',system-ui,sans-serif;text-transform:none;resize:vertical}#confirm-modal{z-index:60}</style>
 <style id="lib-css">.lib-row{display:flex;gap:.6rem;align-items:center;padding:.6rem .2rem;border-top:1px solid rgb(var(--c-border,46 52 98)/.6)}.lib-row b{display:block;font:600 .85rem 'Inter',system-ui,sans-serif;text-transform:none;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lib-row .fl-sub{display:block}.lib-row a{color:rgb(var(--ac,148 169 252));font:600 .75rem 'Inter',system-ui,sans-serif;text-decoration:none;white-space:nowrap}#lib-list:empty:before{content:'No files yet. Add a PDF, PPTX, DOCX or TXT.';font:600 .8rem 'Inter',system-ui,sans-serif;color:#94a3b8}</style>
+<style id="ld-css">#lib-drawer{position:fixed;top:0;right:0;bottom:0;width:min(100%,40rem);z-index:35;display:flex;flex-direction:column;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:rgb(var(--c-base,20 27 42));border-left:1px solid rgb(var(--c-border,46 52 98));box-shadow:-18px 0 40px -24px rgb(0 0 0/.6)}#lib-drawer.hidden,#ld-list.hidden,#ld-view.hidden,#lv-dg.hidden,#lv-cv.hidden,#lv-txt.hidden{display:none}.ld-head{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}.ld-head h3{font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ld-head .fl-sub{margin-left:auto}.lib-main{text-align:left;background:none;border:0;padding:0;min-width:0;flex:1;cursor:pointer;color:inherit}#lv-body{margin:.8rem 0;min-height:12rem;overflow:auto}#lv-cv{display:block;margin:0 auto;max-width:none;border-radius:.5rem;background:#fff}#lv-txt{font:400 .95rem/1.65 'Inter',system-ui,sans-serif;text-transform:none;color:#e2e8f0;white-space:pre-wrap}#lv-txt img{display:block;max-width:100%;margin:.8rem 0;border-radius:.5rem}#lv-dg summary{cursor:pointer;font:600 .8rem 'Inter',system-ui,sans-serif;color:#94a3b8}#lv-dgt{margin-top:.5rem;font:400 .85rem/1.55 'Inter',system-ui,sans-serif;text-transform:none;color:#cbd5e1;white-space:pre-wrap}@media(max-width:768px){#lib-drawer{z-index:45;width:100%}}@media(min-width:1400px){body.lib-open{padding-right:min(40rem,38vw)}#lib-drawer{width:min(40rem,38vw)}}</style>
 <style id="tb-fix">#app-nav>div:first-child{height:calc(4rem + 1px)!important;padding:0 .75rem!important;gap:.5rem!important;position:relative;box-shadow:0 1px 0 rgba(129,140,248,.25),0 10px 30px -18px rgba(99,102,241,.7)}#app-nav #nav-close-btn{position:absolute;top:.5rem;right:.5rem;margin:0}#app-nav .wordmark{overflow:visible!important;text-overflow:clip!important}@media(min-width:1024px){body:not(.nav-open){padding-left:4.25rem}#nav-toggle-btn{display:none!important}#app-nav{transform:none!important;width:4.25rem!important;transition:width .25s ease}body.nav-open #app-nav{width:15rem!important}#app-nav .nav-item{white-space:nowrap}#app-nav .nav-item svg{width:20px;height:20px}body:not(.nav-open) #app-nav>div:first-child{justify-content:center;padding:0!important}body:not(.nav-open) #app-nav>div:first-child>:not(#nav-close-btn){display:none}body:not(.nav-open) #app-nav #nav-close-btn{position:static}body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding:.65rem 0;gap:0;position:relative}body:not(.nav-open) #app-nav .nav-item>span:not(.sp-av){display:none}body:not(.nav-open) #app-nav .nav-item.active{box-shadow:none}body:not(.nav-open) #app-nav .nav-item #nav-report-badge:not(.hidden){display:block;position:absolute;top:.45rem;right:.9rem;width:.5rem;height:.5rem;padding:0;font-size:0;border-radius:9999px;background:#fbbf24}body:not(.nav-open) #app-nav>div:nth-child(3){height:0;font-size:0;padding:0;margin:.5rem .9rem;border-top:1px solid #2b3160;overflow:hidden}body:not(.nav-open) #nav-decks{visibility:hidden;overflow:hidden}body:not(.nav-open) #nav-acct{padding:.35rem 0}body:not(.nav-open) #nav-acct .sp-dot{position:absolute;right:.5rem;bottom:.2rem;width:.75rem;height:.75rem;box-sizing:border-box;border:2px solid #13161f}body:not(.nav-open) #app-nav [data-tip]:hover::after{content:attr(data-tip);position:absolute;left:calc(100% + .6rem);top:50%;transform:translateY(-50%);background:#1b1f2e;color:#e2e8f0;font-size:.75rem;font-weight:500;padding:.35rem .6rem;border-radius:.5rem;border:1px solid #2b3160;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;white-space:nowrap;z-index:50}body.nav-open #app-nav .nav-item>span{animation:navIn .3s ease}}@keyframes navIn{from{opacity:0}to{opacity:1}}#app-nav{box-shadow:1px 0 0 rgba(129,140,248,.14),10px 0 32px -14px rgba(0,0,0,.65)}#app-nav .nav-item{color:#94a3b8;border-radius:.7rem}#app-nav .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}#app-nav .nav-item.active{background:rgba(99,102,241,.18);color:#c7d2fe;box-shadow:none}#app-nav>div:last-child{border-color:rgba(129,140,248,.14)}#nav-decks{scrollbar-width:thin;scrollbar-color:#2b3160 transparent;overscroll-behavior:contain}body.nav-open #nav-decks{min-height:7.5rem}@media(max-height:660px){body.nav-open #app-nav{overflow-y:auto;overscroll-behavior:contain}}button:not(:disabled):active,.nav-item:active{transform:scale(.97);filter:brightness(.92)}button:focus-visible,.nav-item:focus-visible{outline:2px solid #818cf8;outline-offset:2px}.sp-btn:disabled{opacity:.5;cursor:not-allowed}.is-busy{pointer-events:none;opacity:.85}.is-busy::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.45em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-.1em;animation:fxSpin .7s linear infinite}.is-ok{border-color:#34d399!important;color:#6ee7b7!important}.is-err{border-color:#f87171!important;color:#fca5a5!important}@keyframes fxSpin{to{transform:rotate(360deg)}}#app-nav>div:first-child>.min-w-0>div:nth-child(2){font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#open-upload-btn,#home-upload-btn,#sidebar-upload-btn,#hdr-av{font-family:'Inter',system-ui,sans-serif!important;text-transform:none!important;letter-spacing:normal!important;white-space:nowrap;line-height:1.25}#home-upload-btn{padding:.6rem 1rem!important;min-height:2.5rem}#open-upload-btn svg{flex:none}#home-upload-btn,#nav-import-btn{display:none!important}</style><style id="hdr-compact">header>div{height:4rem!important;min-height:4rem!important}#app-nav>div:first-child{height:calc(4rem + 1px)!important;min-height:calc(4rem + 1px)!important}html header #brand h1.wordmark-title,html[data-wm] header #brand h1.wordmark-title{font-size:1.9rem!important;line-height:1.1!important;padding:0 .2em .08em 0!important;letter-spacing:.03em!important}header #brand>div{display:flex;flex-direction:column;justify-content:center;overflow:visible!important}header #brand p{margin:-.1rem 0 0!important;line-height:1.15!important}</style>
 <style id="ui-tidy">@media(min-width:640px){#deck-tools{gap:.4rem}#deck-tools button{padding:.4rem .75rem!important;min-height:0!important}#deck-tools::after{content:"";flex-basis:100%;order:98;height:0}#deck-tools:not(.show-more)::after{display:none}#tools-more-btn{order:0!important}#deck-tools:not(.show-more) :is(#shuffle-btn,#rename-deck-btn,#reset-deck-btn,#delete-deck-btn){display:none}#deck-tools :is(#shuffle-btn,#rename-deck-btn,#reset-deck-btn,#delete-deck-btn){order:99}#deck-tools #reset-deck-btn{margin-left:0!important}#deck-tools.show-more #delete-deck-btn{position:static!important;box-shadow:none}}
 [id^=stat-]{font-family:'Inter',system-ui,sans-serif!important;font-variant-numeric:tabular-nums;letter-spacing:0!important}
