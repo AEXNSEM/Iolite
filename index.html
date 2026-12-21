@@ -317,6 +317,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     </div>
     <div class="fl-gen"><button id="lib-add" class="fl-b pri" type="button">Add files</button><input id="lib-file" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md" class="hidden"><span id="lib-msg" class="fl-sub" role="status" aria-live="polite"></span></div>
     <div id="lib-list" style="margin-top:.9rem"></div>
+    <div id="lib-store"><div id="lib-storage"></div><div class="fl-gen"><button id="lib-persist" class="fl-b" type="button">Keep storage</button><span id="lib-persist-msg" class="fl-sub" role="status" aria-live="polite"></span></div></div>
   </section>
 
   <section id="flash-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" style="max-width:48rem">
@@ -2132,12 +2133,24 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       async function render() {
         const L = $('lib-list'), D = $('ld-files'), sourceToggle = f => '<button class="fl-b" type="button" data-source="' + E(f.hash) + '"' + (f.scan ? ' disabled title="No text to use"' : '') + ' aria-pressed="' + ioliteSrc.has(f.hash) + '">Use as source</button>'; let fs = [];
         try { fs = await ioliteStore.listFiles(); } catch (e) { L.innerHTML = ''; D.innerHTML = ''; $('lib-msg').textContent = e.message; return; }
-        L.innerHTML = fs.map(f => '<div class="lib-row"><button type="button" class="lib-main" data-open="' + E(f.hash) + '"><b>' + E(f.name) + '</b><span class="fl-sub">' + [f.kind.toUpperCase(), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', dg(f), f.course].filter(Boolean).map(E).join(' · ') + '</span></button>' + sourceToggle(f) + (f.srcUrl ? '<a href="' + E(f.srcUrl) + '" target="_blank" rel="noopener noreferrer">Open source ↗</a>' : '') + (f.parts.some(p => p.st === 'error') ? '<button class="fl-b" type="button" data-retry="' + E(f.hash) + '">Retry summary</button>' : '') + '<button class="fl-b" type="button" data-del="' + E(f.hash) + '" aria-label="Delete ' + E(f.name) + '">✕</button></div>').join('');
+        L.innerHTML = fs.map(f => '<div class="lib-row"><button type="button" class="lib-main" data-open="' + E(f.hash) + '"><b>' + E(f.name) + '</b><span class="fl-sub">' + [f.kind.toUpperCase(), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', dg(f), f.course, f.noBlob ? 'original removed' : ''].filter(Boolean).map(E).join(' · ') + '</span></button>' + sourceToggle(f) + (f.srcUrl ? '<a href="' + E(f.srcUrl) + '" target="_blank" rel="noopener noreferrer">Open source ↗</a>' : '') + (!f.noBlob && f.kind !== 'txt' ? '<button class="fl-b" type="button" data-slim="' + E(f.hash) + '">Remove original</button>' : '') + (!f.noBlob ? '<button class="fl-b" type="button" data-save="' + E(f.hash) + '">Save original</button>' : '') + (f.parts.some(p => p.st === 'error') ? '<button class="fl-b" type="button" data-retry="' + E(f.hash) + '">Retry summary</button>' : '') + '<button class="fl-b" type="button" data-del="' + E(f.hash) + '" aria-label="Delete ' + E(f.name) + '">✕</button></div>').join('');
         D.innerHTML = fs.map(f => '<div class="lib-row lib-compact"><b>' + E(f.name) + '</b>' + sourceToggle(f) + '<button class="fl-b" type="button" data-open="' + E(f.hash) + '">Open</button></div>').join('');
         $('lib-courses').innerHTML = [...new Set(fs.map(f => f.course).filter(Boolean))].map(c => '<option value="' + E(c) + '">').join('');
-        try { const u = await ioliteStore.usage(); $('lib-meter').textContent = mb(u.own) + ' stored' + (u.quota ? ' · device ' + Math.round(u.pct * 100) + '% full' : ''); } catch (e) {}
+        try { const u = await ioliteStore.usage(); $('lib-meter').textContent = mb(u.own) + ' stored' + (u.quota ? ' · site ' + Math.round(u.pct * 100) + '% of browser limit' : ''); } catch (e) {}
+        try {
+          const u = await ioliteStore.usageDetail(), other = Math.max(0, u.used - u.originals - u.text - u.imgs), pct = u.quota ? Math.round(u.used / u.quota * 100) : 0;
+          $('lib-storage').innerHTML = [['Originals', mb(u.originals)], ['Extracted text', mb(u.text)], ['Images', mb(u.imgs)], ['Other site data', mb(other)], ['Browser limit', mb(u.quota)], ['Site storage', pct + '% of browser limit']].map(([n, v]) => '<div class="lib-row"><b>' + n + '</b><span class="fl-sub">' + v + '</span></div>').join('');
+        } catch (e) { $('lib-storage').innerHTML = ''; }
       }
 window.libRender = render;
+      $('lib-persist').onclick = async () => {
+        const msg = $('lib-persist-msg');
+        if (!navigator.storage || typeof navigator.storage.persist !== 'function' || typeof navigator.storage.persisted !== 'function') { msg.textContent = 'This browser does not support it.'; return; }
+        try {
+          await navigator.storage.persist();
+          msg.textContent = await navigator.storage.persisted() ? 'Storage is protected' : 'Browser did not grant it. Install the app or bookmark the site and try again.';
+        } catch (e) { msg.textContent = e.message; }
+      };
       $('lib-btn').onclick = () => { $('lib-msg').textContent = ''; render(); libToggle($('lib-drawer').classList.contains('hidden')); };
       $('lib-add').onclick = () => $('lib-file').click();
       $('lib-file').onchange = async e => {
@@ -2146,8 +2159,18 @@ window.libRender = render;
         const r = await ioliteIngest.addMany(fs, { course: $('lib-course').value.trim().slice(0, 40), srcUrl: fs.length === 1 ? $('lib-url').value.trim() : '', onStatus: t => { $('lib-msg').textContent = t; }, same: (s, f) => confirm('"' + s.name + '" is already in your library with the same page count. Is "' + f.name + '" the same file? OK = yes (reuse it). Cancel = add it as a new file.') });
         $('lib-add').disabled = false; $('lib-url').value = ''; $('lib-msg').textContent = r.summary; render(); ioliteDigest.resume();
       };
-      $('lib-list').onclick = e => {
+      $('lib-list').onclick = async e => {
         const src = e.target.closest('[data-source]'); if (src) { if (!src.disabled) ioliteSrc.set(src.dataset.source, !ioliteSrc.has(src.dataset.source)); return; }
+        const slim = e.target.closest('[data-slim]'); if (slim) { const h = slim.dataset.slim; askConfirm('Remove original?', 'Keeps text, summary and images. Deletes the original file from this device. Add the same file again to restore it.', async () => { await ioliteStore.slimFile(h); render(); }); return; }
+        const save = e.target.closest('[data-save]'); if (save) {
+          const h = save.dataset.save;
+          try {
+            const b = await ioliteStore.getBlob(h), f = await ioliteStore.getFile(h);
+            if (!b || !f) { $('lib-msg').textContent = 'This file is not on this device. Add it again from the library.'; return; }
+            const url = URL.createObjectURL(b), a = document.createElement('a'); a.href = url; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+          } catch (x) { $('lib-msg').textContent = x.message; }
+          return;
+        }
         const op = e.target.closest('[data-open]'); if (op) { libToggle(true); libOpenFile(op.dataset.open); return; } const rt = e.target.closest('[data-retry]'); if (rt) { ioliteDigest.retry(rt.dataset.retry); return; } const b = e.target.closest('[data-del]'); if (!b) return; const h = b.dataset.del;
         askConfirm('Remove from library?', 'The file, its text and its images are deleted from this device only.', async () => { try { await ioliteStore.delFile(h); } catch (x) { $('lib-msg').textContent = x.message; } render(); });
       };
@@ -2179,10 +2202,17 @@ window.libRender = render;
         $('lv-cv').classList.toggle('hidden', f.kind !== 'pdf'); $('lv-txt').classList.toggle('hidden', f.kind === 'pdf'); $('lv-zoom').classList.toggle('hidden', f.kind !== 'pdf');
         try {
           if (f.kind === 'pdf') {
-            const b = await ioliteStore.getBlob(h); if (!b) throw new Error('This file is not on this device. Add it again from the library.');
-            if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
-            const d = await pdfjsLib.getDocument({ data: new Uint8Array(await b.arrayBuffer()), disableFontFace: true }).promise;
-            if (my !== tok) { d.destroy(); return; } pdf = d;
+            const b = await ioliteStore.getBlob(h); if (my !== tok) return;
+            if (!b) {
+              cur = Object.assign({}, f, { kind: 'txt' });
+              $('lv-cv').classList.add('hidden'); $('lv-txt').classList.remove('hidden'); $('lv-zoom').classList.add('hidden');
+              const t = await ioliteStore.getText(h); if (my !== tok) return;
+              if (!t) throw new Error('The text for this file is not on this device. Add it again.'); pages = t;
+            } else {
+              if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
+              const d = await pdfjsLib.getDocument({ data: new Uint8Array(await b.arrayBuffer()), disableFontFace: true }).promise;
+              if (my !== tok) { d.destroy(); return; } pdf = d;
+            }
           } else {
             const t = await ioliteStore.getText(h); if (my !== tok) return;
             if (!t) throw new Error('The text for this file is not on this device. Add it again.'); pages = t;
@@ -2200,6 +2230,7 @@ window.libRender = render;
       }
       async function drawText(my) {
         const t = $('lv-txt'), ids = ((cur.pageImgs || {})[pg]) || [], nt = (cur.pageNotes || {})[pg]; t.textContent = (pages[pg - 1] || '').trim() || (ids.length || nt ? '' : '(No text or images extracted from this page. Open the original file to check it.)');
+        if (cur.noBlob) { const d = document.createElement('div'); d.className = 'ld-note'; d.textContent = 'Original removed. Showing extracted text.'; t.prepend(d); }
         if (nt) { const d = document.createElement('div'); d.className = 'ld-note'; d.textContent = 'Not shown here: ' + nt + '. Check the original file for this content.'; t.appendChild(d); }
         for (const id of ids) {
           const u = await ioliteStore.imgURL(id); if (my !== dr) return;
