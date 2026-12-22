@@ -32,6 +32,15 @@ Sign in with Google (Settings > Account) to sync decks and progress.
 3. Authentication > Settings > Authorized domains > add `aexnsem.github.io`.
 4. Firestore Database > create database, then paste `firestore.rules` into Rules and publish. The rules allow each signed-in user to read and write only `users/{their uid}/**`.
 
+## Library sync
+When you are signed in, the library syncs metadata, Gemini summaries and extracted text across your devices.
+- What syncs: file metadata (name, kind, course, page count, source link), part summaries and extracted text
+- What stays on the device: original files and images
+- Firestore paths: `users/{uid}/lib/{hash}` for metadata and `users/{uid}/lib/{hash}/t/{n}` for text chunks
+- No rules change is needed: `users/{uid}/{document=**}` already covers these paths
+- Reads are throttled to one metadata pull per 10 minutes unless you press **Sync library now**
+- Deleting a library file also removes its cloud copy when you are signed in
+
 ## Gemini (AI) setup
 Optional. Used for AI question generation and the tutor panel on the question screen.
 1. Create a key at https://aistudio.google.com/.
@@ -49,6 +58,7 @@ Optional. Used for AI question generation and the tutor panel on the question sc
 ## Files
 - `index.html` - the app (markup, CSS, JS)
 - `sync.js` - Google sign-in and Firestore sync
+- `libsync.js` - library sync (metadata, summaries, extracted text)
 - `firebase-config.js` - your Firebase web config
 - `firestore.rules` - Firestore security rules
 - `sw.js` - service worker
@@ -63,7 +73,7 @@ Upload all files to a public GitHub repository, then Settings > Pages > Deploy f
 - Weak-question review queue, exam countdown timer, bookmarks and flags, daily streak history
 
 ## Library storage (on this device)
-store.js keeps uploaded files, extracted text and images in IndexedDB on the device that added them. They are not synced. Files are keyed by a SHA-256 hash, so picking the same file again on another device re-links to the same record. Each file can also hold an optional source link (srcUrl) for an "Open source" button.
+store.js keeps uploaded files, extracted text and images in IndexedDB on the device that added them. Originals and images stay on the device that added them; metadata, summaries and extracted text sync when you are signed in. Files are keyed by a SHA-256 hash, so picking the same file again on another device re-links to the same record. Each file can also hold an optional source link (srcUrl) for an "Open source" button.
 
 ingest.js reads PDF, PPTX, DOCX and TXT files for the library: it saves the page text, splits long files into logical parts of 60 pages or slides, and keeps downscaled images from PPTX and DOCX files. The Library button in the quiz toolbar opens the manager.
 
