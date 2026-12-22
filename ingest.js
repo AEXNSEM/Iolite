@@ -85,7 +85,8 @@
   }
   async function pdfPages(file, say) {
     if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
-    const d = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = [];
+    const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : '', opt = B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {};
+    const d = await pdfjsLib.getDocument(Object.assign({ data: new Uint8Array(await file.arrayBuffer()) }, opt)).promise, pages = [];
     for (let p = 1; p <= d.numPages; p++) {
       if (say) say('Reading page ' + p + ' of ' + d.numPages);
       const tc = await (await d.getPage(p)).getTextContent(), L = []; let cur = null;

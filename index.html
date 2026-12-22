@@ -606,7 +606,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     <div id="ld-list"><div id="ld-files"></div></div>
     <div id="ld-view" class="hidden">
       <div id="lv-parts" class="fl-row" style="justify-content:flex-start"></div>
-      <div class="fl-row" style="margin-top:.6rem"><button id="lv-prev" class="fl-b" type="button" aria-label="Previous page">←</button><input id="lv-go" class="fl-b" type="number" min="1" style="cursor:text;width:4.5rem;text-align:center" aria-label="Page number"><span id="lv-pos" class="fl-cnt" aria-live="polite"></span><button id="lv-next" class="fl-b" type="button" aria-label="Next page">→</button><span id="lv-zoom"><button id="lv-zo" class="fl-b" type="button" aria-label="Zoom out">−</button> <button id="lv-zi" class="fl-b" type="button" aria-label="Zoom in">+</button></span></div>
+      <div class="fl-row" style="margin-top:.6rem"><button id="lv-prev" class="fl-b" type="button" aria-label="Previous page">←</button><input id="lv-go" class="fl-b" type="number" min="1" style="cursor:text;width:4.5rem;text-align:center" aria-label="Page number"><span id="lv-pos" class="fl-cnt" aria-live="polite"></span><button id="lv-next" class="fl-b" type="button" aria-label="Next page">→</button><span id="lv-zoom"><button id="lv-zo" class="fl-b" type="button" aria-label="Zoom out">−</button> <button id="lv-zi" class="fl-b" type="button" aria-label="Zoom in">+</button></span><button id="lv-pgtext" class="fl-b" type="button" aria-pressed="false" title="Show the page text instead of the image">Page text</button> <button id="lv-font" class="fl-b" type="button" title="If text looks wrong or is missing, switch font mode">Font mode: A</button></div>
       <div id="lv-body"><canvas id="lv-cv" class="hidden"></canvas><div id="lv-txt" class="hidden"></div></div>
       <details id="lv-dg" class="hidden"><summary>Summary of this part</summary><div id="lv-dgt"></div></details>
     </div>
@@ -2241,8 +2241,19 @@ window.libRender = render;
     // Library drawer (Step 3a): file viewer. Side-by-side at 1400px and up, overlay below.
     (function () {
       const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0;
+      const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0, hash = null, openPg = 0;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+      const FKEY = 'iolite_pdf_fontface', TKEY = 'iolite_pdf_textview';
+      const ff = () => { try { return localStorage.getItem(FKEY) === '1' ? false : true; } catch (e) { return true; } };
+      const tv = () => { try { return localStorage.getItem(TKEY) === '1'; } catch (e) { return false; } };
+      const pdfOpt = () => { const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : ''; return B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {}; };
+      function paint() {
+        const isPdf = !!(cur && cur.kind === 'pdf'), tx = isPdf && tv();
+        $('lv-cv').classList.toggle('hidden', !isPdf || tx); $('lv-txt').classList.toggle('hidden', isPdf ? !tx : false);
+        $('lv-zoom').classList.toggle('hidden', !isPdf || tx);
+        $('lv-font').classList.toggle('hidden', !isPdf); $('lv-font').textContent = ff() ? 'Font mode: A' : 'Font mode: B';
+        $('lv-pgtext').classList.toggle('hidden', !isPdf); $('lv-pgtext').setAttribute('aria-pressed', tx ? 'true' : 'false');
+      }
       function reset() { tok++; dr++; if (task) { try { task.cancel(); } catch (e) {} task = null; } if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } cur = null; pages = null; }
       function list() { reset(); $('ld-list').classList.remove('hidden'); $('ld-view').classList.add('hidden'); $('lv-back').classList.add('hidden'); $('ld-title').textContent = 'Library'; }
       window.libToggle = on => {
@@ -2251,20 +2262,20 @@ window.libRender = render;
       };
       window.libOpenFile = async h => {
         const f = await ioliteStore.getFile(h); if (!f) return;
-        reset(); const my = tok; cur = f; pg = 1; zoom = 1;
+        reset(); const my = tok; cur = f; hash = h; pg = openPg || 1; openPg = 0; zoom = 1;
         $('ld-list').classList.add('hidden'); $('ld-view').classList.remove('hidden'); $('lv-back').classList.remove('hidden'); $('ld-title').textContent = f.name;
-        $('lv-cv').classList.toggle('hidden', f.kind !== 'pdf'); $('lv-txt').classList.toggle('hidden', f.kind === 'pdf'); $('lv-zoom').classList.toggle('hidden', f.kind !== 'pdf');
+        paint();
         try {
           if (f.kind === 'pdf') {
             const b = await ioliteStore.getBlob(h); if (my !== tok) return;
             if (!b) {
               cur = Object.assign({}, f, { kind: 'txt' });
-              $('lv-cv').classList.add('hidden'); $('lv-txt').classList.remove('hidden'); $('lv-zoom').classList.add('hidden');
+              paint();
               const t = await ioliteStore.getText(h); if (my !== tok) return;
               if (!t) throw new Error('The text for this file is not on this device. Add it again.'); pages = t;
             } else {
               if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
-              const d = await pdfjsLib.getDocument({ data: new Uint8Array(await b.arrayBuffer()), disableFontFace: true }).promise;
+              const d = await pdfjsLib.getDocument(Object.assign({ data: new Uint8Array(await b.arrayBuffer()), disableFontFace: ff() }, pdfOpt())).promise;
               if (my !== tok) { d.destroy(); return; } pdf = d;
             }
           } else {
@@ -2272,7 +2283,7 @@ window.libRender = render;
             if (!t) throw new Error('The text for this file is not on this device. Add it again.'); pages = t;
           }
           draw();
-        } catch (e) { $('lv-txt').classList.remove('hidden'); $('lv-cv').classList.add('hidden'); $('lv-txt').textContent = e.message; }
+        } catch (e) { paint(); $('lv-txt').classList.remove('hidden'); $('lv-cv').classList.add('hidden'); $('lv-zoom').classList.add('hidden'); $('lv-font').classList.add('hidden'); $('lv-pgtext').classList.add('hidden'); $('lv-txt').textContent = e.message; }
       };
       async function draw() {
         if (!cur) return; const my = ++dr, n = cur.pages; pg = Math.max(1, Math.min(n, pg));
@@ -2280,7 +2291,13 @@ window.libRender = render;
         const ps = cur.parts || [], part = ps.find(p => pg >= p.from && pg <= p.to);
         $('lv-parts').innerHTML = ps.length > 1 ? ps.map(p => '<button type="button" class="fl-b' + (p === part ? ' pri' : '') + '" data-pg="' + p.from + '">' + E(p.n) + ' · ' + p.from + '–' + p.to + '</button>').join('') : '';
         $('lv-dg').classList.toggle('hidden', !(part && part.digest)); $('lv-dgt').textContent = (part && part.digest) || '';
-        if (cur.kind === 'pdf') await drawPdf(my); else await drawText(my);
+        paint();
+        if (cur.kind === 'pdf') { if (tv()) { if (!pages) { const t = await ioliteStore.getText(hash); if (my !== dr) return; pages = t || []; } await drawPgText(my); } else await drawPdf(my); }
+        else await drawText(my);
+      }
+      function drawPgText(my) {
+        if (my !== dr) return; const t = $('lv-txt');
+        t.textContent = ((pages && pages[pg - 1]) || '').trim() || 'No text on this page. Turn Page text off to see it as an image.';
       }
       async function drawText(my) {
         const t = $('lv-txt'), ids = ((cur.pageImgs || {})[pg]) || [], nt = (cur.pageNotes || {})[pg]; t.textContent = (pages[pg - 1] || '').trim() || (ids.length || nt ? '' : '(No text or images extracted from this page. Open the original file to check it.)');
@@ -2300,8 +2317,12 @@ window.libRender = render;
         let vp = page.getViewport({ scale: s * dpr }); const k = Math.min(1, Math.sqrt(4e6 / (vp.width * vp.height)));
         if (k < 1) vp = page.getViewport({ scale: s * dpr * k });
         c.width = Math.floor(vp.width); c.height = Math.floor(vp.height); c.style.width = Math.round(v1.width * s) + 'px'; c.style.height = Math.round(v1.height * s) + 'px';
-        const my2 = task = page.render({ canvasContext: c.getContext('2d'), viewport: vp });
-        try { await my2.promise; } catch (e) { if (e && e.name === 'RenderingCancelledException') return; if (my === dr) { $('lv-txt').classList.remove('hidden'); $('lv-txt').textContent = 'This page could not be drawn. ' + (e && e.message || ''); } }
+        const my2 = task = page.render({ canvasContext: c.getContext('2d'), viewport: vp, background: '#fff' });
+        try { await my2.promise; } catch (e) {
+          if (e && e.name === 'RenderingCancelledException') return;
+          console.warn('PDF render error:', e);
+          if (my === dr) { $('lv-txt').classList.remove('hidden'); $('lv-txt').textContent = 'This page could not be drawn. ' + (e && e.message || ''); }
+        }
       }
       const go = d => { pg += d; draw(); };
       let zm = null;
@@ -2316,6 +2337,8 @@ window.libRender = render;
       $('lv-prev').onclick = () => go(-1); $('lv-next').onclick = () => go(1);
       $('lv-go').onchange = e => { pg = parseInt(e.target.value, 10) || 1; draw(); };
       $('lv-zi').onclick = () => { zoom = Math.min(3, +(zoom + .2).toFixed(1)); draw(); };
+      $('lv-font').onclick = async () => { try { localStorage.setItem(FKEY, ff() ? '1' : '0'); } catch (e) {} paint(); if (hash && cur && cur.kind === 'pdf') { openPg = pg; await window.libOpenFile(hash); } };
+      $('lv-pgtext').onclick = () => { try { localStorage.setItem(TKEY, tv() ? '0' : '1'); } catch (e) {} paint(); if (cur) draw(); };
       $('lv-zo').onclick = () => { zoom = Math.max(.6, +(zoom - .2).toFixed(1)); draw(); };
       $('lv-parts').onclick = e => { const b = e.target.closest('[data-pg]'); if (b) { pg = +b.dataset.pg; draw(); } };
       $('lv-back').onclick = list; $('ld-close').onclick = () => libToggle(false);
