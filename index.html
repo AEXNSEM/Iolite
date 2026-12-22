@@ -2574,7 +2574,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     var key=ls(KEY)||'',model=ls(MODEL)||'gemini-flash-latest';
     var useSrc=ls('iolite_ai_src')!=='0'&&window.ioliteSrc&&ioliteSrc.count();
     var query=String((hist[0]&&hist[0].text)||'')+' '+String((hist[hist.length-1]&&hist[hist.length-1].text)||'');
-    var mat=useSrc?Promise.resolve(ioliteSrc.ctx(query)).catch(function(){return ''}):Promise.resolve('');
+    var mat=useSrc&&window.ioliteSrc?Promise.resolve(ioliteSrc.ctx(query)).catch(function(){return ''}):Promise.resolve('');
     return mat.then(function(m){
       var sys=sysText()+(m?' Use the course material below when it is relevant, and name the source as (File name, p#) when you rely on it. If the material does not cover the question, say so briefly and answer from general knowledge.\n\nCOURSE MATERIAL:\n'+m:'');
       return window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
@@ -2619,7 +2619,10 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   }
   var rq3=renderQuiz;renderQuiz=function(){var p=G('ai-q'),v=p?p.value:'',f=p&&document.activeElement===p,r=rq3.apply(this,arguments);try{mountAI();var n=G('ai-q');if(n&&v){n.value=v;if(f)n.focus()}}catch(e){}return r};
   var tg=G('set-aiauto');if(tg){tg.checked=autoOn();tg.onchange=function(){ls('iolite_ai_auto',tg.checked?'1':'0')}}
-  if(window.ioliteSrc&&ioliteSrc.onChange)ioliteSrc.onChange(refresh);
+  (function wireSrc(){
+    var wire=function(){try{if(!(window.ioliteSrc&&window.ioliteSrc.onChange))return false;window.ioliteSrc.onChange(refresh);return true}catch(e){console.warn('Could not watch library sources.',e);return false}};
+    if(!wire())document.addEventListener('DOMContentLoaded',function(){if(!wire())console.warn('Library sources are not ready. Reload the page.')});
+  })();
 })();
 </script>
 <script>document.addEventListener('click',function(e){if(innerWidth<640)return;var t=document.getElementById('deck-tools');if(t&&t.classList.contains('show-more')&&!e.target.closest('#tools-more-btn')){t.classList.remove('show-more');var b=document.getElementById('tools-more-btn');if(b)b.textContent='More'}});</script>
