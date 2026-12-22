@@ -472,6 +472,16 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
           Question text goes here.
         </div>
 
+        <!-- Question image (Step 4b) -->
+        <div id="q-img" class="hidden"></div>
+        <div id="q-img-bar" class="flex flex-wrap items-center gap-2">
+          <button id="q-img-add" class="fl-b" type="button">Add image</button>
+          <button id="q-img-lib" class="fl-b" type="button">From library</button>
+          <button id="q-img-del" class="fl-b hidden" type="button">Remove image</button>
+          <input id="q-img-file" type="file" accept="image/*" hidden>
+          <span id="q-img-msg" class="fl-sub" role="status" aria-live="polite"></span>
+        </div>
+
         <!-- Options List -->
         <div id="options-container" class="flex flex-col gap-3"></div>
 
@@ -2623,6 +2633,252 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     var wire=function(){try{if(!(window.ioliteSrc&&window.ioliteSrc.onChange))return false;window.ioliteSrc.onChange(refresh);return true}catch(e){console.warn('Could not watch library sources.',e);return false}};
     if(!wire())document.addEventListener('DOMContentLoaded',function(){if(!wire())console.warn('Library sources are not ready. Reload the page.')});
   })();
+})();
+</script>
+<script id="qimg-js">
+(function () {
+  'use strict';
+  var IMG_CSS = 'max-width:100%;max-height:40vh;object-fit:contain;background:#fff;border-radius:.75rem;cursor:zoom-in;display:block;margin:0 auto';
+  var MAXP = 1600, LIMIT = 15 * 1024 * 1024, token = 0, zm = null, pick = null;
+  function G(id) { return document.getElementById(id); }
+  function note(t) { var m = G('q-img-msg'); if (m) m.textContent = t || ''; }
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function save() { try { if (typeof saveState === 'function') saveState(); } catch (e) { console.warn('Could not save the image link.', e); } }
+  function isImage(f) { return !!f && String(f.type || '').indexOf('image/') === 0; }
+  function curQ() {
+    try {
+      if (typeof getActiveDeck !== 'function' || typeof getDeckProgress !== 'function') return null;
+      var d = getActiveDeck();
+      if (!d || !Array.isArray(d.questions)) return null;
+      var p = getDeckProgress(d.id);
+      if (!p || !Array.isArray(p.order) || !p.order.length) return null;
+      var idx = p.order[p.currentIdx], q = d.questions[idx];
+      return q ? { deck: d, q: q, idx: idx } : null;
+    } catch (e) { return null; }
+  }
+  function scaleTo(w, h, max) {
+    w = Math.round(+w || 0); h = Math.round(+h || 0);
+    if (w < 1 || h < 1) return { w: 0, h: 0 };
+    var m = Math.max(w, h);
+    if (m <= max) return { w: w, h: h };
+    var r = max / m;
+    return { w: Math.max(1, Math.round(w * r)), h: Math.max(1, Math.round(h * r)) };
+  }
+
+  function qImgHTML(q) {
+    var fig = document.createElement('figure');
+    fig.style.margin = '0';
+    if (!q || !q.imgId) return fig;
+    var im = document.createElement('img');
+    im.alt = 'Question image'; im.dataset.img = q.imgId; im.style.cssText = IMG_CSS;
+    fig.appendChild(im);
+    return fig;
+  }
+  function hydrate(fig, mine) {
+    var im = fig.querySelector('img[data-img]');
+    if (!im) return;
+    if (!window.ioliteStore || !window.ioliteStore.imgURL) { fig.textContent = 'Image storage is not ready. Reload the page.'; return; }
+    window.ioliteStore.imgURL(im.dataset.img).then(function (u) {
+      if (mine !== token || !im.isConnected) return;
+      if (!u) { fig.textContent = 'Image not on this device. Attach it again.'; fig.className = 'fl-sub'; return; }
+      im.src = u;
+      im.onclick = function () { zoom(u); };
+    }).catch(function (e) { console.warn('Could not load the image.', e); });
+  }
+  function qImgShow() {
+    var box = G('q-img'), del = G('q-img-del'), add = G('q-img-add');
+    if (!box) return;
+    var mine = ++token;
+    var c = curQ(), q = c && c.q, id = q && q.imgId;
+    box.innerHTML = '';
+    box.classList.toggle('hidden', !id);
+    if (del) del.classList.toggle('hidden', !id);
+    if (add) add.textContent = id ? 'Replace image' : 'Add image';
+    if (!id) { note(''); return; }
+    var fig = qImgHTML(q);
+    box.appendChild(fig);
+    hydrate(fig, mine);
+  }
+
+  function blobOf(file) {
+    if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+    return new Promise(function (ok, no) {
+      var r = new FileReader();
+      r.onload = function () { ok(r.result); };
+      r.onerror = function () { no(new Error('Could not read that file.')); };
+      r.readAsArrayBuffer(file);
+    });
+  }
+  function encode(cv, type) {
+    return new Promise(function (ok) {
+      try { cv.toBlob(function (b) { ok(b); }, type, 0.92); } catch (e) { ok(null); }
+    });
+  }
+  async function attach(file) {
+    var c = curQ();
+    if (!c) { note('Open a question first.'); return; }
+    if (!file) return;
+    if (!isImage(file)) { note('That file is not an image.'); return; }
+    if (file.size > LIMIT) { note('That image is larger than 15 MB.'); return; }
+    if (!window.ioliteStore || !window.ioliteStore.putImg || !window.ioliteStore.imgId) { note('Image storage is not ready. Reload the page.'); return; }
+    var add = G('q-img-add');
+    if (add) add.disabled = true;
+    note('Adding image\u2026');
+    try {
+      var bytes = new Uint8Array(await blobOf(file));
+      var id = await window.ioliteStore.imgId(bytes);
+      var bmp = await createImageBitmap(new Blob([bytes], { type: file.type || 'image/png' }));
+      var s = scaleTo(bmp.width, bmp.height, MAXP);
+      if (!s.w || !s.h) throw new Error('Could not read that image.');
+      var cv = document.createElement('canvas');
+      cv.width = s.w; cv.height = s.h;
+      var cx = cv.getContext ? cv.getContext('2d') : null;
+      if (!cx) throw new Error('Could not prepare that image.');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, s.w, s.h);
+      cx.drawImage(bmp, 0, 0, s.w, s.h);
+      try { bmp.close(); } catch (e) {}
+      var blob = await encode(cv, 'image/webp');
+      if (!blob || blob.type !== 'image/webp') blob = await encode(cv, 'image/jpeg');
+      if (!blob) throw new Error('Could not encode the image.');
+      await window.ioliteStore.putImg(id, blob, { file: 'manual', w: s.w, h: s.h });
+      c.q.imgId = id;
+      save();
+      qImgShow();
+      note('Image added.');
+    } catch (e) {
+      note(e && e.name === 'QuotaExceededError' ? 'Not enough space to store the image.' : (e && e.message ? String(e.message) : 'Could not add the image.'));
+    } finally {
+      if (add) add.disabled = false;
+    }
+  }
+
+  function zoomClose() { if (zm) { zm.remove(); zm = null; } }
+  function zoom(src) {
+    zoomClose();
+    zm = document.createElement('div');
+    zm.id = 'qi-zm';
+    zm.setAttribute('role', 'dialog'); zm.setAttribute('aria-label', 'Enlarged image'); zm.tabIndex = -1;
+    zm.style.cssText = 'position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:1rem;cursor:zoom-out';
+    var im = document.createElement('img');
+    im.src = src; im.alt = 'Question image';
+    im.style.cssText = 'max-width:100%;max-height:100%;border-radius:.25rem;background:#fff';
+    zm.appendChild(im); document.body.appendChild(zm); zm.focus();
+    zm.onclick = zoomClose;
+  }
+
+  function closePick() { if (pick) { pick.remove(); pick = null; } }
+  function choose(id) {
+    var c = curQ();
+    if (c) { c.q.imgId = id; save(); }
+    closePick(); qImgShow(); note('Image added.');
+  }
+  function openPick() {
+    if (pick) { closePick(); return; }
+    if (!curQ()) { note('Open a question first.'); return; }
+    if (!window.ioliteStore || !window.ioliteStore.listFiles) { note('The Library is not ready. Reload the page.'); return; }
+    pick = document.createElement('div');
+    pick.id = 'qi-pick';
+    pick.setAttribute('role', 'dialog');
+    pick.setAttribute('aria-label', 'Pick an image from the Library');
+    pick.tabIndex = -1;
+    pick.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:1rem;overscroll-behavior:contain';
+    var panel = document.createElement('div');
+    panel.style.cssText = 'background:rgb(var(--c-card,30 39 60));color:#e2e8f0;border:1px solid rgb(var(--c-border,46 52 98));border-radius:1rem;padding:1rem;width:100%;max-width:36rem;max-height:80vh;overflow:auto;display:flex;flex-direction:column;gap:.75rem;font:400 .85rem/1.45 Inter,system-ui,sans-serif;text-transform:none';
+    panel.innerHTML = '<div class="flex items-center justify-between gap-2"><b style="font:600 .95rem/1.3 Inter,system-ui,sans-serif;text-transform:none">Pick an image from the Library</b><button type="button" id="qp-close" class="fl-b" aria-label="Close">Close</button></div>'
+      + '<label for="qp-file" class="fl-sub">Library file</label><select id="qp-file" class="fl-b" aria-label="Library file"></select>'
+      + '<div class="flex items-center gap-2"><label for="qp-page" class="fl-sub">Page</label><input id="qp-page" class="fl-b" type="number" min="1" value="1" aria-label="Page" style="width:6rem"></div>'
+      + '<div id="qp-grid" class="grid grid-cols-3 gap-2"></div>';
+    pick.appendChild(panel);
+    document.body.appendChild(pick);
+    pick.focus();
+    pick.addEventListener('mousedown', function (e) { if (e.target === pick) closePick(); });
+    var sel = G('qp-file'), pg = G('qp-page'), grid = G('qp-grid'), files = [];
+    function draw() {
+      if (!pick || !grid) return;
+      var f = files[+sel.value];
+      grid.textContent = '';
+      if (!f) return;
+      var n = Math.max(1, +f.pages || 1);
+      pg.max = String(n);
+      var page = Math.min(n, Math.max(1, +pg.value || 1)); pg.value = String(page);
+      var ids = (((f.pageImgs || {})[page]) || []).slice(0, 24);
+      if (!ids.length) { grid.textContent = 'No images on this page.'; return; }
+      ids.forEach(function (id) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('aria-label', 'Use this image');
+        b.style.cssText = 'padding:0;border:1px solid rgb(var(--c-border,46 52 98));border-radius:.6rem;background:#fff;overflow:hidden;cursor:pointer;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center';
+        b.onclick = function () { choose(id); };
+        grid.appendChild(b);
+        window.ioliteStore.imgURL(id).then(function (u) {
+          if (!u || !b.isConnected) return;
+          var im = document.createElement('img');
+          im.src = u; im.alt = ''; im.loading = 'lazy';
+          im.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block';
+          b.textContent = ''; b.appendChild(im);
+        }).catch(function (e) { console.warn('Could not load a Library image.', e); });
+      });
+    }
+    sel.onchange = draw; pg.onchange = draw;
+    G('qp-close').onclick = closePick;
+    window.ioliteStore.listFiles().then(function (fs) {
+      if (!pick) return;
+      files = (fs || []).filter(function (f) { return f && f.pageImgs && Object.keys(f.pageImgs).some(function (k) { var v = f.pageImgs[k]; return v && v.length; }); });
+      if (!files.length) { sel.disabled = true; pg.disabled = true; grid.textContent = 'No images in the Library yet.'; return; }
+      sel.innerHTML = files.map(function (f, i) { return '<option value="' + i + '">' + esc(f.name) + '</option>'; }).join('');
+      draw();
+    }).catch(function (e) { console.warn('Could not read the Library.', e); if (grid) grid.textContent = 'Could not read the Library.'; });
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (zm) { e.stopImmediatePropagation(); e.preventDefault(); zoomClose(); return; }
+    if (pick) { e.stopImmediatePropagation(); e.preventDefault(); closePick(); }
+  }, true);
+
+  document.addEventListener('paste', function (e) {
+    try {
+      if (!curQ()) return;
+      var ws = G('workspace');
+      if (!ws || ws.classList.contains('hidden')) return;
+      if (pick) return;
+      if (typeof anyModalOpen === 'function' && anyModalOpen()) return;
+      var t = e.target || {};
+      if (t.isContentEditable) return;
+      var tag = String(t.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      var cd = e.clipboardData;
+      if (!cd || !cd.files || !cd.files.length) return;
+      var img = null;
+      for (var i = 0; i < cd.files.length; i++) { if (isImage(cd.files[i])) { img = cd.files[i]; break; } }
+      if (!img) return;
+      e.preventDefault();
+      attach(img);
+    } catch (err) { console.warn('Could not paste the image.', err); }
+  });
+
+  (function wire() {
+    var add = G('q-img-add'), lib = G('q-img-lib'), del = G('q-img-del'), fi = G('q-img-file');
+    if (add && fi) add.addEventListener('click', function () { fi.click(); });
+    if (fi) fi.addEventListener('change', function () {
+      var f = fi.files && fi.files[0];
+      fi.value = '';
+      if (f) attach(f);
+    });
+    if (lib) lib.addEventListener('click', openPick);
+    if (del) del.addEventListener('click', function () {
+      var c = curQ();
+      if (!c) return;
+      try { delete c.q.imgId; } catch (e) { c.q.imgId = undefined; }
+      save(); qImgShow(); note('');
+    });
+  })();
+
+  if (typeof renderQuiz === 'function') {
+    var rqI = renderQuiz;
+    renderQuiz = function () { var r = rqI.apply(this, arguments); try { qImgShow(); } catch (e) {} return r; };
+  }
+  window.qImgHTML = qImgHTML;
+  window.qImgShow = qImgShow;
 })();
 </script>
 <script>document.addEventListener('click',function(e){if(innerWidth<640)return;var t=document.getElementById('deck-tools');if(t&&t.classList.contains('show-more')&&!e.target.closest('#tools-more-btn')){t.classList.remove('show-more');var b=document.getElementById('tools-more-btn');if(b)b.textContent='More'}});</script>
