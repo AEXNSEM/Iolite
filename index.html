@@ -1920,7 +1920,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000), used = text.slice(0, 40000);
         const theory = ($('gen-type') || {}).value === 'theory', prompt = theory ? ('Write ' + n + ' short-answer theory questions that test the study material below. Use only facts in the material. Each question needs a model answer of 2 to 5 sentences that a student could be marked against. Use plain text with Unicode subscripts and superscripts (H₂O, m²). Reply with only a JSON array of objects shaped {"question": string, "modelAnswer": string}.\n\nMATERIAL:\n' + used) : 'Write ' + n + ' multiple-choice questions that test the study material below. Use only facts in the material. Each question has exactly 4 options and one correct answer. Spread the correct answers across A to D. Use plain text with Unicode subscripts and superscripts (H₂O, m²). Reply with only a JSON array of objects shaped {"question": string, "options": [4 strings with no letter prefix], "answer": "A" | "B" | "C" | "D", "explanation": string}.\n\nMATERIAL:\n' + used;
         try {
-          const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4 } }) });
+          const r = await window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4 } }) });
           if (!r.ok) throw await gemErr(r);
           const d = await r.json(), raw = ((d.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```(?:json)?|```$/gm, '').trim();
           const arr = JSON.parse(raw), L = 'ABCD';
@@ -1934,6 +1934,14 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       };
     })();
 
+    // Turn a blocked or lost connection into one clear message instead of "Failed to fetch".
+    window.gemFetch = async (url, opts) => {
+      try { return await fetch(url, opts); }
+      catch (e) {
+        if (e && (e.name === 'AbortError' || e.name === 'TimeoutError')) throw e;
+        throw new Error('Could not reach Gemini. Check your connection, or turn off content blockers for this site, then retry.');
+      }
+    };
     // Shared Gemini helper: Auto routing, per-model spacing, one fallback retry on 429/503
     window.GEM = { sp: { 'gemini-flash-lite-latest': 4000, 'gemini-flash-latest': 12000 }, last: {}, route: k => k === 'slides' ? ['gemini-flash-latest', 'gemini-flash-lite-latest'] : ['gemini-flash-lite-latest', 'gemini-flash-latest'] };
     window.gemGen = async ({ kind = 'bulk', prompt, temp = .4, signal }) => {
@@ -1942,7 +1950,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       for (let i = 0; i < 2; i++) {
         const m = ms[i], w = (GEM.sp[m] || 4000) - (Date.now() - (GEM.last[m] || 0)); if (w > 0) await new Promise(r => setTimeout(r, w));
         GEM.last[m] = Date.now();
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: temp } }) });
+        const r = await window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: temp } }) });
         if (r.ok) { const d = await r.json(), t = ((d.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```(?:json)?|```$/gm, '').trim(); if (!t) throw new Error('Gemini sent an empty reply. Try again.'); return t; }
         if (i === 0 && (r.status === 429 || r.status === 503)) continue;
         throw await gemErr(r);
@@ -1967,7 +1975,12 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
         $('fl-card').classList.toggle('on', flip && !!c); $('fl-card').setAttribute('aria-label', flip ? 'Answer. Press Space to show the question.' : 'Question. Press Space to show the answer.');
         $('fl-star').textContent = c && c.s ? '★' : '☆'; $('fl-star').setAttribute('aria-pressed', !!(c && c.s)); $('fl-star-only').setAttribute('aria-pressed', only);
       }
-      Promise.resolve().then(() => ioliteSrc.onChange(render));
+      const wireSrc = () => {
+        if (!window.ioliteSrc) return false;
+        try { window.ioliteSrc.onChange(render); render(); } catch (e) { console.warn('Could not watch library sources.', e); }
+        return true;
+      };
+      if (!wireSrc()) document.addEventListener('DOMContentLoaded', () => { if (!wireSrc()) console.warn('Library sources are not ready. Reload the page.'); });
       const flipIt = () => { if (!cur()) return; flip = !flip; render(); };
       const go = d => { if (!ord.length) return; const was = flip; pos = (pos + d + ord.length) % ord.length; flip = false; $('fl-card').classList.remove('on'); was ? setTimeout(render, 220) : render(); };
       const mark = k => { const c = cur(); if (!c) return; c.k = k; F().t = Date.now(); saveState(); if (pos < ord.length - 1) go(1); else { flip = false; render(); } };
@@ -1975,6 +1988,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       const shuf = () => { for (let i = ord.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [ord[i], ord[j]] = [ord[j], ord[i]]; } pos = 0; flip = false; render(); showToast('Shuffled', 'info'); };
       async function gen() {
         const d = D(), n = +$('fl-n').value, src = $('fl-src').value, btn = $('fl-gen'), m = $('fl-msg'); if (!d) return;
+        if (src === 's' && !window.ioliteSrc) { m.textContent = 'Sources are not ready yet. Reload the page.'; return; }
         let mat; if (src === 's') mat = (await ioliteSrc.text(40000)).text;
         else mat = d.questions.map((q, i) => (i + 1) + '. ' + q.question + (q.options && q.options.length ? '\n' + q.options.join('\n') + '\nAnswer: ' + (q.answer || '?') : '') + (q.modelAnswer ? '\nModel answer: ' + q.modelAnswer : '') + (q.explanation ? '\nNote: ' + q.explanation : '')).join('\n\n');
         mat = mat.slice(0, 40000); if (mat.length < 100) { m.textContent = 'Not enough source material. Turn on a source in Library.'; return; }
@@ -2104,11 +2118,13 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       ctx
     };
     const wrap = render => typeof render === 'function' ? function (...args) { try { return render.apply(this, args); } finally { refreshMeter(); } } : render;
-    if (typeof window.libRender === 'function') window.libRender = wrap(window.libRender);
-    else {
-      let render;
-      Object.defineProperty(window, 'libRender', { configurable: true, get() { return render; }, set(value) { render = wrap(value); } });
-    }
+    try {
+      if (typeof window.libRender === 'function') window.libRender = wrap(window.libRender);
+      else {
+        let render;
+        Object.defineProperty(window, 'libRender', { configurable: true, get() { return render; }, set(value) { render = wrap(value); } });
+      }
+    } catch (e) { console.warn('Could not wrap the library renderer.', e); }
     init().catch(e => console.error('Could not initialize active library sources.', e));
   })();
   </script>
@@ -2561,7 +2577,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     var mat=useSrc?Promise.resolve(ioliteSrc.ctx(query)).catch(function(){return ''}):Promise.resolve('');
     return mat.then(function(m){
       var sys=sysText()+(m?' Use the course material below when it is relevant, and name the source as (File name, p#) when you rely on it. If the material does not cover the question, say so briefly and answer from general knowledge.\n\nCOURSE MATERIAL:\n'+m:'');
-      return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      return window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
         body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:hist.map(function(m){return {role:m.role,parts:[{text:m.text}]}}),generationConfig:{temperature:.3}})})
     })
     .then(function(r){if(!r.ok)return gemErr(r).then(function(x){throw x});return r.json()})

@@ -46,8 +46,9 @@
         try { await doPart(h, i); fails = 0; did = true; emit({}); }
         catch (e) {
           const m = (e && e.message) || 'failed', key = /Gemini key/i.test(m);
-          try { await S().patchFile(h, x => { const y = x.parts[i]; if (y && !key) { y.st = 'error'; y.err = m.slice(0, 160); } }); } catch (e2) {}
-          emit({ msg: key ? 'Add a Gemini key in Settings to summarize files.' : 'Summary stopped: ' + m });
+          const net = !key && ((e && e.name === 'TypeError') || /Could not reach Gemini|NetworkError|Failed to fetch/i.test(m));
+          if (!net) try { await S().patchFile(h, x => { const y = x.parts[i]; if (y && !key) { y.st = 'error'; y.err = m.slice(0, 160); } }); } catch (e2) {}
+          emit({ msg: key ? 'Add a Gemini key in Settings to summarize files.' : net ? 'Summary paused: ' + m : 'Summary stopped: ' + m });
           if (key || ++fails >= 2) { q = []; return; }
         }
       }
