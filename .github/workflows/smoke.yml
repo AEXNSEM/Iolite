@@ -1,0 +1,27 @@
+name: Smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm init -y
+          npm i -D @playwright/test@1.49.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start web server
+        run: |
+          python3 -m http.server 8080 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/index.html > /dev/null && break; sleep 1; done
+      - name: Run smoke test
+        run: npx playwright test tests/smoke.spec.js --reporter=line

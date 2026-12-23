@@ -80,3 +80,26 @@ ingest.js reads PDF, PPTX, DOCX and TXT files for the library: it saves the page
 digest.js summarizes each 60-page part of a library file once with Gemini (your own key) and caches the summary on this device, so later tools reuse it instead of re-sending the whole file.
 
 The Library button opens a side drawer: add files, open a PDF (page view with zoom) or a PPTX, DOCX or TXT file (text and images per page), jump between 60-page parts and read each part's summary. On screens 1400px wide and up it sits beside the quiz; on smaller screens it overlays.
+
+## Tests
+
+The browser smoke test (`tests/smoke.spec.js`) checks the app shell and the Library tab:
+
+- No unhandled page errors after the page load event plus 1.5 s.
+- Core element ids exist: `lib-btn`, `lib-view`, `lib-drawer`, `fl-src`, `lib-store`, `gen-go`, `qgen-go`.
+- The library, store, digest and slide helpers exist on `window`.
+- `window.ioliteStore.selfTest()` passes.
+- On a 1280x800 screen, the sidebar opens the Library view and then hides it again.
+- On a 390x800 screen, the bottom navigation bar is visible.
+
+The test runs on GitHub Actions on every push to `main` and on every pull request (`.github/workflows/smoke.yml`). It never signs in and never calls Gemini.
+
+Run it locally from the project folder:
+
+```bash
+npm i -D @playwright/test@1.49.1
+npx playwright install chromium
+python3 -m http.server 8080
+# in a second terminal:
+npx playwright test tests/smoke.spec.js
+```
