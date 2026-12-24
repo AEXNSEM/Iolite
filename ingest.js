@@ -345,7 +345,8 @@
                     fg.setTransform(M[0], M[1], M[2], M[3], M[4], M[5]);
                     fg.font = '100px sans-serif';
                     const mw = fg.measureText(it.str).width || 1, fpt = Math.hypot(tmx[0], tmx[1]) || it.height || 10;
-                    fg.scale(it.width / (fpt * mw), 0.01);
+                    // Canvas text draws with y down, but the matrix maps PDF space (y up); negative y keeps glyphs upright.
+                    fg.scale(it.width / (fpt * mw), -0.01);
                     fg.fillStyle = '#111'; fg.textBaseline = 'alphabetic';
                     fg.fillText(it.str, 0, 0);
                     fg.restore();
