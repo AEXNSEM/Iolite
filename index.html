@@ -606,7 +606,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     <div id="ld-list"><div id="ld-files"></div></div>
     <div id="ld-view" class="hidden">
       <div id="lv-parts" class="fl-row" style="justify-content:flex-start"></div>
-      <div class="fl-row" style="margin-top:.6rem"><button id="lv-prev" class="fl-b" type="button" aria-label="Previous page">←</button><input id="lv-go" class="fl-b" type="number" min="1" style="cursor:text;width:4.5rem;text-align:center" aria-label="Page number"><span id="lv-pos" class="fl-cnt" aria-live="polite"></span><button id="lv-next" class="fl-b" type="button" aria-label="Next page">→</button><span id="lv-zoom"><button id="lv-zo" class="fl-b" type="button" aria-label="Zoom out">−</button> <button id="lv-zi" class="fl-b" type="button" aria-label="Zoom in">+</button></span><button id="lv-pgtext" class="fl-b" type="button" aria-pressed="false" aria-label="Page view mode" title="Switch between text and page image">View: Text</button> <button id="lv-font" class="fl-b" type="button" title="If text looks wrong or is missing, switch font mode">Font mode: A</button></div>
+      <div class="fl-row" style="margin-top:.6rem"><button id="lv-prev" class="fl-b" type="button" aria-label="Previous page">←</button><input id="lv-go" class="fl-b" type="number" min="1" style="cursor:text;width:4.5rem;text-align:center" aria-label="Page number"><span id="lv-pos" class="fl-cnt" aria-live="polite"></span><button id="lv-next" class="fl-b" type="button" aria-label="Next page">→</button><span id="lv-zoom"><button id="lv-zo" class="fl-b" type="button" aria-label="Zoom out">−</button> <button id="lv-zi" class="fl-b" type="button" aria-label="Zoom in">+</button></span><button id="lv-pgtext" class="fl-b" type="button" aria-pressed="false" aria-label="Page view mode" title="Switch between text and original page">View: Text</button> <button id="lv-font" class="fl-b" type="button" title="If text looks wrong or is missing, switch font mode">Font mode: A</button></div>
       <div id="lv-body"><div id="lv-txt" class="hidden"></div><canvas id="lv-cv" class="hidden"></canvas></div>
       <details id="lv-ptxt" class="hidden"><summary>Text on this page</summary><div id="lv-ptxt-body"></div><div class="fl-sub">If the slide looks incomplete, this PDF's fonts may not be drawable here. Re-export it from PowerPoint, Google Slides or Chrome for a pixel copy.</div></details>
       <details id="lv-dg" class="hidden"><summary>Summary of this part</summary><div id="lv-dgt"></div></details>
@@ -2246,9 +2246,9 @@ window.libRender = render;
       const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0, hash = null, openPg = 0;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       const FKEY = 'iolite_pdf_fontface', TKEY = 'iolite_pdf_textview', PTKEY = 'iolite_pdf_ptxt', VKEY = 'iolite_pdf_view';
-      const nextView = v => v === 't' ? 'b' : v === 'b' ? 'i' : v === 'i' ? 't' : 't';
-      const viewFlags = v => ({ text: v !== 'i', image: v !== 't' });
-      const vm = () => { try { const v = localStorage.getItem(VKEY); if (v === 't' || v === 'b' || v === 'i') return v; if (v === null) { const o = localStorage.getItem(TKEY); if (o === '1') return 't'; if (o === '0') return 'i'; } } catch (e) {} return 't'; };
+      const nextView = v => v === 'i' ? 't' : 'i';
+      const viewFlags = v => ({ text: v !== 'i', image: v === 'i' });
+      const vm = () => { try { const v = localStorage.getItem(VKEY); if (v === 't' || v === 'i') return v; if (v === 'b') return 't'; if (v === null) { const o = localStorage.getItem(TKEY); if (o === '1') return 't'; if (o === '0') return 'i'; } } catch (e) {} return 't'; };
       const ff = () => { try { return localStorage.getItem(FKEY) === '1' ? false : true; } catch (e) { return true; } };
       const ptOpen = () => { try { return localStorage.getItem(PTKEY) === '1'; } catch (e) { return false; } };
       try { $('lv-ptxt').open = ptOpen(); } catch (e) {}
@@ -2259,7 +2259,7 @@ window.libRender = render;
         $('lv-cv').classList.toggle('hidden', !im); $('lv-txt').classList.toggle('hidden', isPdf ? !fl.text : false);
         $('lv-zoom').classList.toggle('hidden', !im);
         $('lv-font').classList.toggle('hidden', !isPdf); $('lv-font').textContent = ff() ? 'Font mode: A' : 'Font mode: B';
-        const pb = $('lv-pgtext'); pb.classList.toggle('hidden', !isPdf); pb.textContent = 'View: ' + (v === 't' ? 'Text' : v === 'b' ? 'Text + image' : 'Page image'); pb.setAttribute('aria-pressed', v !== 't' ? 'true' : 'false');
+        const pb = $('lv-pgtext'); pb.classList.toggle('hidden', !isPdf); pb.textContent = 'View: ' + (v === 'i' ? 'Original page' : 'Text'); pb.setAttribute('aria-pressed', v !== 't' ? 'true' : 'false');
         $('lv-ptxt').classList.toggle('hidden', !(isPdf && cur && !cur.noBlob && v === 'i'));
         const rd = $('lv-redraw'); if (rd) rd.classList.toggle('hidden', v === 't');
       }
