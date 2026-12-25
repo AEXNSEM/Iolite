@@ -239,7 +239,26 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
  #navigator-grid button{min-height:3rem}
 }
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet"><style>body h1:not(.wordmark-title):not(.wordmark),body h2,body h3:not(.text-slate-400){color:#F0E2B8!important}header #brand h1.wordmark-title{line-height:1!important;padding-bottom:.04em!important}header #brand p{line-height:1.1!important;margin-top:-.15rem}</style></head>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet"><style>body h1:not(.wordmark-title):not(.wordmark),body h2,body h3:not(.text-slate-400){color:#F0E2B8!important}header #brand h1.wordmark-title{line-height:1!important;padding-bottom:.04em!important}header #brand p{line-height:1.1!important;margin-top:-.15rem}</style>
+<style id="lr-css">
+#lr-overlay{position:fixed;inset:0;z-index:80;background:#0b0d21;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#lr-overlay.hidden,#lr-cv.hidden,#lr-txt.hidden,#ask-sheet.hidden{display:none}
+.lr-head{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bottom:1px solid #2b3160;background:#13161f;flex:none}
+#lr-title{flex:1;min-width:0;text-align:center;font:600 .8rem 'Inter',system-ui,sans-serif;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lr-body{flex:1;min-height:0;overflow:auto;padding:.5rem;text-align:center;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#lr-cv{display:block;margin:0 auto;max-width:none;background:#fff;border-radius:.35rem;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#lr-txt{width:min(100%,48rem);margin:0 auto;padding:1rem;color:#e2e8f0;font:400 1rem/1.65 'Inter',system-ui,sans-serif;text-transform:none;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+#lr-txt img{display:block;max-width:100%;height:auto;margin:.6rem auto;border-radius:.5rem}
+#ask-sheet{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.ask-panel{width:min(100%,40rem);max-height:82vh;overflow-y:auto;background:rgb(var(--c-base,20 27 42));border:1px solid rgb(var(--c-border,46 52 98));border-bottom:0;border-radius:1.1rem 1.1rem 0 0;padding:.8rem 1rem calc(1rem + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,.65);overscroll-behavior:contain}
+.ask-head{display:flex;align-items:center;gap:.6rem;margin-bottom:.4rem}
+.ask-head b{font:600 .9rem 'Inter',system-ui,sans-serif;text-transform:none;color:#e2e8f0;white-space:nowrap}
+.ask-head .fl-sub{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ask-panel-body .ai-card{margin-top:0;border:0;background:none;padding:0}
+#ask-panel-body .ask-list{max-height:44vh;overflow-y:auto;margin-bottom:.4rem;overscroll-behavior:contain}
+body.lr-open{overflow:hidden}
+@media(max-width:480px){.lr-head{gap:.35rem;padding:.4rem .5rem}.lr-head .fl-b{padding:.55rem .65rem}}
+</style></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Toast Notification Container (No alert()/confirm()) -->
@@ -643,7 +662,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     <div id="ld-list"><div id="ld-files"></div></div>
     <div id="ld-view" class="hidden">
       <div id="lv-parts" class="fl-row" style="justify-content:flex-start"></div>
-      <div class="fl-row" style="margin-top:.6rem"><button id="lv-prev" class="fl-b" type="button" aria-label="Previous page">←</button><input id="lv-go" class="fl-b" type="number" min="1" style="cursor:text;width:4.5rem;text-align:center" aria-label="Page number"><span id="lv-pos" class="fl-cnt" aria-live="polite"></span><button id="lv-next" class="fl-b" type="button" aria-label="Next page">→</button><span id="lv-zoom"><button id="lv-zo" class="fl-b" type="button" aria-label="Zoom out">−</button> <button id="lv-zi" class="fl-b" type="button" aria-label="Zoom in">+</button></span></div>
+      <div class="fl-row" style="margin-top:.6rem"><button id="lv-prev" class="fl-b" type="button" aria-label="Previous page">←</button><input id="lv-go" class="fl-b" type="number" min="1" style="cursor:text;width:4.5rem;text-align:center" aria-label="Page number"><span id="lv-pos" class="fl-cnt" aria-live="polite"></span><button id="lv-next" class="fl-b" type="button" aria-label="Next page">→</button><span id="lv-zoom"><button id="lv-zo" class="fl-b" type="button" aria-label="Zoom out">−</button> <button id="lv-zi" class="fl-b" type="button" aria-label="Zoom in">+</button></span><button id="lv-ask" class="fl-b" type="button">Ask</button><button id="lv-full" class="fl-b" type="button" aria-label="Full-screen reader" title="Full-screen reader">⛶</button></div>
       <div id="lv-body"><div id="lv-txt" class="hidden"></div><div id="lv-ref" class="fl-sub hidden"></div><canvas id="lv-cv" class="hidden"></canvas></div>
       <section id="lm-panel" class="hidden" aria-label="Learn more">
         <button id="lm-open" class="fl-b" type="button" aria-expanded="false" aria-controls="lm-body">Learn more</button>
@@ -660,6 +679,14 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       <details id="lv-dg" class="hidden"><summary>Summary of this part</summary><div id="lv-dgt"></div></details>
     </div>
   </aside>
+
+  <div id="lr-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Full-screen reader" tabindex="-1">
+    <div class="lr-head"><button id="lr-prev" class="fl-b" type="button" aria-label="Previous page">←</button><span id="lr-title" class="fl-cnt"></span><button id="lr-next" class="fl-b" type="button" aria-label="Next page">→</button><button id="lr-ask" class="fl-b" type="button">Ask</button><button id="lr-close" class="fl-b" type="button" aria-label="Close reader">✕</button></div>
+    <div id="lr-body"><canvas id="lr-cv" class="hidden"></canvas><div id="lr-txt" class="hidden"></div></div>
+  </div>
+  <div id="ask-sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Ask about this page">
+    <div class="ask-panel"><div class="ask-head"><b>Ask Gemini</b><span id="ask-cite" class="fl-sub"></span><button id="ask-close" type="button" class="fl-b" aria-label="Close Ask">✕</button></div><div id="ask-panel-body"></div></div>
+  </div>
 
     <div id="help-modal" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" class="fixed inset-0 z-40 hidden items-center justify-center p-4 modal-backdrop">
     <div class="bg-bgCard border border-borderSubtle rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl">
@@ -2304,6 +2331,9 @@ window.libRender = render;
     (function () {
       const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0, hash = null, openPg = 0, showOrig = false, pdfRec = false, lastRefKey = '';
+      const lr = $('lr-overlay'), askSheet = $('ask-sheet');
+      let lrOn = false, lrZoom = 1, lrTask = null, lrTok = 0, lrDrawT = 0, lrPinch = null, lrTouch = null;
+      let askOpen = false, askKey = '', askHist = [], askBusy = false, askErr = '', askRetry = '', askCtx = null;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       const FKEY = 'iolite_pdf_fontface';
       const ff = () => { try { return localStorage.getItem(FKEY) === '1' ? false : true; } catch (e) { return true; } };
@@ -2344,8 +2374,109 @@ window.libRender = render;
         const lmp = $('lm-panel'); if (lmp) lmp.classList.toggle('hidden', !(cur && !im));
         renderRef();
       }
-      function reset() { tok++; dr++; if (task) { try { task.cancel(); } catch (e) {} task = null; } if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } cur = null; pages = null; showOrig = false; pdfRec = false; lastRefKey = ''; if (window.ioliteLearn) window.ioliteLearn.reset(); }
+      function closeAsk(clear) { askOpen = false; askSheet.classList.add('hidden'); if (clear) { askKey = ''; askHist = []; askCtx = null; askBusy = false; askErr = ''; askRetry = ''; } }
+      function closeLr(noFocus) { if (lrOn) { lrOn = false; lr.classList.add('hidden'); document.body.classList.remove('lr-open'); lrTok++; if (lrTask) { const o = lrTask; lrTask = null; try { o.cancel(); } catch (e) {} } clearTimeout(lrDrawT); lrPinch = null; lrTouch = null; } if (!noFocus) { const b = $('lv-full'); if (b && !el.classList.contains('hidden')) b.focus(); } }
+      function reset() { tok++; dr++; if (task) { try { task.cancel(); } catch (e) {} task = null; } if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } cur = null; pages = null; showOrig = false; pdfRec = false; lastRefKey = ''; closeLr(true); closeAsk(true); if (window.ioliteLearn) window.ioliteLearn.reset(); }
       function list() { reset(); $('ld-list').classList.remove('hidden'); $('ld-view').classList.add('hidden'); $('lv-back').classList.add('hidden'); $('ld-title').textContent = 'Library'; }
+      function fmtAsk(t) { return formatMathText(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+      function paintLr() {
+        if (!lrOn || !cur) return;
+        const n = cur.pages || 1;
+        $('lr-title').textContent = shortName(cur.name) + ' · p. ' + pg + ' / ' + n;
+        $('lr-prev').disabled = pg <= 1; $('lr-next').disabled = pg >= n;
+        const isPdf = cur.kind === 'pdf' && !cur.noBlob && !!pdf;
+        $('lr-cv').classList.toggle('hidden', !isPdf); $('lr-txt').classList.toggle('hidden', isPdf);
+        if (isPdf) { drawLrPdf(); return; }
+        const t = $('lr-txt'), src = $('lv-txt'); while (t.firstChild) t.removeChild(t.firstChild);
+        if (src) [...src.childNodes].forEach(n => t.appendChild(n.cloneNode(true)));
+        if (!t.textContent.trim() && !t.querySelector('img')) t.textContent = '(No text or images extracted from this page.)';
+      }
+      async function drawLrPdf() {
+        if (!lrOn || !cur || cur.kind !== 'pdf' || cur.noBlob || !pdf) return;
+        const my = ++lrTok, page = await pdf.getPage(pg); if (!lrOn || my !== lrTok) return;
+        if (lrTask) { const o = lrTask; lrTask = null; try { o.cancel(); } catch (e) {} try { await o.promise; } catch (e) {} }
+        if (!lrOn || my !== lrTok) return;
+        const body = $('lr-body'), c = $('lr-cv'), v1 = page.getViewport({ scale: 1 });
+        const bw = Math.max(120, body.clientWidth - 16), bh = Math.max(120, body.clientHeight - 16);
+        const fit = Math.min(bw / v1.width, bh / v1.height), s = Math.max(.04, fit * lrZoom), dpr = Math.min(window.devicePixelRatio || 1, 3);
+        let vp = page.getViewport({ scale: s * dpr });
+        const k = Math.min(1, Math.sqrt(4e6 / (vp.width * vp.height)));
+        if (k < 1) vp = page.getViewport({ scale: s * dpr * k });
+        c.width = Math.floor(vp.width); c.height = Math.floor(vp.height); c.style.width = Math.round(v1.width * s) + 'px'; c.style.height = Math.round(v1.height * s) + 'px';
+        const my2 = lrTask = page.render({ canvasContext: c.getContext('2d'), viewport: vp, background: '#fff' });
+        try { await my2.promise; } catch (e) { if (e && e.name === 'RenderingCancelledException') return; }
+        if (my === lrTok && lrTask === my2) lrTask = null;
+      }
+      function openLr() { if (!cur || lrOn) return; lrOn = true; lrZoom = 1; lr.classList.remove('hidden'); document.body.classList.add('lr-open'); lr.focus(); paintLr(); }
+      function openAsk() {
+        if (!cur) return;
+        const k = (hash || '') + ':' + pg, cite = String(cur.name || '') + ' · p. ' + pg;
+        if (askKey !== k) { askKey = k; askHist = []; askBusy = false; askErr = ''; askRetry = ''; }
+        askCtx = { hash: hash, pg: pg, name: cur.name || '', cite: cite };
+        $('ask-cite').textContent = cite; askOpen = true; askSheet.classList.remove('hidden'); renderAsk();
+      }
+      async function askPageData() {
+        const h = askCtx.hash, p = askCtx.pg;
+        let text = '';
+        try { if (h === hash && p === pg && pages) text = String((pages[p - 1]) || ''); if (!text) { const ps = await ioliteStore.getText(h); if (ps) text = String(ps[p - 1] || ''); } } catch (e) { text = ''; }
+        text = text.trim(); if (text) return { text: text };
+        try {
+          if (pdf && h === hash && cur && cur.kind === 'pdf' && !cur.noBlob) {
+            const page = await pdf.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2, 1400 / v1.width) });
+            const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+            const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: cx, viewport: vp, background: '#fff' }).promise;
+            return { image: { mime: 'image/jpeg', data: c.toDataURL('image/jpeg', .82).split(',')[1] } };
+          }
+          const f = (cur && h === hash ? cur : await ioliteStore.getFile(h)), ids = ((f && f.pageImgs) || {})[p] || [];
+          for (const id of ids) { const u = await ioliteStore.imgURL(id); if (!u) continue; const b = await (await fetch(u)).blob(); const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(b); }); return { image: { mime: b.type || 'image/jpeg', data: data } }; }
+        } catch (e) {}
+        return null;
+      }
+      async function sendAsk(userText) {
+        userText = (userText || '').trim(); if (!userText || askBusy || !askCtx) return;
+        let key = ''; try { key = localStorage.getItem('iolite_gemini_key') || ''; } catch (e) {}
+        if (!key) { renderAsk(); return; }
+        askBusy = true; askErr = ''; askRetry = ''; renderAsk();
+        const page = await askPageData();
+        if (!page) { askBusy = false; askErr = 'This page has no text or image to send.'; renderAsk(); return; }
+        const first = !askHist.length, cite = askCtx.cite;
+        const apiText = page.text ? 'Source: ' + cite + '\nCurrent page text:\n' + page.text.slice(0, 16000) + (page.text.length > 16000 ? '\n[Text truncated.]' : '') + '\n\nStudent asks: ' + userText : 'Source: ' + cite + '\nNo text was extracted from this page. Use the attached page image.\n\nStudent asks: ' + userText;
+        const msg = { role: 'user', text: apiText, show: userText }; if (first && page.image) msg.image = page.image;
+        askHist.push(msg); renderAsk();
+        const sys = 'You are a friendly tutor helping a student read "' + askCtx.name + '". Answer from the supplied page text or image when it applies. Always cite the source as "' + cite + '" when you use the page. If the page does not cover the question, say so briefly and answer from general knowledge. Be concise and clear. Write plain text with no markdown headings. Use Unicode subscripts and superscripts where useful.';
+        try {
+          let model = 'gemini-flash-latest'; try { model = localStorage.getItem('iolite_gemini_model') || model; } catch (e) {}
+          const r = await window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: askHist.map(m => { const parts = [{ text: m.text }]; if (m.image) parts.push({ inline_data: { mime_type: m.image.mime, data: m.image.data } }); return { role: m.role, parts: parts }; }), generationConfig: { temperature: .3 } }) });
+          if (!r.ok) { const x = await gemErr(r); throw x; }
+          const d = await r.json(); let t = ((d.candidates || [])[0] || {}).content; t = t && t.parts ? t.parts.map(p => p.text || '').join('').trim() : '';
+          if (!t) throw new Error('Gemini sent an empty reply. Try again.');
+          if (!t.includes(cite)) t = cite + '\n' + t;
+          askHist.push({ role: 'model', text: t });
+        } catch (e) { askHist.pop(); askErr = (e && e.message) ? e.message : 'Could not reach Gemini.'; askRetry = userText; }
+        askBusy = false; renderAsk();
+      }
+      function renderAsk() {
+        const box = $('ask-panel-body'); if (!box) return;
+        let key = ''; try { key = localStorage.getItem('iolite_gemini_key') || ''; } catch (e) {}
+        if (!key) {
+          box.innerHTML = '<div class="ai-card"><div class="ai-head">Gemini tutor</div>Add your free Gemini key to ask about this page. <button type="button" class="ai-link" id="ask-open-set">Add key</button></div>';
+          $('ask-open-set').onclick = () => { try { closeAsk(false); NAV.settings(); const b = document.querySelector('#sp-list [data-sec="ai"]'); if (b) b.click(); } catch (e) {} };
+          return;
+        }
+        const prev = $('ask-q'), val = prev ? prev.value : '', had = prev && document.activeElement === prev;
+        let html = '<div class="ai-card"><div class="ai-head">Gemini tutor</div><div class="ask-list">';
+        if (!askHist.length && !askBusy && !askErr) html += '<div class="ai-msg">Ask a question about this page. Nothing is sent until you press Ask.</div>';
+        askHist.forEach(m => { if (m.role === 'user') html += '<div class="ai-msg me">' + E(m.show === undefined ? m.text : m.show) + '</div>'; else html += '<div class="ai-msg">' + fmtAsk(m.text) + '</div>'; });
+        html += '</div>';
+        if (askBusy) html += '<div class="ai-msg" style="color:#a5b4fc">Thinking…</div>';
+        if (askErr) html += '<div class="ai-msg ai-err">' + E(askErr) + ' <button type="button" class="ai-link" id="ask-retry">Retry</button></div>';
+        html += '<form class="ai-form" id="ask-form"><input id="ask-q" autocomplete="off" placeholder="Ask about this page…" aria-label="Ask about this page"><button type="submit"' + (askBusy ? ' disabled' : '') + '>Ask</button></form></div>';
+        box.innerHTML = html;
+        const q = $('ask-q'); if (q) { q.value = val; if (had) q.focus(); }
+        $('ask-form').onsubmit = e => { e.preventDefault(); const t = q.value.trim(); if (!t || askBusy) return; q.value = ''; sendAsk(t); };
+        const rt = $('ask-retry'); if (rt) rt.onclick = () => sendAsk(askRetry);
+      }
       window.libToggle = on => {
         el.classList.toggle('hidden', !on); document.body.classList.toggle('lib-open', !!on); $('lib-btn').setAttribute('aria-expanded', !!on);
         if (on) { list(); el.focus(); } else { reset(); $('lib-btn').focus(); }
@@ -2390,6 +2521,7 @@ window.libRender = render;
           if (showOrig) await drawPdf(my);
         }
         else await drawText(my);
+        if (lrOn) { if (cur.kind === 'pdf' && !cur.noBlob && pdf) await drawLrPdf(); else paintLr(); }
       }
       async function drawText(my) {
         const t = $('lv-txt'), ids = ((cur.pageImgs || {})[pg]) || [], nt = (cur.pageNotes || {})[pg]; t.textContent = (pages[pg - 1] || '').trim() || (ids.length || nt ? '' : '(No text or images extracted from this page. Open the original file to check it.)');
@@ -2417,9 +2549,17 @@ window.libRender = render;
           if (my === dr) { $('lv-txt').classList.remove('hidden'); $('lv-txt').textContent = 'This page could not be drawn. ' + (e && e.message || ''); }
         }
       }
-      const go = d => { pg += d; draw(); };
+      const go = d => { if (lrOn) lrZoom = 1; pg += d; draw(); };
       let zm = null;
       const zmClose = () => { if (zm) { zm.remove(); zm = null; } };
+      $('lv-ask').onclick = openAsk; $('lr-ask').onclick = openAsk; $('lr-close').onclick = () => closeLr();
+      $('lr-prev').onclick = () => go(-1); $('lr-next').onclick = () => go(1); $('lv-full').onclick = openLr;
+      $('ask-close').onclick = () => closeAsk(false); askSheet.onclick = e => { if (e.target === askSheet) closeAsk(false); };
+      const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+      lr.addEventListener('touchstart', e => { if (!lrOn) return; if (e.touches.length === 2) { lrPinch = { d: tdist(e.touches) || 1, z: lrZoom }; lrTouch = null; e.preventDefault(); } else if (e.touches.length === 1) { const t = e.touches[0]; lrTouch = { x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY }; } }, { passive: false });
+      lr.addEventListener('touchmove', e => { if (!lrOn) return; if (e.touches.length === 2 && lrPinch) { e.preventDefault(); const nz = Math.max(1, Math.min(4, lrPinch.z * (tdist(e.touches) / lrPinch.d))); if (Math.abs(nz - lrZoom) > .04) { lrZoom = Math.round(nz * 100) / 100; clearTimeout(lrDrawT); lrDrawT = setTimeout(drawLrPdf, 60); } lrTouch = null; return; } if (e.touches.length === 1 && lrTouch) { const t = e.touches[0]; lrTouch.px = t.clientX; lrTouch.py = t.clientY; if (lrZoom <= 1.05) { const dx = t.clientX - lrTouch.x, dy = t.clientY - lrTouch.y; if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) e.preventDefault(); } } }, { passive: false });
+      lr.addEventListener('touchend', e => { if (!lrOn) return; if (e.touches.length < 2) lrPinch = null; if (e.touches.length === 0 && lrTouch) { const dx = lrTouch.px - lrTouch.x, dy = lrTouch.py - lrTouch.y; lrTouch = null; if (lrZoom <= 1.05 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) go(dx > 0 ? 1 : -1); } }, { passive: false });
+      lr.addEventListener('touchcancel', () => { lrPinch = null; lrTouch = null; });
       $('lv-txt').addEventListener('click', e => {
         const im = e.target.closest('img'); if (!im) return; zmClose();
         zm = document.createElement('div'); zm.id = 'lv-zm'; zm.setAttribute('role', 'dialog'); zm.setAttribute('aria-label', 'Enlarged image'); zm.tabIndex = -1;
@@ -2435,6 +2575,12 @@ window.libRender = render;
       $('lv-back').onclick = list; $('ld-close').onclick = () => libToggle(false);
       window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cur && pdf && !el.classList.contains('hidden')) draw(); }, 200); });
       window.addEventListener('keydown', e => {
+        if (lrOn) {
+          if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (askOpen) closeAsk(false); else closeLr(); return; }
+          if (askOpen) return;
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(e.key === 'ArrowLeft' ? -1 : 1); return; }
+        }
+        if (askOpen) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeAsk(false); } return; }
         if (el.classList.contains('hidden') || !el.contains(document.activeElement) || e.ctrlKey || e.metaKey || e.altKey || !$('confirm-modal').classList.contains('hidden') || typing()) return;
         const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
         if (k === 'Escape') { e.stopImmediatePropagation(); if (cur) list(); else libToggle(false); return; }
