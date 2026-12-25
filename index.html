@@ -197,9 +197,10 @@ kbd,[id^=stat-],[id*=timer],[id*=counter],.font-mono-ui{font-family:var(--font-m
 #sp-signin{padding:.4rem .8rem}
 textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 #bottom-nav{display:none}
+.nav-sec-m{display:none}
 @keyframes spUp{from{transform:translateY(100%)}to{transform:none}}
 @media(max-width:768px){
- #app-nav,#nav-backdrop,#nav-toggle-btn,#toggle-sidebar-btn,#sidebar,#auth-btn{display:none!important}
+ #nav-toggle-btn,#toggle-sidebar-btn,#sidebar,#auth-btn{display:none!important}
  body,body.nav-open{padding-left:0!important;padding-bottom:calc(4.75rem + env(safe-area-inset-bottom))!important}
  header{padding-top:env(safe-area-inset-top)}#brand p{display:none}
  #brand{display:flex!important}
@@ -210,6 +211,26 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
  #bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:36;background:rgba(11,13,33,.94);backdrop-filter:blur(14px);border-top:1px solid #2b3160;padding:.35rem .5rem calc(.35rem + env(safe-area-inset-bottom))}
  #bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.4rem 0;background:none;border:0;color:#8b93a7;font-size:.68rem;font-weight:600;border-radius:.8rem;cursor:pointer}
  #bottom-nav button.on{color:#c7d2fe;background:rgba(99,102,241,.16);box-shadow:0 0 16px rgba(99,102,241,.3)}
+ #app-nav{display:flex!important;inset:auto 0 calc(4rem + env(safe-area-inset-bottom)) 0!important;width:auto!important;max-height:min(72vh,34rem);overflow-y:auto;border-right:0;border-top:1px solid #2b3160;border-radius:1.15rem 1.15rem 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.65);z-index:37!important;transform:translateY(110%)!important;visibility:hidden;pointer-events:none;transition:transform .25s ease,visibility .25s ease}
+ body.nav-open #app-nav{transform:none!important;visibility:visible;pointer-events:auto}
+ #nav-backdrop{z-index:34!important}
+ #lib-drawer{z-index:37!important}
+ #lib-view{min-width:0;padding-left:.75rem!important;padding-right:.75rem!important}
+ #lib-view .fl-gen,#lib-view .lib-row{min-width:0}
+ #lib-view .lib-main{flex:1 1 100%;min-width:0;text-align:left;background:none;border:0;color:inherit;padding:0;cursor:pointer}
+ #lib-view .lib-btns .fl-b{max-width:100%;min-height:2.75rem}
+ #app-nav>.p-3.space-y-1{display:flex;flex-direction:column}
+ #app-nav .nav-item[data-nav="home"]{order:1}
+ #app-nav .nav-item[data-nav="quiz"]{order:2}
+ #app-nav .nav-item[data-nav="flash"]{order:3}
+ #app-nav .nav-sec-m{display:block;order:4;padding:.5rem .75rem .15rem;font:700 .68rem 'Inter',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+ #app-nav .nav-item[data-nav="library"]{order:5}
+ #app-nav .nav-item[data-nav="import"]{order:6}
+ #app-nav .nav-item[data-nav="report"]{order:7}
+ #app-nav .nav-item[data-nav="qbank"]{order:8}
+ #app-nav .nav-item[data-nav="progress"]{order:9}
+ #app-nav .nav-item[data-nav="settings"]{order:10}
+ #app-nav .nav-item[data-nav="help"]{order:11}
  #settings-modal .sp{max-width:none;border:0;animation:spUp .28s ease}.sp-rail{display:none}
  .sp-head{padding-top:calc(1rem + env(safe-area-inset-top))}.sp-bar{padding-top:calc(1rem + env(safe-area-inset-top))}
  .sp-out{padding-bottom:calc(.5rem + env(safe-area-inset-bottom))}.sp-row{padding:1rem .75rem}.sp-btn{min-height:2.75rem}
@@ -224,7 +245,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
   <!-- Toast Notification Container (No alert()/confirm()) -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <nav id="bottom-nav" aria-label="Primary"><button data-bn="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button data-bn="quiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><span>Quiz</span></button><button data-bn="flash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg><span>Cards</span></button><button data-bn="progress"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Progress</span></button><button data-bn="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4"/></svg><span>Settings</span></button></nav>
+  <nav id="bottom-nav" aria-label="Primary"><button data-bn="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button data-bn="quiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><span>Quiz</span></button><button data-bn="flash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg><span>Cards</span></button><button data-bn="library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8-1 3 15-3.8 1z"/></svg><span>Library</span></button><button data-bn="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg><span>More</span></button></nav>
     <div id="nav-backdrop" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:34"></div>
   <nav id="app-nav" aria-label="Main" class="flex fixed inset-y-0 left-0 w-60 flex-col bg-[#13161f] border-r border-borderSubtle" style="z-index:35">
     <div class="px-3 flex items-center gap-2 border-b border-borderSubtle shrink-0" style="height:81px;box-shadow:0 1px 0 rgba(129,140,248,.25);position:relative;z-index:1">
@@ -236,6 +257,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       <button class="nav-item" data-nav="home"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg> <span>Home</span></button>
       <button class="nav-item" data-nav="quiz"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg> <span>Quiz</span></button>
       <button class="nav-item" data-nav="flash"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg> <span>Flashcards</span></button>
+      <div class="nav-sec-m">Sources</div>
       <button class="nav-item" data-nav="library"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8-1 3 15-3.8 1z"/></svg> <span>Library</span></button>
       <button class="nav-item" data-nav="qbank"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 8h8M8 12h8M8 16h5"/></svg> <span>Question Bank</span></button>
       <button class="nav-item" data-nav="progress"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> <span>Progress</span></button>
@@ -1922,9 +1944,16 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
     // Iolite mobile nav, avatar and Gemini deck generation
     (function () {
       const $$ = (q, r = document) => [...r.querySelectorAll(q)];
-      $$('#bottom-nav [data-bn]').forEach(b => b.onclick = () => NAV[b.dataset.bn]());
-      const mirror = () => { const on = ($$('#app-nav .nav-item.active')[0] || {}).dataset; $$('#bottom-nav [data-bn]').forEach(b => b.classList.toggle('on', !!on && b.dataset.bn === on.nav)); };
-      new MutationObserver(mirror).observe($('app-nav'), { subtree: true, attributes: true, attributeFilter: ['class'] }); mirror();
+      const direct = ['home', 'quiz', 'flash', 'library'];
+      $$('#bottom-nav [data-bn]').forEach(b => b.onclick = () => {
+        const k = b.dataset.bn;
+        if (k === 'more') { setNav(!document.body.classList.contains('nav-open')); return; }
+        setNav(false); NAV[k]();
+        if (k === 'library' && window.libToggle && !$('lib-drawer').classList.contains('hidden')) libToggle(false);
+      });
+      const mirror = () => { const on = ($$('#app-nav .nav-item.active')[0] || {}).dataset, k = on && on.nav, open = document.body.classList.contains('nav-open'); $$('#bottom-nav [data-bn]').forEach(b => { const bn = b.dataset.bn, more = bn === 'more'; b.classList.toggle('on', more ? (open || (!!k && !direct.includes(k))) : (!open && !!k && bn === k)); if (more) b.setAttribute('aria-expanded', open ? 'true' : 'false'); }); };
+      new MutationObserver(mirror).observe($('app-nav'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(mirror).observe(document.body, { attributes: true, attributeFilter: ['class'] }); mirror();
       $('hdr-av').onclick = () => openSettings(); $('nav-acct').onclick = () => openSettings();
       const user = () => window.ioliteUser || null;
       function head() {
