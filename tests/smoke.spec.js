@@ -43,11 +43,13 @@ test.describe('desktop 1280x800', () => {
       src: typeof window.ioliteSrc,
       store: typeof window.ioliteStore,
       digest: typeof window.ioliteDigest,
+      learn: typeof window.ioliteLearn,
       normSlides: typeof window.normSlides
     }));
     expect(types.src).toBe('object');
     expect(types.store).not.toBe('undefined');
     expect(types.digest).not.toBe('undefined');
+    expect(types.learn).toBe('object');
     expect(types.normSlides).not.toBe('undefined');
   });
 
@@ -74,6 +76,58 @@ test.describe('desktop 1280x800', () => {
     await expect(page.locator('#lib-view')).not.toHaveClass(/\bhidden\b/);
     await sidebar.locator('[data-nav="flash"]').click();
     await expect(page.locator('#lib-view')).toHaveClass(/\bhidden\b/);
+  });
+
+  test('ioliteLearn pure helpers', async ({ page }) => {
+    await openApp(page);
+    const r = await page.evaluate(() => {
+      const L = window.ioliteLearn;
+      const es = [];
+      for (let i = 0; i < 305; i++) es.push({ key: 'k' + i, used: i });
+      const ev = L.pickEvict(es, 300);
+      return {
+        nq: L.normQuery('Slide 12: Mantle Convection'),
+        nqP: L.normQuery('p. 4   Fault Types', true),
+        freshEdge: L.isFresh(100, 200, 100),
+        freshIn: L.isFresh(100, 199, 100),
+        evLen: ev.length,
+        evOld: ev.includes('k0') && ev.includes('k4'),
+        evNew: ev.includes('k304'),
+        ra5: L.retryAfterMs('5', 0),
+        raEmpty: L.retryAfterMs('', 0),
+        raBig: L.retryAfterMs('9999', 0),
+        wt: L.wikiTitle('Mantle (geology)')
+      };
+    });
+    expect(r.nq).toBe('mantle convection');
+    expect(r.nqP).toBe('Fault Types');
+    expect(r.freshEdge).toBe(false);
+    expect(r.freshIn).toBe(true);
+    expect(r.evLen).toBe(5);
+    expect(r.evOld).toBe(true);
+    expect(r.evNew).toBe(false);
+    expect(r.ra5).toBe(5000);
+    expect(r.raEmpty).toBe(30000);
+    expect(r.raBig).toBe(120000);
+    expect(r.wt).toBe('Mantle_(geology)');
+  });
+
+  test('learn lookup shows a stubbed Wikipedia summary', async ({ page }) => {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Content-Type': 'application/json' };
+    await page.route('**/en.wikipedia.org/**', route => {
+      const req = route.request();
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors, body: '' });
+      const u = req.url();
+      if (u.includes('/api/rest_v1/page/summary/')) {
+        return route.fulfill({ status: 200, headers: cors, body: JSON.stringify({ type: 'standard', title: 'Mantle (geology)', description: 'Layer inside a planetary body', extract: 'The mantle is a layer inside a planetary body.', thumbnail: { source: 'https://upload.wikimedia.org/mantle.png' }, content_urls: { desktop: { page: 'https://en.wikipedia.org/wiki/Mantle_(geology)' } } }) });
+      }
+      return route.fulfill({ status: 200, headers: cors, body: JSON.stringify(['mantle', [], [''], ['']]) });
+    });
+    await openApp(page);
+    await page.evaluate(() => window.ioliteLearn.lookup('mantle'));
+    await expect(page.locator('#lm-panel')).toContainText('Mantle (geology)', { timeout: 10000 });
+    await expect(page.locator('#lm-panel')).toContainText('The mantle is a layer inside a planetary body.');
+    await expect(page.locator('#lm-card a')).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Mantle_(geology)');
   });
 });
 
