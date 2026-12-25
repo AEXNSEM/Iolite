@@ -1,0 +1,483 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "exam",
+    "subject",
+    "topic",
+    "title",
+    "numeric",
+    "questions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "exam": {
+      "enum": [
+        "bece",
+        "wassce"
+      ]
+    },
+    "subject": {
+      "$ref": "#/$defs/slug"
+    },
+    "topic": {
+      "$ref": "#/$defs/slug"
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "numeric": {
+      "type": "boolean"
+    },
+    "stimuli": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "$ref": "#/$defs/text"
+          },
+          "image": {
+            "type": "string"
+          },
+          "alt": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "dependentRequired": {
+          "image": [
+            "alt"
+          ]
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "rev",
+        "status",
+        "type",
+        "paper",
+        "subtopic",
+        "difficulty",
+        "marks",
+        "question"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "rev": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "reviewed",
+            "retired"
+          ]
+        },
+        "type": {
+          "enum": [
+            "mcq",
+            "theory",
+            "essay"
+          ]
+        },
+        "paper": {
+          "$ref": "#/$defs/slug"
+        },
+        "subtopic": {
+          "$ref": "#/$defs/text"
+        },
+        "difficulty": {
+          "enum": [
+            "easy",
+            "medium",
+            "hard"
+          ]
+        },
+        "marks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stimulusId": {
+          "type": "string"
+        },
+        "question": {
+          "$ref": "#/$defs/text"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "enum": [
+                  "a",
+                  "b",
+                  "c",
+                  "d"
+                ]
+              },
+              "text": {
+                "$ref": "#/$defs/text"
+              },
+              "note": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "correctOptionId": {
+          "enum": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ]
+        },
+        "explanation": {
+          "$ref": "#/$defs/text"
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/part"
+          }
+        },
+        "rubric": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "criterion",
+              "max",
+              "desc"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/slug"
+              },
+              "criterion": {
+                "$ref": "#/$defs/text"
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "desc": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "check": {
+          "$ref": "#/$defs/check"
+        },
+        "commonTraps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "examinerTip": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "const": "mcq"
+            }
+          },
+          "required": [
+            "options",
+            "correctOptionId",
+            "explanation"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "parts"
+                ]
+              },
+              {
+                "required": [
+                  "rubric"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "theory"
+            }
+          },
+          "required": [
+            "parts"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "options"
+                ]
+              },
+              {
+                "required": [
+                  "correctOptionId"
+                ]
+              },
+              {
+                "required": [
+                  "rubric"
+                ]
+              },
+              {
+                "required": [
+                  "check"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "essay"
+            }
+          },
+          "required": [
+            "rubric"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "options"
+                ]
+              },
+              {
+                "required": [
+                  "correctOptionId"
+                ]
+              },
+              {
+                "required": [
+                  "parts"
+                ]
+              },
+              {
+                "required": [
+                  "check"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "part": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "marks",
+        "answer",
+        "methods"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "question": {
+          "$ref": "#/$defs/text"
+        },
+        "marks": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "answer": {
+          "$ref": "#/$defs/text"
+        },
+        "check": {
+          "$ref": "#/$defs/check"
+        },
+        "methods": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "steps",
+              "scheme"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/text"
+              },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/text"
+                }
+              },
+              "scheme": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "value",
+                    "desc"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/slug"
+                    },
+                    "kind": {
+                      "enum": [
+                        "M",
+                        "A",
+                        "B"
+                      ]
+                    },
+                    "value": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "desc": {
+                      "$ref": "#/$defs/text"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "check": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "equation",
+            "var",
+            "expected"
+          ],
+          "properties": {
+            "kind": {
+              "const": "solve"
+            },
+            "equation": {
+              "type": "string"
+            },
+            "var": {
+              "type": "string",
+              "pattern": "^[a-z]$"
+            },
+            "expected": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "expr",
+            "expected"
+          ],
+          "properties": {
+            "kind": {
+              "const": "value"
+            },
+            "expr": {
+              "type": "string"
+            },
+            "expected": {
+              "type": "string"
+            },
+            "tol": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "manual"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

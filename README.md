@@ -103,3 +103,5 @@ python3 -m http.server 8080
 # in a second terminal:
 npx playwright test tests/smoke.spec.js
 ```
+
+Question bank pipeline: see docs/question-bank.md.

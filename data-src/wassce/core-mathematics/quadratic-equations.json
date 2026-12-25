@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "exam": "wassce",
+  "subject": "core-mathematics",
+  "topic": "quadratic-equations",
+  "title": "Quadratic Equations",
+  "numeric": true,
+  "questions": [
+    {
+      "id": "wassce-coremath-quad-001",
+      "rev": 1,
+      "status": "reviewed",
+      "type": "theory",
+      "paper": "paper-2",
+      "subtopic": "Factorisation and formula",
+      "difficulty": "medium",
+      "marks": 4,
+      "question": "Solve the equation 2x² - 7x + 3 = 0.",
+      "parts": [
+        {
+          "id": "a",
+          "marks": 4,
+          "answer": "x = 1/2 or x = 3",
+          "check": {
+            "kind": "solve",
+            "equation": "2*x**2 - 7*x + 3",
+            "var": "x",
+            "expected": [
+              "1/2",
+              "3"
+            ]
+          },
+          "methods": [
+            {
+              "name": "Factorisation",
+              "steps": [
+                "2 × 3 = 6; the factors of 6 that add to -7 are -6 and -1.",
+                "2x² - 6x - x + 3 = 0",
+                "2x(x - 3) - 1(x - 3) = 0, so (2x - 1)(x - 3) = 0",
+                "x = 1/2 or x = 3"
+              ],
+              "scheme": [
+                {
+                  "id": "f1",
+                  "kind": "M",
+                  "value": 1,
+                  "desc": "Correct factorisation"
+                },
+                {
+                  "id": "f2",
+                  "kind": "M",
+                  "value": 1,
+                  "desc": "Sets each factor to 0"
+                },
+                {
+                  "id": "f3",
+                  "kind": "A",
+                  "value": 1,
+                  "desc": "x = 1/2"
+                },
+                {
+                  "id": "f4",
+                  "kind": "A",
+                  "value": 1,
+                  "desc": "x = 3"
+                }
+              ]
+            },
+            {
+              "name": "Quadratic formula",
+              "steps": [
+                "a = 2, b = -7, c = 3",
+                "x = (7 ± √(49 - 24)) / 4",
+                "x = (7 ± 5) / 4, so x = 3 or x = 1/2"
+              ],
+              "scheme": [
+                {
+                  "id": "q1",
+                  "kind": "M",
+                  "value": 1,
+                  "desc": "Correct substitution"
+                },
+                {
+                  "id": "q2",
+                  "kind": "M",
+                  "value": 1,
+                  "desc": "Simplifies √25 = 5"
+                },
+                {
+                  "id": "q3",
+                  "kind": "A",
+                  "value": 1,
+                  "desc": "x = 1/2"
+                },
+                {
+                  "id": "q4",
+                  "kind": "A",
+                  "value": 1,
+                  "desc": "x = 3"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "commonTraps": [
+        "Dividing by 2 instead of 2a = 4.",
+        "Writing -7 instead of 7 for -b."
+      ]
+    },
+    {
+      "id": "wassce-coremath-quad-002",
+      "rev": 1,
+      "status": "reviewed",
+      "type": "mcq",
+      "paper": "paper-1",
+      "subtopic": "Sum of roots",
+      "difficulty": "easy",
+      "marks": 1,
+      "question": "What is the sum of the roots of 3x² - 12x + 5 = 0?",
+      "options": [
+        {
+          "id": "a",
+          "text": "-4",
+          "note": "Drops the minus sign in -b/a."
+        },
+        {
+          "id": "b",
+          "text": "5/3",
+          "note": "This is the product c/a."
+        },
+        {
+          "id": "c",
+          "text": "4"
+        },
+        {
+          "id": "d",
+          "text": "12",
+          "note": "Forgets to divide by a."
+        }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Sum = -b/a = 12/3 = 4.",
+      "check": {
+        "kind": "value",
+        "expr": "12/3",
+        "expected": "4"
+      }
+    }
+  ]
+}

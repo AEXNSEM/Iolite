@@ -1,0 +1,13 @@
+{
+ "schemaVersion": 1,
+ "subjects": [
+  {
+   "exam": "wassce",
+   "subject": "core-mathematics",
+   "path": "data/wassce/core-mathematics.json",
+   "sha256": "b61fc1cf6444cfa34c11a63e4a57dd322ac1b511838618729541aae1169bdaf6",
+   "bytes": 2024,
+   "count": 2
+  }
+ ]
+}
