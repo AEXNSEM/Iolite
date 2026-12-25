@@ -151,6 +151,13 @@ test.describe('desktop 1280x800', () => {
     await th.locator('.qb-reveal').first().click();
     await expect(th).toContainText('Correct factorisation');
   });
+
+  test('library storage diagnostics controls exist in #lib-store', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('#lib-store #lib-diag')).toHaveCount(1);
+    await expect(page.locator('#lib-store #lib-sweep')).toHaveCount(1);
+    await expect(page.locator('#lib-store #lib-diag-out')).toHaveCount(1);
+  });
 });
 
 test.describe('mobile 390x800', () => {

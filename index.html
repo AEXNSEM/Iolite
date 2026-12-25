@@ -328,7 +328,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
       </div>
       <span id="gen-msg" class="fl-sub" role="status" aria-live="polite"></span>
     </div>
-    <div id="lib-store"><div id="lib-storage"></div><div id="lib-cloud"><span id="lib-cloud-status" class="fl-sub" role="status" aria-live="polite">Cloud library: sign in to sync</span><div class="fl-gen"><button id="lib-cloud-sync" class="fl-b" type="button" disabled>Sync library now</button></div><span class="fl-sub">Syncs summaries and extracted text, not original files or images. Free Firebase plan: 1 GiB shared with your decks.</span></div><div class="fl-gen"><button id="lib-persist" class="fl-b" type="button">Keep storage</button><span id="lib-persist-msg" class="fl-sub" role="status" aria-live="polite"></span></div></div>
+    <div id="lib-store"><div id="lib-storage"></div><div id="lib-cloud"><span id="lib-cloud-status" class="fl-sub" role="status" aria-live="polite">Cloud library: sign in to sync</span><div class="fl-gen"><button id="lib-cloud-sync" class="fl-b" type="button" disabled>Sync library now</button></div><span class="fl-sub">Syncs summaries and extracted text, not original files or images. Free Firebase plan: 1 GiB shared with your decks.</span></div><div class="fl-gen"><button id="lib-persist" class="fl-b" type="button">Keep storage</button><span id="lib-persist-msg" class="fl-sub" role="status" aria-live="polite"></span></div><div class="fl-gen"><button id="lib-diag" class="fl-b" type="button">Check storage details</button><button id="lib-sweep" class="fl-b" type="button">Clear old app caches</button></div><pre id="lib-diag-out" class="fl-sub" style="white-space:pre-wrap"></pre></div>
   </section>
 
   <section id="qb-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" style="max-width:48rem">
@@ -3109,5 +3109,61 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
 <script id="libcloud-js">(function(){try{var st=document.getElementById("lib-cloud-status"),btn=document.getElementById("lib-cloud-sync");if(!st||!btn)return;var mb=function(n){return n>=1048576?(n/1048576).toFixed(1)+" MB":n>=1024?Math.round(n/1024)+" KB":Math.max(0,Math.round(n||0))+" B";};var bytes=function(){try{return Number(JSON.parse(localStorage.getItem("iolite_lib_cloud_bytes")||"0"))||0;}catch(e){return 0;}};var paint=function(s,m){var off=s==="signedout"||s==="offline",b=bytes();btn.disabled=off||s==="syncing";var t=m||(s==="signedout"?"Cloud library: sign in to sync":s==="offline"?"Cloud library: offline.":s==="syncing"?"Syncing library…":"Cloud library: ready.");st.textContent=(s==="syncing"||off)?t:t+(b?" · "+mb(b):"");};addEventListener("iolite-lib-sync-status",function(e){var d=(e&&e.detail)||{};paint(d.state||"idle",d.msg);});addEventListener("iolite-auth",function(){paint(window.ioliteUser&&window.ioliteUser.uid?"idle":"signedout","");});btn.onclick=function(){try{var p=window.ioliteLibSync&&window.ioliteLibSync.syncNow();if(p&&p.catch)p.catch(function(){});}catch(e){}};paint(window.ioliteUser&&window.ioliteUser.uid?"idle":"signedout","");}catch(e){}})();</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
 <style id="badge-font">[id$="-badge"]{font-family:'Inter',system-ui,sans-serif!important;text-transform:none!important}</style>
+<script>
+(function(){
+  function mb(n){ n=Number(n)||0; if(n<0) n=0; return (n/1048576).toFixed(1)+' MB'; }
+  async function cacheInfo(name){
+    try {
+      var c=await caches.open(name), ks=await c.keys(), total=0, unknown=false;
+      for(var i=0;i<ks.length;i++){
+        try { var r=await c.match(ks[i]); if(!r){ continue; } var b=await r.blob(); total+=(b&&b.size)||0; }
+        catch(e){ unknown=true; }
+      }
+      return ks.length+' entries, '+(unknown?'n/a':mb(total));
+    } catch(e){ return 'n/a'; }
+  }
+  async function runDiag(){
+    var out=document.getElementById('lib-diag-out'); if(!out){ return; }
+    var lines=[];
+    try { var est=await navigator.storage.estimate(); lines.push('Browser storage: '+mb(est.usage)+' used of '+mb(est.quota)+' quota'); }
+    catch(e){ lines.push('Browser storage: n/a'); }
+    try {
+      var names=await caches.keys();
+      if(!names.length){ lines.push('Caches: none'); }
+      for(var i=0;i<names.length;i++){ lines.push('Cache '+names[i]+': '+await cacheInfo(names[i])); }
+    } catch(e){ lines.push('Caches: n/a'); }
+    try {
+      if(window.ioliteStore && typeof window.ioliteStore.usageDetail==='function'){
+        var d=await window.ioliteStore.usageDetail();
+        var tot=(d.originals||0)+(d.text||0)+(d.imgs||0);
+        lines.push('Library: originals '+mb(d.originals)+', extracted text '+mb(d.text)+', images '+mb(d.imgs)+', total '+mb(tot));
+      } else { lines.push('Library: n/a'); }
+    } catch(e){ lines.push('Library: n/a'); }
+    out.textContent=lines.join('\n');
+  }
+  function currentCache(){
+    return fetch('sw.js',{cache:'no-store'}).then(function(r){ if(!r.ok){ throw new Error('sw.js returned '+r.status); } return r.text(); }).then(function(t){ var m=t.match(/iolite-s\d+/); if(!m){ throw new Error('cache name not found in sw.js'); } return m[0]; });
+  }
+  async function sweep(){
+    var out=document.getElementById('lib-diag-out'); if(!out){ return; }
+    var cur;
+    try { cur=await currentCache(); }
+    catch(e){ out.textContent='Could not read the current cache name: '+((e&&e.message)||e); return; }
+    try {
+      var names=await caches.keys();
+      var del=names.filter(function(k){ return k.indexOf('iolite-')===0 && k!==cur; });
+      for(var i=0;i<del.length;i++){ await caches.delete(del[i]); }
+      await runDiag();
+      out.textContent='Cleared '+del.length+' old app cache'+(del.length===1?'':'s')+' (keeping '+cur+').\n'+out.textContent;
+    } catch(e){ out.textContent='Could not clear old caches: '+((e&&e.message)||e); }
+  }
+  function bind(){
+    var d=document.getElementById('lib-diag'), sw=document.getElementById('lib-sweep');
+    if(d){ d.onclick=function(){ runDiag(); }; }
+    if(sw){ sw.onclick=sweep; }
+  }
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',bind); } else { bind(); }
+})();
+</script>
 </body>
 </html>
