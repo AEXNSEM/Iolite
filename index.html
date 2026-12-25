@@ -2417,21 +2417,27 @@ window.libRender = render;
       }
       async function askPageData() {
         const h = askCtx.hash, p = askCtx.pg;
-        let text = '';
+        let text = '', f = null;
         try { if (h === hash && p === pg && pages) text = String((pages[p - 1]) || ''); if (!text) { const ps = await ioliteStore.getText(h); if (ps) text = String(ps[p - 1] || ''); } } catch (e) { text = ''; }
-        text = text.trim(); if (text) return { text: text };
+        text = text.trim();
+        try { f = (cur && h === hash ? cur : await ioliteStore.getFile(h)); } catch (e) { f = null; }
+        const isPdf = String((f && f.kind) || '') === 'pdf', ids = ((f && f.pageImgs) || {})[p] || [];
+        if (text && !(isPdf && ids.length)) return { text: text };
+        let img = null;
         try {
-          if (pdf && h === hash && cur && cur.kind === 'pdf' && !cur.noBlob) {
-            const page = await pdf.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2, 1400 / v1.width) });
-            const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-            const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
-            await page.render({ canvasContext: cx, viewport: vp, background: '#fff' }).promise;
-            return { image: { mime: 'image/jpeg', data: c.toDataURL('image/jpeg', .82).split(',')[1] } };
+          if (isPdf && pdf && h === hash && cur && cur.kind === 'pdf' && !cur.noBlob) {
+            try {
+              const page = await pdf.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(2, 1400 / v1.width) });
+              const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+              const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+              await page.render({ canvasContext: cx, viewport: vp, background: '#fff' }).promise;
+              img = { mime: 'image/jpeg', data: c.toDataURL('image/jpeg', .82).split(',')[1] };
+            } catch (e) {}
           }
-          const f = (cur && h === hash ? cur : await ioliteStore.getFile(h)), ids = ((f && f.pageImgs) || {})[p] || [];
-          for (const id of ids) { const u = await ioliteStore.imgURL(id); if (!u) continue; const b = await (await fetch(u)).blob(); const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(b); }); return { image: { mime: b.type || 'image/jpeg', data: data } }; }
+          if (!img) for (const id of ids) { const u = await ioliteStore.imgURL(id); if (!u) continue; const b = await (await fetch(u)).blob(); const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(b); }); img = { mime: b.type || 'image/jpeg', data: data }; break; }
         } catch (e) {}
-        return null;
+        if (img) return text ? { text: text, image: img } : { image: img };
+        return text ? { text: text } : null;
       }
       async function sendAsk(userText) {
         userText = (userText || '').trim(); if (!userText || askBusy || !askCtx) return;
@@ -2441,7 +2447,8 @@ window.libRender = render;
         const page = await askPageData();
         if (!page) { askBusy = false; askErr = 'This page has no text or image to send.'; renderAsk(); return; }
         const first = !askHist.length, cite = askCtx.cite;
-        const apiText = page.text ? 'Source: ' + cite + '\nCurrent page text:\n' + page.text.slice(0, 16000) + (page.text.length > 16000 ? '\n[Text truncated.]' : '') + '\n\nStudent asks: ' + userText : 'Source: ' + cite + '\nNo text was extracted from this page. Use the attached page image.\n\nStudent asks: ' + userText;
+        const imgNote = page.image ? (page.text ? '\nThe page image is attached because this page has figures.' : '\nNo text was extracted from this page. Use the attached page image.') : '';
+        const apiText = page.text ? 'Source: ' + cite + '\nCurrent page text:\n' + page.text.slice(0, 16000) + (page.text.length > 16000 ? '\n[Text truncated.]' : '') + imgNote + '\n\nStudent asks: ' + userText : 'Source: ' + cite + imgNote + '\n\nStudent asks: ' + userText;
         const msg = { role: 'user', text: apiText, show: userText }; if (first && page.image) msg.image = page.image;
         askHist.push(msg); renderAsk();
         const sys = 'You are a friendly tutor helping a student read "' + askCtx.name + '". Answer from the supplied page text or image when it applies. Always cite the source as "' + cite + '" when you use the page. If the page does not cover the question, say so briefly and answer from general knowledge. Be concise and clear. Write plain text with no markdown headings. Use Unicode subscripts and superscripts where useful.';
