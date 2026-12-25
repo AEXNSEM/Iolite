@@ -32,7 +32,7 @@ test.describe('desktop 1280x800', () => {
 
   test('core element ids exist', async ({ page }) => {
     await openApp(page);
-    for (const id of ['lib-btn', 'lib-view', 'lib-drawer', 'fl-src', 'lib-store', 'gen-go', 'qgen-go']) {
+    for (const id of ['lib-btn', 'lib-view', 'lib-drawer', 'fl-src', 'lib-store', 'gen-go', 'qgen-go', 'lv-ref']) {
       await expect(page.locator('#' + id)).toHaveCount(1);
     }
   });
