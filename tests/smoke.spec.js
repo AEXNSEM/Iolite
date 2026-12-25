@@ -129,6 +129,28 @@ test.describe('desktop 1280x800', () => {
     await expect(page.locator('#lm-panel')).toContainText('The mantle is a layer inside a planetary body.');
     await expect(page.locator('#lm-card a')).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Mantle_(geology)');
   });
+
+  test('question bank: browse manifest, answer MCQ and reveal theory', async ({ page }) => {
+    await openApp(page);
+    await page.locator('#app-nav [data-nav="qbank"]').click();
+    await expect(page.locator('#qb-view')).not.toHaveClass(/\bhidden\b/);
+    const subj = page.locator('#qb-list .qb-subj', { hasText: 'core-mathematics' });
+    await expect(subj).toHaveCount(1);
+    await subj.click();
+    await expect(page.locator('details.qb-card')).toHaveCount(2);
+    const mcq = page.locator('details.qb-card[data-type="mcq"]');
+    await mcq.locator('summary').click();
+    await expect(page.locator('#qb-view')).not.toContainText('Drops the minus sign');
+    await expect(page.locator('#qb-view')).not.toContainText('Sum = -b/a');
+    await mcq.locator('[data-opt="c"]').click();
+    await expect(mcq).toContainText('Sum = -b/a');
+    await expect(mcq).toContainText('Correct');
+    const th = page.locator('details.qb-card[data-type="theory"]');
+    await th.locator('summary').click();
+    await expect(page.locator('#qb-view')).not.toContainText('Correct factorisation');
+    await th.locator('.qb-reveal').first().click();
+    await expect(th).toContainText('Correct factorisation');
+  });
 });
 
 test.describe('mobile 390x800', () => {
