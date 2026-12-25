@@ -44,12 +44,14 @@ test.describe('desktop 1280x800', () => {
       store: typeof window.ioliteStore,
       digest: typeof window.ioliteDigest,
       learn: typeof window.ioliteLearn,
+      libio: typeof window.ioliteLibIO,
       normSlides: typeof window.normSlides
     }));
     expect(types.src).toBe('object');
     expect(types.store).not.toBe('undefined');
     expect(types.digest).not.toBe('undefined');
     expect(types.learn).toBe('object');
+    expect(types.libio).toBe('object');
     expect(types.normSlides).not.toBe('undefined');
   });
 
@@ -157,6 +159,13 @@ test.describe('desktop 1280x800', () => {
     await expect(page.locator('#lib-store #lib-diag')).toHaveCount(1);
     await expect(page.locator('#lib-store #lib-sweep')).toHaveCount(1);
     await expect(page.locator('#lib-store #lib-diag-out')).toHaveCount(1);
+  });
+
+  test('library export/import controls exist', async ({ page }) => {
+    await openApp(page);
+    await expect(page.locator('#lib-export')).toHaveCount(1);
+    await expect(page.locator('#lib-import')).toHaveCount(1);
+    await expect(page.locator('#lib-import-file')).toHaveCount(1);
   });
 });
 
