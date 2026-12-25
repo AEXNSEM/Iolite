@@ -1,8 +1,18 @@
 name: question-bank
 on:
   pull_request:
+    paths:
+      - data-src/**
+      - data/**
+      - scripts/**
+      - .github/workflows/question-bank.yml
   push:
     branches: [main]
+    paths:
+      - data-src/**
+      - data/**
+      - scripts/**
+      - .github/workflows/question-bank.yml
 permissions:
   contents: read
 jobs:
@@ -16,5 +26,12 @@ jobs:
       - run: pip install jsonschema==4.26.0 sympy==1.14.0
       - run: python scripts/test_validate_bank.py
       - run: python scripts/validate_bank.py --build
+      - name: Build is deterministic
+        run: cp -r data /tmp/data-1 && python scripts/validate_bank.py --build && diff -r data /tmp/data-1
       - name: Committed data/ must match data-src/
-        run: test -z "$(git status --porcelain data)" || { git status --porcelain data; exit 1; }
+        run: |
+          if [ -n "$(git status --porcelain data)" ]; then
+            git status --porcelain data
+            echo "data/ is generated output. Run: python scripts/validate_bank.py --build and commit data/. Never edit data/ by hand."
+            exit 1
+          fi

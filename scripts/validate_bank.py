@@ -122,6 +122,7 @@ def main():
     for key, docs in subjects.items():
         qs = [q for d in docs for q in d["questions"] if q["status"] != "retired"]
         g = [(q["id"], q.get("stimulusId"), grams(norm(full_text(q)))) for q in qs]
+        # TODO(scale): O(n^2) pairwise loop. Fine at pilot size (~300 questions = ~45k comparisons); before a subject passes ~1,500 questions replace with MinHash/LSH or shingle bucketing.
         for i, (ia, sa, ga) in enumerate(g):
             for ib, sb, gb in g[i + 1:]:
                 s = len(ga & gb) / len(ga | gb)

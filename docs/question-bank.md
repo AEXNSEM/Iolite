@@ -1,3 +1,5 @@
+> Files under data/ are build output. Never edit them by hand. Edit data-src/ and run the build.
+
 # Iolite BECE & WASSCE Question Bank Pipeline
 
 This package contains the schema, validator, test suite, GitHub Actions CI workflow, and sample topic data for building and publishing syllabus-aligned **BECE** and **WASSCE** question banks in **Iolite**.
