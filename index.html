@@ -251,7 +251,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet"><style>body h1:not(.wordmark-title):not(.wordmark),body h2,body h3:not(.text-slate-400){color:#F0E2B8!important}header #brand h1.wordmark-title{line-height:1!important;padding-bottom:.04em!important}header #brand p{line-height:1.1!important;margin-top:-.15rem}</style>
 <style id="lr-css">
 #lr-overlay{position:fixed;inset:0;z-index:80;background:#0b0d21;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-#lr-overlay.hidden,#lr-cv.hidden,#lr-txt.hidden,#ask-sheet.hidden{display:none}
+#lr-overlay.hidden,#lr-cv.hidden,#lr-txt.hidden,#lr-page.hidden,#ask-sheet.hidden{display:none}
 .lr-head{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bottom:1px solid #2b3160;background:#13161f;flex:none}
 #lr-title{flex:1;min-width:0;text-align:center;font:600 .8rem 'Inter',system-ui,sans-serif;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #lr-body{flex:1;min-height:0;overflow:auto;padding:.5rem;text-align:center;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
@@ -690,7 +690,7 @@ body.lr-open{overflow:hidden}
   </aside>
 
   <div id="lr-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Full-screen reader" tabindex="-1">
-    <div class="lr-head"><button id="lr-prev" class="fl-b" type="button" aria-label="Previous page">←</button><span id="lr-title" class="fl-cnt"></span><button id="lr-next" class="fl-b" type="button" aria-label="Next page">→</button><button id="lr-ask" class="fl-b" type="button">Ask</button><button id="lr-close" class="fl-b" type="button" aria-label="Close reader">✕</button></div>
+    <div class="lr-head"><button id="lr-prev" class="fl-b" type="button" aria-label="Previous page">←</button><span id="lr-title" class="fl-cnt"></span><button id="lr-next" class="fl-b" type="button" aria-label="Next page">→</button><button id="lr-page" class="fl-b" type="button">Show page</button><button id="lr-ask" class="fl-b" type="button">Ask</button><button id="lr-close" class="fl-b" type="button" aria-label="Close reader">✕</button></div>
     <div id="lr-body"><canvas id="lr-cv" class="hidden"></canvas><div id="lr-txt" class="hidden"></div></div>
   </div>
   <div id="ask-sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Ask about this page">
@@ -2341,11 +2341,9 @@ window.libRender = render;
       const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0, hash = null, openPg = 0, showOrig = false, pdfRec = false, lastRefKey = '';
       const lr = $('lr-overlay'), askSheet = $('ask-sheet');
-      let lrOn = false, lrZoom = 1, lrTask = null, lrTok = 0, lrDrawT = 0, lrPinch = null, lrTouch = null;
+      let lrOn = false, lrZoom = 1, lrTask = null, lrTok = 0, lrDrawT = 0, lrPinch = null, lrTouch = null, lrPgKey = '', lrImg = false;
       let askOpen = false, askKey = '', askHist = [], askBusy = false, askErr = '', askRetry = '', askCtx = null;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-      const FKEY = 'iolite_pdf_fontface';
-      const ff = () => { try { return localStorage.getItem(FKEY) === '1' ? false : true; } catch (e) { return true; } };
       const pdfOpt = () => { const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : ''; return B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {}; };
       function shortName(n) { const s = String(n || ''); return s.length > 40 ? s.slice(0, 39) + '…' : s; }
       function renderRef() {
@@ -2393,9 +2391,13 @@ window.libRender = render;
         const n = cur.pages || 1;
         $('lr-title').textContent = shortName(cur.name) + ' · p. ' + pg + ' / ' + n;
         $('lr-prev').disabled = pg <= 1; $('lr-next').disabled = pg >= n;
-        const isPdf = cur.kind === 'pdf' && !cur.noBlob && !!pdf;
-        $('lr-cv').classList.toggle('hidden', !isPdf); $('lr-txt').classList.toggle('hidden', isPdf);
-        if (isPdf) { drawLrPdf(); return; }
+        const isPdf = cur.kind === 'pdf' && !cur.noBlob && !!pdf, key = (hash || '') + ':' + pg;
+        const hasFigs = isPdf && (((cur.pageImgs || {})[pg]) || []).length > 0;
+        if (lrPgKey !== key) { lrPgKey = key; lrImg = hasFigs; }
+        const showImg = isPdf && lrImg;
+        const pb = $('lr-page'); pb.classList.toggle('hidden', !isPdf); pb.textContent = showImg ? 'Hide page' : 'Show page'; pb.setAttribute('aria-pressed', showImg ? 'true' : 'false');
+        $('lr-cv').classList.toggle('hidden', !showImg); $('lr-txt').classList.toggle('hidden', showImg);
+        if (showImg) { drawLrPdf(); return; }
         const t = $('lr-txt'), src = $('lv-txt'); while (t.firstChild) t.removeChild(t.firstChild);
         if (src) [...src.childNodes].forEach(n => t.appendChild(n.cloneNode(true)));
         if (!t.textContent.trim() && !t.querySelector('img')) t.textContent = '(No text or images extracted from this page.)';
@@ -2416,7 +2418,7 @@ window.libRender = render;
         try { await my2.promise; } catch (e) { if (e && e.name === 'RenderingCancelledException') return; }
         if (my === lrTok && lrTask === my2) lrTask = null;
       }
-      function openLr() { if (!cur || lrOn) return; lrOn = true; lrZoom = 1; lr.classList.remove('hidden'); document.body.classList.add('lr-open'); lr.focus(); paintLr(); }
+      function openLr() { if (!cur || lrOn) return; lrOn = true; lrZoom = 1; lrPgKey = ''; lr.classList.remove('hidden'); document.body.classList.add('lr-open'); lr.focus(); paintLr(); }
       function openAsk() {
         if (!cur) return;
         const k = (hash || '') + ':' + pg, cite = String(cur.name || '') + ' · p. ' + pg;
@@ -2512,7 +2514,7 @@ window.libRender = render;
               if (!t) throw new Error('The text for this file is not on this device. Add it again.'); pages = t;
             } else {
               if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
-              const d = await pdfjsLib.getDocument(Object.assign({ data: new Uint8Array(await b.arrayBuffer()), disableFontFace: ff() }, pdfOpt())).promise;
+              const d = await pdfjsLib.getDocument(Object.assign({ data: new Uint8Array(await b.arrayBuffer()), disableFontFace: false }, pdfOpt())).promise;
               if (my !== tok) { d.destroy(); return; } pdf = d;
             }
           } else {
@@ -2537,7 +2539,7 @@ window.libRender = render;
           if (showOrig) await drawPdf(my);
         }
         else await drawText(my);
-        if (lrOn) { if (cur.kind === 'pdf' && !cur.noBlob && pdf) await drawLrPdf(); else paintLr(); }
+        if (lrOn) paintLr();
       }
       async function drawText(my) {
         const t = $('lv-txt'), ids = ((cur.pageImgs || {})[pg]) || [], nt = (cur.pageNotes || {})[pg]; t.textContent = (pages[pg - 1] || '').trim() || (ids.length || nt ? '' : '(No text or images extracted from this page. Open the original file to check it.)');
@@ -2568,7 +2570,7 @@ window.libRender = render;
       const go = d => { if (lrOn) lrZoom = 1; pg += d; draw(); };
       let zm = null;
       const zmClose = () => { if (zm) { zm.remove(); zm = null; } };
-      $('lv-ask').onclick = openAsk; $('lr-ask').onclick = openAsk; $('lr-close').onclick = () => closeLr();
+      $('lv-ask').onclick = openAsk; $('lr-ask').onclick = openAsk; $('lr-page').onclick = () => { if (!lrOn || !cur) return; lrImg = !lrImg; paintLr(); }; $('lr-close').onclick = () => closeLr();
       $('lr-prev').onclick = () => go(-1); $('lr-next').onclick = () => go(1); $('lv-full').onclick = openLr;
       $('ask-close').onclick = () => closeAsk(false); askSheet.onclick = e => { if (e.target === askSheet) closeAsk(false); };
       const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
