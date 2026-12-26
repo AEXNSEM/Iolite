@@ -251,13 +251,24 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet"><style>body h1:not(.wordmark-title):not(.wordmark),body h2,body h3:not(.text-slate-400){color:#F0E2B8!important}header #brand h1.wordmark-title{line-height:1!important;padding-bottom:.04em!important}header #brand p{line-height:1.1!important;margin-top:-.15rem}</style>
 <style id="lr-css">
 #lr-overlay{position:fixed;inset:0;z-index:80;background:#0b0d21;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-#lr-overlay.hidden,#lr-cv.hidden,#lr-txt.hidden,#lr-page.hidden,#ask-sheet.hidden{display:none}
+#lr-overlay.hidden,#lr-page.hidden,#lr-mode.hidden,#ask-sheet.hidden{display:none}
 .lr-head{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;border-bottom:1px solid #2b3160;background:#13161f;flex:none}
 #lr-title{flex:1;min-width:0;text-align:center;font:600 .8rem 'Inter',system-ui,sans-serif;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#lr-body{flex:1;min-height:0;overflow:auto;padding:.5rem;text-align:center;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
-#lr-cv{display:block;margin:0 auto;max-width:none;background:#fff;border-radius:.35rem;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-#lr-txt{width:min(100%,48rem);margin:0 auto;padding:1rem;color:#e2e8f0;font:400 1rem/1.65 'Inter',system-ui,sans-serif;text-transform:none;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
-#lr-txt img{display:block;max-width:100%;height:auto;margin:.6rem auto;border-radius:.5rem}
+#lr-mode{padding:.5rem .4rem;font:500 .75rem/1 'Inter',system-ui,sans-serif!important;text-transform:none!important;max-width:6.5rem}
+#lr-body{flex:1;min-height:0;overflow:hidden;position:relative;background:#0b0d21}
+#lr-pages{position:relative;width:100%;height:100%;display:flex;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#lr-pages.mode-single{overflow:auto;padding:.5rem;align-items:center;justify-content:center}
+#lr-pages.mode-single .lr-pg{min-width:100%;min-height:100%;display:flex;align-items:center;justify-content:center;flex:none}
+#lr-pages.mode-vertical{flex-direction:column;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory}
+#lr-pages.mode-vertical .lr-pg{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;padding:.5rem;box-sizing:border-box}
+#lr-pages.mode-horizontal{flex-direction:row;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory}
+#lr-pages.mode-horizontal .lr-pg{flex:0 0 100%;width:100%;height:100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;padding:.5rem;box-sizing:border-box}
+#lr-pages.mode-scroll{display:block;overflow-y:auto;overflow-x:hidden;padding:.5rem 0}
+#lr-pages.mode-scroll .lr-pg{width:100%;min-height:55vh;padding:.5rem;box-sizing:border-box}
+.lr-pg-in{width:100%;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.lr-pg-cv{display:block;margin:0 auto;max-width:none;background:#fff;border-radius:.35rem;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.lr-pg-tx{width:min(100%,48rem);margin:0 auto;padding:1rem;color:#e2e8f0;font:400 1rem/1.65 'Inter',system-ui,sans-serif;text-transform:none;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.lr-pg-tx img{display:block;max-width:100%;height:auto;margin:.6rem auto;border-radius:.5rem}
 #ask-sheet{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .ask-panel{width:min(100%,40rem);max-height:82vh;overflow-y:auto;background:rgb(var(--c-base,20 27 42));border:1px solid rgb(var(--c-border,46 52 98));border-bottom:0;border-radius:1.1rem 1.1rem 0 0;padding:.8rem 1rem calc(1rem + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,.65);overscroll-behavior:contain}
 .ask-head{display:flex;align-items:center;gap:.6rem;margin-bottom:.4rem}
@@ -266,7 +277,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
 #ask-panel-body .ai-card{margin-top:0;border:0;background:none;padding:0}
 #ask-panel-body .ask-list{max-height:44vh;overflow-y:auto;margin-bottom:.4rem;overscroll-behavior:contain}
 body.lr-open{overflow:hidden}
-@media(max-width:480px){.lr-head{gap:.35rem;padding:.4rem .5rem}.lr-head .fl-b{padding:.55rem .65rem}}
+@media(max-width:640px){#lr-title{flex:1 1 100%;order:-1;text-align:left}.lr-head{row-gap:.35rem;gap:.35rem;padding:.4rem .5rem}.lr-head .fl-b{padding:.55rem .65rem}#lr-mode{max-width:none}}
 </style></head>
 <body class="min-h-screen flex flex-col">
 
@@ -690,8 +701,8 @@ body.lr-open{overflow:hidden}
   </aside>
 
   <div id="lr-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Full-screen reader" tabindex="-1">
-    <div class="lr-head"><button id="lr-prev" class="fl-b" type="button" aria-label="Previous page">←</button><span id="lr-title" class="fl-cnt"></span><button id="lr-next" class="fl-b" type="button" aria-label="Next page">→</button><button id="lr-page" class="fl-b" type="button">Show page</button><button id="lr-ask" class="fl-b" type="button">Ask</button><button id="lr-close" class="fl-b" type="button" aria-label="Close reader">✕</button></div>
-    <div id="lr-body"><canvas id="lr-cv" class="hidden"></canvas><div id="lr-txt" class="hidden"></div></div>
+    <div class="lr-head"><button id="lr-prev" class="fl-b" type="button" aria-label="Previous page">←</button><span id="lr-title" class="fl-cnt"></span><button id="lr-next" class="fl-b" type="button" aria-label="Next page">→</button><select id="lr-mode" class="fl-b" aria-label="Reader view"><option value="single">Single</option><option value="vertical">Vertical</option><option value="horizontal">Horizontal</option><option value="scroll">Scroll</option></select><button id="lr-page" class="fl-b" type="button">Show page</button><button id="lr-ask" class="fl-b" type="button">Ask</button><button id="lr-close" class="fl-b" type="button" aria-label="Close reader">✕</button></div>
+    <div id="lr-body"><div id="lr-pages"></div></div>
   </div>
   <div id="ask-sheet" class="hidden" role="dialog" aria-modal="true" aria-label="Ask about this page">
     <div class="ask-panel"><div class="ask-head"><b>Ask Gemini</b><span id="ask-cite" class="fl-sub"></span><button id="ask-close" type="button" class="fl-b" aria-label="Close Ask">✕</button></div><div id="ask-panel-body"></div></div>
@@ -2412,8 +2423,8 @@ window.libRender = render;
     (function () {
       const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0, hash = null, openPg = 0, showOrig = false, pdfRec = false, lastRefKey = '';
-      const lr = $('lr-overlay'), askSheet = $('ask-sheet');
-      let lrOn = false, lrZoom = 1, lrTask = null, lrTok = 0, lrDrawT = 0, lrPinch = null, lrTouch = null, lrPgKey = '', lrImg = false;
+      const lr = $('lr-overlay'), askSheet = $('ask-sheet'), lrPagesEl = $('lr-pages');
+      let lrOn = false, lrZoom = 1, lrView = 'single', lrPageEls = new Map(), lrDomKey = '', lrOver = new Map(), lrScrollT = 0, lrPinch = null, lrTouch = null;
       let askOpen = false, askKey = '', askHist = [], askBusy = false, askErr = '', askRetry = '', askCtx = null;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       const pdfOpt = () => { const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : ''; return B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {}; };
@@ -2421,6 +2432,10 @@ window.libRender = render;
       const READKEY = 'iolite_read_pages';
       function readMap() { try { const o = JSON.parse(localStorage.getItem(READKEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
       function markRead(h, p) { if (!h || !p) return; try { const o = readMap(), a = Array.isArray(o[h]) ? o[h] : []; if (!a.includes(p)) { a.push(p); o[h] = a; localStorage.setItem(READKEY, JSON.stringify(o)); } } catch (e) {} }
+      const LPKEY = 'iolite_reader_pages', LVKEY = 'iolite_reader_view';
+      function lrViewSaved() { try { const v = localStorage.getItem(LVKEY); return ['single', 'vertical', 'horizontal', 'scroll'].includes(v) ? v : 'single'; } catch (e) { return 'single'; } }
+      function savedPage(h) { try { const o = JSON.parse(localStorage.getItem(LPKEY) || '{}'), p = o && o[h]; return Number.isFinite(+p) && +p > 0 ? +p : 0; } catch (e) { return 0; } }
+      function saveLastPage(h, p) { if (!h || !p) return; try { const o = JSON.parse(localStorage.getItem(LPKEY) || '{}') || {}; o[h] = +p; localStorage.setItem(LPKEY, JSON.stringify(o)); } catch (e) {} }
       function renderRef() {
         const box = $('lv-ref'); if (!box) return;
         while (box.firstChild) box.removeChild(box.firstChild);
@@ -2457,43 +2472,147 @@ window.libRender = render;
         renderRef();
       }
       function closeAsk(clear) { askOpen = false; askSheet.classList.add('hidden'); if (clear) { askKey = ''; askHist = []; askCtx = null; askBusy = false; askErr = ''; askRetry = ''; } }
-      function closeLr(noFocus) { if (lrOn) { lrOn = false; lr.classList.add('hidden'); document.body.classList.remove('lr-open'); lrTok++; if (lrTask) { const o = lrTask; lrTask = null; try { o.cancel(); } catch (e) {} } clearTimeout(lrDrawT); lrPinch = null; lrTouch = null; } if (!noFocus) { const b = $('lv-full'); if (b && !el.classList.contains('hidden')) b.focus(); } }
+      function closeLr(noFocus) { if (lrOn) { lrOn = false; lr.classList.add('hidden'); document.body.classList.remove('lr-open'); clearTimeout(lrScrollT); lrClearAll(); lrPagesEl.innerHTML = ''; lrDomKey = ''; lrPinch = null; lrTouch = null; saveLastPage(hash, pg); } if (!noFocus) { const b = $('lv-full'); if (b && !el.classList.contains('hidden')) b.focus(); } }
       function reset() { tok++; dr++; if (task) { try { task.cancel(); } catch (e) {} task = null; } if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } cur = null; pages = null; showOrig = false; pdfRec = false; lastRefKey = ''; closeLr(true); closeAsk(true); if (window.ioliteLearn) window.ioliteLearn.reset(); }
       function list() { reset(); $('ld-list').classList.remove('hidden'); $('ld-view').classList.add('hidden'); $('lv-back').classList.add('hidden'); $('ld-title').textContent = 'Library'; }
       function fmtAsk(t) { return formatMathText(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
-      function paintLr() {
+      function lrClamp(p) { return Math.max(1, Math.min(cur ? (cur.pages || 1) : 1, +p || 1)); }
+      function lrIsPdf() { return !!(cur && cur.kind === 'pdf' && !cur.noBlob && pdf); }
+      function lrShowImg(p) { if (!lrIsPdf()) return false; const k = (hash || '') + ':' + p, has = (((cur.pageImgs || {})[p]) || []).length > 0; return lrOver.has(k) ? lrOver.get(k) : has; }
+      function lrUpdateChrome() {
         if (!lrOn || !cur) return;
-        const n = cur.pages || 1;
-        $('lr-title').textContent = shortName(cur.name) + ' · p. ' + pg + ' / ' + n;
+        const n = cur.pages || 1; $('lr-title').textContent = shortName(cur.name) + ' · p. ' + pg + ' / ' + n;
         $('lr-prev').disabled = pg <= 1; $('lr-next').disabled = pg >= n;
-        const isPdf = cur.kind === 'pdf' && !cur.noBlob && !!pdf, key = (hash || '') + ':' + pg;
-        const hasFigs = isPdf && (((cur.pageImgs || {})[pg]) || []).length > 0;
-        if (lrPgKey !== key) { lrPgKey = key; lrImg = hasFigs; }
-        const showImg = isPdf && lrImg;
-        const pb = $('lr-page'); pb.classList.toggle('hidden', !isPdf); pb.textContent = showImg ? 'Hide page' : 'Show page'; pb.setAttribute('aria-pressed', showImg ? 'true' : 'false');
-        $('lr-cv').classList.toggle('hidden', !showImg); $('lr-txt').classList.toggle('hidden', showImg);
-        if (showImg) { drawLrPdf(); return; }
-        const t = $('lr-txt'), src = $('lv-txt'); while (t.firstChild) t.removeChild(t.firstChild);
-        if (src) [...src.childNodes].forEach(n => t.appendChild(n.cloneNode(true)));
-        if (!t.textContent.trim() && !t.querySelector('img')) t.textContent = '(No text or images extracted from this page.)';
+        const isPdf = lrIsPdf(), pb = $('lr-page'); pb.classList.toggle('hidden', !isPdf);
+        if (isPdf) { const show = lrShowImg(pg); pb.textContent = show ? 'Hide page' : 'Show page'; pb.setAttribute('aria-pressed', show ? 'true' : 'false'); }
+        const sel = $('lr-mode'); if (sel && sel.value !== lrView) sel.value = lrView;
       }
-      async function drawLrPdf() {
-        if (!lrOn || !cur || cur.kind !== 'pdf' || cur.noBlob || !pdf) return;
-        const my = ++lrTok, page = await pdf.getPage(pg); if (!lrOn || my !== lrTok) return;
-        if (lrTask) { const o = lrTask; lrTask = null; try { o.cancel(); } catch (e) {} try { await o.promise; } catch (e) {} }
-        if (!lrOn || my !== lrTok) return;
-        const body = $('lr-body'), c = $('lr-cv'), v1 = page.getViewport({ scale: 1 });
-        const bw = Math.max(120, body.clientWidth - 16), bh = Math.max(120, body.clientHeight - 16);
-        const fit = Math.min(bw / v1.width, bh / v1.height), s = Math.max(.04, fit * lrZoom), dpr = Math.min(window.devicePixelRatio || 1, 3);
-        let vp = page.getViewport({ scale: s * dpr });
-        const k = Math.min(1, Math.sqrt(4e6 / (vp.width * vp.height)));
-        if (k < 1) vp = page.getViewport({ scale: s * dpr * k });
-        c.width = Math.floor(vp.width); c.height = Math.floor(vp.height); c.style.width = Math.round(v1.width * s) + 'px'; c.style.height = Math.round(v1.height * s) + 'px';
-        const my2 = lrTask = page.render({ canvasContext: c.getContext('2d'), viewport: vp, background: '#fff' });
-        try { await my2.promise; } catch (e) { if (e && e.name === 'RenderingCancelledException') return; }
-        if (my === lrTok && lrTask === my2) lrTask = null;
+      function lrClearPage(p) {
+        const ent = lrPageEls.get(p); if (!ent) return;
+        if (ent.task) { const o = ent.task; ent.task = null; try { o.cancel(); } catch (e) {} }
+        ent.tok = (ent.tok || 0) + 1; ent.key = ''; ent.inner.innerHTML = '';
       }
-      function openLr() { if (!cur || lrOn) return; lrOn = true; lrZoom = 1; lrPgKey = ''; lr.classList.remove('hidden'); document.body.classList.add('lr-open'); lr.focus(); paintLr(); }
+      function lrClearAll() { lrPageEls.forEach(ent => lrClearPage(ent.p)); lrPageEls.clear(); }
+      function lrBuildDom() {
+        const n = cur.pages || 1; lrPageEls = new Map();
+        if (lrView === 'single') {
+          const el = document.createElement('div'); el.className = 'lr-pg'; el.dataset.p = String(pg);
+          const inner = document.createElement('div'); inner.className = 'lr-pg-in'; el.appendChild(inner);
+          lrPagesEl.innerHTML = ''; lrPagesEl.appendChild(el);
+          lrPageEls.set(pg, { p: pg, el: el, inner: inner, key: '', tok: 0, task: null });
+        } else {
+          const frag = document.createDocumentFragment();
+          for (let p = 1; p <= n; p++) {
+            const el = document.createElement('div'); el.className = 'lr-pg'; el.dataset.p = String(p);
+            const inner = document.createElement('div'); inner.className = 'lr-pg-in'; el.appendChild(inner); frag.appendChild(el);
+            lrPageEls.set(p, { p: p, el: el, inner: inner, key: '', tok: 0, task: null });
+          }
+          lrPagesEl.innerHTML = ''; lrPagesEl.appendChild(frag);
+        }
+        lrDomKey = (hash || '') + '|' + n + '|' + lrView + '|' + (lrView === 'single' ? pg : '');
+      }
+      function lrScrollTo(p) {
+        if (lrView === 'single') return;
+        if (lrView === 'vertical') lrPagesEl.scrollTop = (p - 1) * lrPagesEl.clientHeight;
+        else if (lrView === 'horizontal') lrPagesEl.scrollLeft = (p - 1) * lrPagesEl.clientWidth;
+        else { const ent = lrPageEls.get(p); if (ent) lrPagesEl.scrollTop = Math.max(0, ent.el.offsetTop - 8); }
+      }
+      function lrCurrentFromScroll() {
+        const n = cur.pages || 1;
+        if (lrView === 'vertical') return lrClamp(Math.round(lrPagesEl.scrollTop / Math.max(1, lrPagesEl.clientHeight)) + 1);
+        if (lrView === 'horizontal') return lrClamp(Math.round(lrPagesEl.scrollLeft / Math.max(1, lrPagesEl.clientWidth)) + 1);
+        const mid = lrPagesEl.scrollTop + lrPagesEl.clientHeight / 2; let best = pg, bd = Infinity;
+        for (const [p, ent] of lrPageEls) { const c = ent.el.offsetTop + ent.el.offsetHeight / 2, d = Math.abs(c - mid); if (d < bd) { bd = d; best = p; } }
+        return best;
+      }
+      function lrOnScroll() {
+        if (!lrOn || lrView === 'single') return;
+        clearTimeout(lrScrollT);
+        lrScrollT = setTimeout(() => {
+          if (!lrOn || !cur) return;
+          const p = lrCurrentFromScroll();
+          if (p !== pg) { pg = p; saveLastPage(hash, pg); markRead(hash, pg); lrUpdateChrome(); }
+          lrUpdateVisible();
+        }, 50);
+      }
+      async function lrFillText(ent, p, tok) {
+        let text = '';
+        try { if (pages) text = String(pages[p - 1] || ''); if (!text) { const ps = await ioliteStore.getText(hash); if (Array.isArray(ps)) text = String(ps[p - 1] || ''); } } catch (e) {}
+        if (tok !== ent.tok || !lrOn) return;
+        const box = document.createElement('div'); box.className = 'lr-pg-tx';
+        const ids = ((cur.pageImgs || {})[p]) || [];
+        box.textContent = text.trim();
+        if (!box.textContent && !ids.length) box.textContent = '(No text or images extracted from this page.)';
+        ent.inner.innerHTML = ''; ent.inner.appendChild(box);
+        for (const id of ids.slice(0, 24)) {
+          if (tok !== ent.tok || !lrOn) return;
+          try { const u = await ioliteStore.imgURL(id); if (!u || tok !== ent.tok) continue; const im = document.createElement('img'); im.src = u; im.alt = 'Image from page ' + p; box.appendChild(im); } catch (e) {}
+        }
+      }
+      async function lrDrawPdf(ent, p, tok) {
+        if (!lrIsPdf()) return;
+        try {
+          const page = await pdf.getPage(p); if (tok !== ent.tok || !lrOn) return;
+          const v1 = page.getViewport({ scale: 1 }), bw = Math.max(120, lrPagesEl.clientWidth - 22), bh = Math.max(120, lrPagesEl.clientHeight - 22);
+          const fit = lrView === 'scroll' ? bw / v1.width : Math.min(bw / v1.width, bh / v1.height), s = Math.max(.04, fit * lrZoom), dpr = Math.min(window.devicePixelRatio || 1, 3);
+          let vp = page.getViewport({ scale: s * dpr });
+          const k = Math.min(1, Math.sqrt(4e6 / (vp.width * vp.height)));
+          if (k < 1) vp = page.getViewport({ scale: s * dpr * k });
+          if (tok !== ent.tok || !lrOn) return;
+          const c = document.createElement('canvas'); c.className = 'lr-pg-cv';
+          c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+          c.style.width = Math.round(v1.width * s) + 'px'; c.style.height = Math.round(v1.height * s) + 'px';
+          ent.inner.innerHTML = ''; ent.inner.appendChild(c);
+          const task = page.render({ canvasContext: c.getContext('2d'), viewport: vp, background: '#fff' });
+          ent.task = task;
+          try { await task.promise; } catch (e) { if (e && e.name === 'RenderingCancelledException') return; }
+          if (ent.task === task) ent.task = null;
+        } catch (e) {}
+      }
+      function lrRenderPage(p) {
+        if (!lrOn || !cur) return;
+        const ent = lrPageEls.get(p); if (!ent) return;
+        const show = lrShowImg(p), key = p + ':' + (show ? 'i' : 't') + ':' + lrView + ':' + Math.round(lrZoom * 100) + ':' + lrPagesEl.clientWidth;
+        if (ent.key === key) return;
+        if (ent.task) { const o = ent.task; ent.task = null; try { o.cancel(); } catch (e) {} }
+        const tok = ent.tok = (ent.tok || 0) + 1; ent.key = key; ent.inner.innerHTML = '';
+        if (show) lrDrawPdf(ent, p, tok); else lrFillText(ent, p, tok);
+      }
+      function lrUpdateVisible() {
+        if (!lrOn || !cur) return;
+        const n = cur.pages || 1; pg = lrClamp(pg); lrUpdateChrome();
+        const near = new Set();
+        if (lrView === 'single') near.add(pg);
+        else if (lrView === 'scroll') {
+          const br = lrPagesEl.getBoundingClientRect(), top = br.top - br.height * .5, bot = br.bottom + br.height * .5;
+          for (const [p, ent] of lrPageEls) { const r = ent.el.getBoundingClientRect(); if (r.bottom >= top && r.top <= bot) near.add(p); }
+          near.add(pg); if (pg > 1) near.add(pg - 1); if (pg < n) near.add(pg + 1);
+        } else { near.add(pg); if (pg > 1) near.add(pg - 1); if (pg < n) near.add(pg + 1); }
+        for (const p of near) lrRenderPage(p);
+        for (const [p, ent] of lrPageEls) if (!near.has(p) && (ent.key || ent.task)) lrClearPage(p);
+      }
+      function paintLr(jump) {
+        if (!lrOn || !cur) return;
+        const n = cur.pages || 1; pg = lrClamp(pg);
+        lrUpdateChrome();
+        lrPagesEl.className = 'mode-' + lrView;
+        const key = (hash || '') + '|' + n + '|' + lrView + '|' + (lrView === 'single' ? pg : '');
+        if (lrDomKey !== key) { lrClearAll(); lrBuildDom(); jump = true; }
+        if (jump && lrView !== 'single') lrScrollTo(pg);
+        lrUpdateVisible();
+      }
+      function lrStep(d) {
+        if (!lrOn || !cur) return;
+        const p = lrClamp(pg + d); if (p === pg) return;
+        lrZoom = 1; pg = p; saveLastPage(hash, pg); markRead(hash, pg);
+        if (lrView === 'single') paintLr(true);
+        else { lrUpdateChrome(); lrScrollTo(pg); lrUpdateVisible(); }
+      }
+      function openLr() {
+        if (!cur || lrOn) return;
+        lrOn = true; lrZoom = 1; lrView = lrViewSaved(); lrOver.clear(); lrDomKey = ''; lrPagesEl.innerHTML = ''; lrPageEls.clear();
+        lr.classList.remove('hidden'); document.body.classList.add('lr-open'); lr.focus(); saveLastPage(hash, pg); markRead(hash, pg); paintLr(true);
+      }
       function openAsk() {
         if (!cur) return;
         const k = (hash || '') + ':' + pg, cite = String(cur.name || '') + ' · p. ' + pg;
@@ -2576,7 +2695,7 @@ window.libRender = render;
       };
       window.libOpenFile = async h => {
         const f = await ioliteStore.getFile(h); if (!f) return;
-        reset(); const my = tok; cur = f; hash = h; pg = openPg || 1; openPg = 0; zoom = 1; pdfRec = f.kind === 'pdf'; lastRefKey = '';
+        reset(); const my = tok; cur = f; hash = h; pg = openPg || savedPage(h) || 1; openPg = 0; zoom = 1; pdfRec = f.kind === 'pdf'; lastRefKey = '';
         $('ld-list').classList.add('hidden'); $('ld-view').classList.remove('hidden'); $('lv-back').classList.remove('hidden'); $('ld-title').textContent = f.name;
         paint();
         try {
@@ -2602,7 +2721,7 @@ window.libRender = render;
       window.libOpenPage = (h, p) => { openPg = Math.max(1, +p || 1); return window.libOpenFile(h); };
       async function draw() {
         if (!cur) return; const my = ++dr, n = cur.pages; pg = Math.max(1, Math.min(n, pg));
-        markRead(hash, pg);
+        markRead(hash, pg); saveLastPage(hash, pg);
         const rk = (hash || '') + ':' + pg;
         if (rk !== lastRefKey) { lastRefKey = rk; showOrig = false; }
         $('lv-pos').textContent = pg + ' / ' + n; $('lv-go').value = pg; $('lv-go').max = n; $('lv-prev').disabled = pg <= 1; $('lv-next').disabled = pg >= n;
@@ -2647,13 +2766,37 @@ window.libRender = render;
       const go = d => { if (lrOn) lrZoom = 1; pg += d; draw(); };
       let zm = null;
       const zmClose = () => { if (zm) { zm.remove(); zm = null; } };
-      $('lv-ask').onclick = openAsk; $('lr-ask').onclick = openAsk; $('lr-page').onclick = () => { if (!lrOn || !cur) return; lrImg = !lrImg; paintLr(); }; $('lr-close').onclick = () => closeLr();
-      $('lr-prev').onclick = () => go(-1); $('lr-next').onclick = () => go(1); $('lv-full').onclick = openLr;
+      $('lv-ask').onclick = openAsk; $('lr-ask').onclick = openAsk; $('lr-page').onclick = () => { if (!lrOn || !cur) return; lrOver.set((hash || '') + ':' + pg, !lrShowImg(pg)); lrUpdateChrome(); lrUpdateVisible(); }; $('lr-close').onclick = () => closeLr();
+      $('lr-prev').onclick = () => lrStep(-1); $('lr-next').onclick = () => lrStep(1); $('lv-full').onclick = openLr;
+      $('lr-mode').onchange = e => { if (!lrOn) return; lrView = ['single', 'vertical', 'horizontal', 'scroll'].includes(e.target.value) ? e.target.value : 'single'; try { localStorage.setItem(LVKEY, lrView); } catch (err) {} lrOver.clear(); lrZoom = 1; lrDomKey = ''; paintLr(true); };
+      lrPagesEl.addEventListener('scroll', lrOnScroll, { passive: true });
       $('ask-close').onclick = () => closeAsk(false); askSheet.onclick = e => { if (e.target === askSheet) closeAsk(false); };
       const tdist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-      lr.addEventListener('touchstart', e => { if (!lrOn) return; if (e.touches.length === 2) { lrPinch = { d: tdist(e.touches) || 1, z: lrZoom }; lrTouch = null; e.preventDefault(); } else if (e.touches.length === 1) { const t = e.touches[0]; lrTouch = { x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY }; } }, { passive: false });
-      lr.addEventListener('touchmove', e => { if (!lrOn) return; if (e.touches.length === 2 && lrPinch) { e.preventDefault(); const nz = Math.max(1, Math.min(4, lrPinch.z * (tdist(e.touches) / lrPinch.d))); if (Math.abs(nz - lrZoom) > .04) { lrZoom = Math.round(nz * 100) / 100; clearTimeout(lrDrawT); lrDrawT = setTimeout(drawLrPdf, 60); } lrTouch = null; return; } if (e.touches.length === 1 && lrTouch) { const t = e.touches[0]; lrTouch.px = t.clientX; lrTouch.py = t.clientY; if (lrZoom <= 1.05) { const dx = t.clientX - lrTouch.x, dy = t.clientY - lrTouch.y; if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) e.preventDefault(); } } }, { passive: false });
-      lr.addEventListener('touchend', e => { if (!lrOn) return; if (e.touches.length < 2) lrPinch = null; if (e.touches.length === 0 && lrTouch) { const dx = lrTouch.px - lrTouch.x, dy = lrTouch.py - lrTouch.y; lrTouch = null; if (lrZoom <= 1.05 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) go(dx > 0 ? 1 : -1); } }, { passive: false });
+      lr.addEventListener('touchstart', e => {
+        if (!lrOn) return;
+        if (e.touches.length === 2) { lrPinch = { d: tdist(e.touches) || 1, z: lrZoom }; lrTouch = null; e.preventDefault(); }
+        else if (e.touches.length === 1) { const t = e.touches[0]; lrTouch = { x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY }; }
+      }, { passive: false });
+      lr.addEventListener('touchmove', e => {
+        if (!lrOn) return;
+        if (e.touches.length === 2 && lrPinch) {
+          e.preventDefault(); const nz = Math.max(1, Math.min(4, lrPinch.z * (tdist(e.touches) / lrPinch.d)));
+          if (Math.abs(nz - lrZoom) > .04) { lrZoom = Math.round(nz * 100) / 100; clearTimeout(lrScrollT); lrScrollT = setTimeout(lrUpdateVisible, 60); }
+          lrTouch = null; return;
+        }
+        if (lrView === 'single' && e.touches.length === 1 && lrTouch) {
+          const t = e.touches[0]; lrTouch.px = t.clientX; lrTouch.py = t.clientY;
+          if (lrZoom <= 1.05) { const dx = t.clientX - lrTouch.x, dy = t.clientY - lrTouch.y; if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) e.preventDefault(); }
+        }
+      }, { passive: false });
+      lr.addEventListener('touchend', e => {
+        if (!lrOn) return;
+        if (e.touches.length < 2) lrPinch = null;
+        if (e.touches.length === 0 && lrTouch) {
+          const dx = lrTouch.px - lrTouch.x, dy = lrTouch.py - lrTouch.y; lrTouch = null;
+          if (lrView === 'single' && lrZoom <= 1.05 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) lrStep(dx > 0 ? 1 : -1);
+        }
+      }, { passive: false });
       lr.addEventListener('touchcancel', () => { lrPinch = null; lrTouch = null; });
       $('lv-txt').addEventListener('click', e => {
         const im = e.target.closest('img'); if (!im) return; zmClose();
@@ -2673,7 +2816,7 @@ window.libRender = render;
         if (lrOn) {
           if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (askOpen) closeAsk(false); else closeLr(); return; }
           if (askOpen) return;
-          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); go(e.key === 'ArrowLeft' ? -1 : 1); return; }
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); lrStep(e.key === 'ArrowLeft' ? -1 : 1); return; }
         }
         if (askOpen) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeAsk(false); } return; }
         if (el.classList.contains('hidden') || !el.contains(document.activeElement) || e.ctrlKey || e.metaKey || e.altKey || !$('confirm-modal').classList.contains('hidden') || typing()) return;
