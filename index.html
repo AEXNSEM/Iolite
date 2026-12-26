@@ -3595,5 +3595,111 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
 </script>
 <script src="studygen.js"></script>
 <script src="photoimport.js"></script>
+<script id="topics-js">
+(function () {
+  'use strict';
+  let box, busy = false;
+  const T = () => state.topics || (state.topics = []);
+  const done = () => state.tagged || (state.tagged = {});
+  const save = () => { state.topicsAt = Date.now(); saveState(); };
+  const el = (tag, text, fn) => { const n = document.createElement(tag); n.textContent = text || ''; if (fn) { n.type = 'button'; n.className = 'fl-b'; n.onclick = fn; } return n; };
+  const note = t => { const n = box && box.querySelector('[role=status]'); if (n) n.textContent = t; };
+
+  async function tag() {
+    if (busy) return; busy = true;
+    try {
+      const files = await ioliteStore.listFiles(), groups = {};
+      const add = (course, ref, text) => { if (!done()[ref] && text.trim()) (groups[course] = groups[course] || []).push({ ref, text: text.slice(0, 300) }); };
+      const courseOf = f => {
+        if (f.course) return f.course;
+        const k = 'iolite_course_' + f.hash; let c = localStorage.getItem(k);
+        if (c === null) { c = (prompt('Course for "' + f.name + '"? (e.g. EASC 321)') || '').trim(); if (c) localStorage.setItem(k, c); }
+        return c || 'General';
+      };
+      const courses = {};
+      for (const f of files) {
+        courses[f.hash] = courseOf(f);
+        ((await ioliteStore.getText(f.hash)) || []).forEach((p, i) => add(courses[f.hash], 'p:' + f.hash + ':' + (i + 1), String(p || '')));
+      }
+      state.decks.filter(d => !d.combo && !d.isSample).forEach(d => d.questions.forEach(q => add(courses[d.source] || d.course || 'General', 'q:' + d.id + ':' + q.id, String(q.question || ''))));
+      for (const course in groups) {
+        const list = groups[course];
+        for (let i = 0; i < list.length; i += 30) {
+          note(course + ': tagging ' + (i + 1) + ' of ' + list.length + '…');
+          const names = T().filter(t => t.course === course).map(t => t.name);
+          const batch = list.slice(i, i + 30);
+          const raw = await gemGen({ kind: 'bulk', prompt: 'Give each item 1 or 2 short academic topic names. Reuse an existing name whenever it means the same thing. Ignore cover and admin pages (give []). Reply with only a JSON array of {"i":0,"topics":[""]}.\nExisting topics: ' + names.join('; ') + '\n\n' + batch.map((x, k) => k + ': ' + x.text.replace(/\s+/g, ' ')).join('\n') });
+          JSON.parse(String(raw).replace(/^```(?:json)?|```$/gm, '').trim()).forEach(r => {
+            const item = batch[+r.i]; if (!item) return;
+            (r.topics || []).slice(0, 2).forEach(name => {
+              name = String(name).trim(); if (!name) return;
+              let t = T().find(x => x.course === course && x.name.toLowerCase() === name.toLowerCase());
+              if (!t) { t = { id: 't' + Date.now() + Math.random().toString(36).slice(2, 6), name, course, refs: [] }; T().push(t); }
+              if (!t.refs.includes(item.ref)) t.refs.push(item.ref);
+            });
+            done()[item.ref] = 1;
+          });
+          save(); await draw();
+        }
+      }
+      note('Topics are up to date.');
+    } catch (e) { note(((e && e.message) || 'Tagging failed.') + ' Tap Tag new items to resume.'); }
+    finally { busy = false; }
+  }
+
+  async function draw() {
+    if (!box) return;
+    const files = await ioliteStore.listFiles(); if (!box) return;
+    const list = box.querySelector('[data-list]');
+    const open = new Set([...list.querySelectorAll('details[open]')].map(d => d.dataset.id));
+    list.textContent = '';
+    T().slice().sort((a, b) => (a.course + a.name).localeCompare(b.course + b.name)).forEach(t => {
+      const rows = [], pages = {}, decks = {}; let answered = 0, right = 0, total = 0;
+      t.refs.forEach(ref => {
+        const [kind, id, n] = ref.split(':');
+        if (kind === 'p') { (pages[id] = pages[id] || []).push({ ref, n: +n }); return; }
+        const d = state.decks.find(x => x.id === id), k = d ? d.questions.findIndex(q => String(q.id) === n) : -1;
+        if (k < 0) return;
+        (decks[id] = decks[id] || { d, refs: [] }).refs.push(ref); total++;
+        const a = ((state.progress[id] || {}).answers || {})[k];
+        if (a) { answered++; if (a === d.questions[k].answer) right++; }
+      });
+      for (const h in pages) {
+        const f = files.find(x => x.hash === h); if (!f) continue;
+        rows.push([f.name + ' · p. ' + pages[h].map(x => x.n).sort((a, b) => a - b).join(', '), () => { box.remove(); box = null; libToggle(true); libOpenFile(h); }, pages[h].map(x => x.ref)]);
+      }
+      for (const id in decks) rows.push([decks[id].d.name + ' · ' + decks[id].refs.length + ' questions', () => { box.remove(); box = null; state.activeDeckId = id; saveState(); renderAll(); showHome(false); }, decks[id].refs]);
+      if (!rows.length) return;
+      const card = el('details'); card.dataset.id = t.id; card.open = open.has(t.id);
+      card.style.cssText = 'border:1px solid #2b3160;border-radius:.8rem;padding:.75rem;margin-top:.6rem';
+      card.append(el('summary', t.course + ' · ' + t.name + (total ? ' — ' + answered + '/' + total + ' answered, ' + right + ' right' : '')));
+      card.append(el('button', 'Rename', () => { const v = (prompt('New name', t.name) || '').trim(); if (v) { t.name = v; save(); draw(); } }));
+      card.append(el('button', 'Merge into…', () => {
+        const v = (prompt('Merge into which topic? Type its name.') || '').trim().toLowerCase();
+        const to = T().find(x => x !== t && x.course === t.course && x.name.toLowerCase() === v);
+        if (!to) return note('No topic with that name in ' + t.course + '.');
+        to.refs = [...new Set(to.refs.concat(t.refs))]; state.topics = T().filter(x => x !== t); save(); draw();
+      }));
+      rows.forEach(([label, go, refs]) => {
+        const r = el('div'), a = el('button', label, go); r.style.cssText = 'display:flex;gap:.4rem;margin-top:.4rem'; a.style.cssText = 'flex:1;text-align:left';
+        r.append(a, el('button', 'Unlink', () => { t.refs = t.refs.filter(x => !refs.includes(x)); save(); draw(); })); card.append(r);
+      });
+      list.append(card);
+    });
+  }
+
+  function show() {
+    if (box) box.remove();
+    box = el('div'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Topics');
+    box.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto;background:#0b0d21;color:#e2e8f0;padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));text-transform:none';
+    const status = el('p'), list = el('div'); status.setAttribute('role', 'status'); list.dataset.list = '1';
+    box.append(el('button', 'Close', () => { box.remove(); box = null; }), el('button', 'Tag new items', tag), status, list);
+    document.body.append(box); draw();
+  }
+
+  const lib = document.getElementById('lib-list');
+  if (lib) { const b = el('button', 'Topics', show); b.style.margin = '.75rem 0'; lib.before(b); }
+})();
+</script>
 </body>
 </html>
