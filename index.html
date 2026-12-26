@@ -973,7 +973,8 @@ body.lr-open{overflow:hidden}
         // Header dropdown
         const opt = document.createElement('option');
         opt.value = deck.id;
-        opt.textContent = `${deck.name} (${deck.questions.length} Qs)`;
+        const srcName = deckSourceLabel(deck);
+        opt.textContent = `${deck.name} (${deck.questions.length} Qs)` + (srcName ? ` — ${srcName}` : '');
         if (deck.id === state.activeDeckId) opt.selected = true;
         select.appendChild(opt);
 
@@ -998,6 +999,7 @@ body.lr-open{overflow:hidden}
             <span>${deck.isSample ? 'Sample' : 'Full Deck'}</span>
             <span>${pct}% done</span>
           </div>
+          ${srcName ? `<div class="text-[10px] text-slate-500 truncate mt-1" title="Source file: ${escapeHtml(srcName)}">Source: ${escapeHtml(srcName)}</div>` : ''}
           <div class="w-full h-1 bg-bgBase rounded-full mt-1 overflow-hidden">
             <div class="h-full bg-accentIndigo rounded-full" style="width:${pct}%"></div>
           </div>
@@ -1022,7 +1024,8 @@ body.lr-open{overflow:hidden}
 
       // Banner
       document.getElementById('active-deck-title').textContent = deck.name;
-      document.getElementById('active-deck-subtitle').textContent = deck.subtitle || `${deck.questions.length} multiple-choice questions loaded locally.`;
+      const deckSrc = deckSourceLabel(deck);
+      document.getElementById('active-deck-subtitle').textContent = (deck.subtitle || `${deck.questions.length} multiple-choice questions loaded locally.`) + (deckSrc ? ` · Source: ${deckSrc}` : '');
       const badge = document.getElementById('active-deck-badge');
       if (deck.isSample) {
         badge.textContent = 'Sample Deck';
@@ -1423,7 +1426,9 @@ body.lr-open{overflow:hidden}
         const maxN = nums.length ? Math.max(...nums) : 0, have = new Set(nums), missing = [];
         for (let i = 1; i <= maxN; i++) if (!have.has(i)) missing.push(i);
         addNewDeck(deckName, questions, `Parsed from ${file.name} (${graded} of ${questions.length} graded)`);
-        state.decks[0].report = { file: file.name, skipped, maxN, at: Date.now() }; state.decks[0].group = (opts.group || '').trim(); rebuildCombos(); saveState(); renderAll();
+        state.decks[0].report = { file: file.name, skipped, maxN, at: Date.now() }; state.decks[0].group = (opts.group || '').trim();
+        try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { state.decks[0].sourceHash = fh; state.decks[0].sourceFile = file.name; } } catch (e) {}
+        rebuildCombos(); saveState(); renderAll();
         return { name: file.name, count: questions.length, graded, missing, skipped, maxN };
       } catch (err) { return { name: file.name, error: err.message }; }
     }
@@ -1780,6 +1785,13 @@ body.lr-open{overflow:hidden}
       });
     }
     $('delete-deck-btn').onclick = () => deleteDeck(state.activeDeckId);
+    function deckSourceLabel(d) {
+      if (!d) return '';
+      if (d.sourceFile) return String(d.sourceFile).trim();
+      if (d.report && d.report.file) return String(d.report.file).trim();
+      const m = typeof d.subtitle === 'string' ? d.subtitle.match(/^Parsed from (.+?) \(\d+ of \d+ graded\)/) : null;
+      return m ? m[1] : '';
+    }
     function deckStats(d) {
       const p = getDeckProgress(d.id); let a = 0, g = 0, c = 0;
       Object.entries(p.answers).forEach(([i, ch]) => { const q = d.questions[+i]; if (!q) return; a++; if (q.answer) { g++; if (ch === q.answer) c++; } });
@@ -1806,6 +1818,7 @@ body.lr-open{overflow:hidden}
         return `<button data-deck="${escapeHtml(d.id)}" class="relative text-left p-4 rounded-2xl border border-borderSubtle bg-bgCard hover:border-accentIndigo hover:-translate-y-0.5 transition cursor-pointer flex flex-col gap-2">
           <span class="absolute top-3 right-3 flex items-center gap-3 text-slate-500"><span data-edit="${escapeHtml(d.id)}" role="button" aria-label="Rename or group deck" title="Rename / group" class="hover:text-white cursor-pointer">${pencil}</span><span data-del="${escapeHtml(d.id)}" role="button" aria-label="Delete deck" title="Delete deck" class="hover:text-wrongCoral cursor-pointer">${trash}</span></span>
           <div class="font-bold text-white leading-snug pr-14">${escapeHtml(d.name)}</div>
+          ${deckSourceLabel(d) ? `<div class="text-[11px] text-slate-500 truncate" title="Source file: ${escapeHtml(deckSourceLabel(d))}">Source: ${escapeHtml(deckSourceLabel(d))}</div>` : ''}
           <div class="text-xs text-slate-400">${s.total} questions • accuracy ${acc}</div>
           <div class="h-1.5 bg-bgElevated rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400" style="width:${pct}%"></div></div>
           <div class="flex justify-between text-[11px]"><span class="text-slate-400">${s.a} / ${s.total} answered</span>${s.ungraded ? `<span class="text-amber-300">${s.ungraded} ungraded</span>` : ''}<span class="text-accentHover font-semibold">${s.a ? 'Continue →' : 'Start →'}</span></div></button>`;
@@ -2239,36 +2252,53 @@ body.lr-open{overflow:hidden}
   (function () {
     'use strict';
     const btn = $('gen-go'), msg = $('gen-msg');
+    async function genSlides(o) {
+      const say = o.say || (t => { if (o.msgEl) o.msgEl.textContent = t; });
+      if (o.text.length < 100) { say('Not enough source material.'); return false; }
+      const b = o.btn; if (b) b.disabled = true; say('Writing slides. This can take up to a minute...');
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
+      try {
+        const prompt = 'Write ' + o.n + ' lecture slides' + (o.topic ? ' focused on: ' + o.topic : '') + ' from the material below. Each slide has a short title (max 8 words), 3 to 6 concise bullets (each under 20 words), and optional speaker notes (1 or 2 sentences). Use only facts in the material. Do not repeat slides. Use plain text with Unicode subscripts and superscripts (H₂O, m²). Reply with only a JSON array of objects shaped {"t": string, "p": [string], "n": string}.\n\nMATERIAL:\n' + o.text;
+        const raw = await gemGen({ kind: 'slides', prompt, signal: ctl.signal });
+        const slides = normSlides(JSON.parse(raw));
+        if (!slides.length) { say('Gemini did not return usable slides. Try again.'); return false; }
+        const pages = slides.map((s, i) => 'Slide ' + (i + 1) + ': ' + s.t + '\n' + s.p.map(x => '• ' + x).join('\n') + (s.n ? '\nNotes: ' + s.n : ''));
+        const md = slides.map(s => '# ' + s.t + (s.p.length ? '\n' + s.p.map(x => '- ' + x).join('\n') : '') + (s.n ? '\n> ' + s.n : '')).join('\n\n---\n\n');
+        const blob = new Blob([md], { type: 'text/markdown' });
+        const hash = await ioliteStore.hash(blob);
+        if (await ioliteStore.getFile(hash)) { say('These slides are already in your library.'); return false; }
+        const name = (o.topic || o.baseName || 'Slides') + ' · generated ' + new Date().toLocaleDateString();
+        await ioliteStore.putFile({ hash, name, kind: 'gen', course: o.course || '', pages: pages.length, parts: [], srcUrl: '', aliases: [], gen: { from: o.from || [], n: o.n, topic: o.topic || '', t: Date.now() } }, blob, pages);
+        if (window.libRender) libRender();
+        say('Saved ' + slides.length + ' slides to your library.');
+        return true;
+      } catch (x) {
+        if (x && x.name === 'AbortError') say('That took too long. Try fewer slides.');
+        else if (x && (x instanceof SyntaxError || /JSON|Unexpected/i.test(x.message || ''))) say('Could not read Gemini’s reply. Try again.');
+        else say((x && x.message) || 'Could not make slides.');
+        return false;
+      } finally { clearTimeout(timer); if (b) b.disabled = false; }
+    }
     btn.onclick = async () => {
       msg.textContent = '';
       if (!ioliteSrc.count()) { msg.textContent = 'Turn on a source in Library first.'; return; }
       const n = +$('gen-n').value, topic = $('gen-topic').value.trim().slice(0, 120);
       const src = await ioliteSrc.text(40000);
-      if (src.text.length < 100) { msg.textContent = 'Not enough source material.'; return; }
-      btn.disabled = true; msg.textContent = 'Writing slides. This can take up to a minute...';
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
+      let course = '';
+      try { const recs = await ioliteStore.listFiles(), active = ioliteSrc.list(); const first = active.map(h => recs.find(f => f.hash === h)).find(Boolean); course = (first && first.course) || ''; } catch (e) {}
+      const ok = await genSlides({ text: src.text, n, topic, from: ioliteSrc.list(), baseName: topic, course, msgEl: msg, btn });
+      if (ok) $('gen-topic').value = '';
+    };
+    window.ioMakeSlidesFromHash = async function (h, f, onMsg) {
+      const say = t => { if (onMsg) onMsg(t); };
       try {
-        const prompt = 'Write ' + n + ' lecture slides' + (topic ? ' focused on: ' + topic : '') + ' from the material below. Each slide has a short title (max 8 words), 3 to 6 concise bullets (each under 20 words), and optional speaker notes (1 or 2 sentences). Use only facts in the material. Do not repeat slides. Use plain text with Unicode subscripts and superscripts (H₂O, m²). Reply with only a JSON array of objects shaped {"t": string, "p": [string], "n": string}.\n\nMATERIAL:\n' + src.text;
-        const raw = await gemGen({ kind: 'slides', prompt, signal: ctl.signal });
-        const slides = normSlides(JSON.parse(raw));
-        if (!slides.length) { msg.textContent = 'Gemini did not return usable slides. Try again.'; return; }
-        const pages = slides.map((s, i) => 'Slide ' + (i + 1) + ': ' + s.t + '\n' + s.p.map(x => '• ' + x).join('\n') + (s.n ? '\nNotes: ' + s.n : ''));
-        const md = slides.map(s => '# ' + s.t + (s.p.length ? '\n' + s.p.map(x => '- ' + x).join('\n') : '') + (s.n ? '\n> ' + s.n : '')).join('\n\n---\n\n');
-        const blob = new Blob([md], { type: 'text/markdown' });
-        const hash = await ioliteStore.hash(blob);
-        if (await ioliteStore.getFile(hash)) { msg.textContent = 'These slides are already in your library.'; return; }
-        const name = (topic || 'Slides') + ' · generated ' + new Date().toLocaleDateString();
-        let course = '';
-        try { const recs = await ioliteStore.listFiles(), active = ioliteSrc.list(); const first = active.map(h => recs.find(f => f.hash === h)).find(Boolean); course = (first && first.course) || ''; } catch (e) {}
-        await ioliteStore.putFile({ hash, name, kind: 'gen', course, pages: pages.length, parts: [], srcUrl: '', aliases: [], gen: { from: ioliteSrc.list(), n, topic, t: Date.now() } }, blob, pages);
-        if (window.libRender) libRender();
-        msg.textContent = 'Saved ' + slides.length + ' slides to your library.';
-        $('gen-topic').value = '';
-      } catch (x) {
-        if (x && x.name === 'AbortError') msg.textContent = 'That took too long. Try fewer slides.';
-        else if (x && (x instanceof SyntaxError || /JSON|Unexpected/i.test(x.message || ''))) msg.textContent = 'Could not read Gemini’s reply. Try again.';
-        else msg.textContent = (x && x.message) || 'Could not make slides.';
-      } finally { clearTimeout(timer); btn.disabled = false; }
+        const ps = await ioliteStore.getText(h), text = (Array.isArray(ps) ? ps.join('\n\n') : String(ps || '')).trim().slice(0, 40000);
+        const base = String((f && f.name) || 'Slides').replace(/\.[^.]+$/, '');
+        const b = document.querySelector('[data-mkslides="' + String(h).replace(/["\\]/g, '\\$&') + '"]');
+        const ok = await genSlides({ text, n: 12, topic: '', from: [h], baseName: base + ' slides', course: (f && f.course) || '', msgEl: null, say, btn: b });
+        if (ok) showToast('Slides added to your library.', 'success');
+        return ok;
+      } catch (e) { say((e && e.message) || 'Could not read this file.'); showToast((e && e.message) || 'Could not read this file.', 'error'); return false; }
     };
   })();
   </script>
@@ -2280,11 +2310,49 @@ body.lr-open{overflow:hidden}
     (function () {
       const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
       const dg = f => { if (f.scan || !f.parts.length) return ''; const d = f.parts.filter(p => p.st === 'done').length, n = f.parts.length, e = f.parts.some(p => p.st === 'error'); return d === n ? 'summarized' : e ? 'summary failed' : 'summaries ' + d + '/' + n; };
+      let fsCache = [];
+      const readPages = h => { try { const o = JSON.parse(localStorage.getItem('iolite_read_pages') || '{}'), a = o && o[h]; return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+      function linkedDecks(f) { return state.decks.filter(d => !d.combo && (d.sourceHash === f.hash || (!d.sourceHash && deckSourceLabel(d) === f.name))); }
+      function fileStats(f) {
+        const links = linkedDecks(f); let g = 0, c = 0, weak = 0;
+        links.forEach(d => { const st = deckStats(d); g += st.g; c += st.c; Object.entries(st.p.answers).forEach(([i, ch]) => { const q = d.questions[+i]; if (q && q.answer && ch !== q.answer) weak++; }); });
+        const rp = readPages(f.hash).filter(p => p >= 1 && p <= (f.pages || 1)), read = new Set(rp).size;
+        return { links, read, rp, score: g ? Math.round(c / g * 100) + '%' : '—', weak };
+      }
+      async function makeQuiz(f, btn) {
+        let key = ''; try { key = localStorage.getItem('iolite_gemini_key') || ''; } catch (e) {}
+        if (!key) { showToast('Save your Gemini key in Settings > AI first.', 'info'); try { NAV.settings(); const b = document.querySelector('#sp-list [data-sec="ai"]'); if (b) b.click(); } catch (e) {} return; }
+        const old = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'Making quiz...'; }
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
+        try {
+          const ps = await ioliteStore.getText(f.hash), text = (Array.isArray(ps) ? ps.join('\n\n') : String(ps || '')).trim().slice(0, 40000);
+          if (text.length < 200) throw new Error('Not enough text in this file.');
+          const model = localStorage.getItem('iolite_gemini_model') || 'gemini-flash-latest', n = 20, L = 'ABCD';
+          const prompt = 'Write ' + n + ' multiple-choice questions that test the study material below. Use only facts in the material. Each question has exactly 4 options and one correct answer. Spread the correct answers across A to D. Use plain text with Unicode subscripts and superscripts (H₂O, m²). Reply with only a JSON array of objects shaped {"question": string, "options": [4 strings with no letter prefix], "answer": "A" | "B" | "C" | "D", "explanation": string}.\n\nMATERIAL:\n' + text;
+          const r = await window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.4 } }) });
+          if (!r.ok) throw await window.gemErr(r);
+          const d = await r.json(), raw = ((d.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```(?:json)?|```$/gm, '').trim();
+          const arr = JSON.parse(raw), qs = (Array.isArray(arr) ? arr : []).filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && L.includes(String(q.answer || '').trim().toUpperCase()[0] || '?')).map((q, i) => ({ id: i + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: String(q.answer).trim().toUpperCase()[0], explanation: String(q.explanation || '').trim() }));
+          if (!qs.length) throw new Error('Gemini did not return usable questions. Try again.');
+          const deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' quiz', isSample: false, questions: qs, sourceHash: f.hash, sourceFile: f.name };
+          state.decks.unshift(deck); state.activeDeckId = deck.id; saveState(); renderAll(); if (window.libRender) libRender();
+          showToast(qs.length + ' questions added. Check the answers.', 'success');
+        } catch (e) { showToast((e && e.name === 'AbortError') ? 'That took too long. Try fewer questions.' : ((e && e.message) || 'Could not make quiz.'), 'error'); }
+        finally { clearTimeout(timer); if (btn) { btn.disabled = false; btn.textContent = old; } }
+      }
       async function render() {
         const L = $('lib-list'), D = $('ld-files'), sourceToggle = f => '<button class="fl-b" type="button" data-source="' + E(f.hash) + '"' + (f.scan ? ' disabled title="No text to use"' : '') + ' aria-pressed="' + ioliteSrc.has(f.hash) + '">Use as source</button>'; let fs = [];
         try { fs = await ioliteStore.listFiles(); } catch (e) { L.innerHTML = ''; D.innerHTML = ''; $('lib-msg').textContent = e.message; return; }
+        fsCache = fs;
+        let linkChanged = false;
+        state.decks.forEach(d => { if (d.combo || d.sourceHash) return; const src = deckSourceLabel(d); if (!src) return; const m = fs.find(f => f.name === src); if (m) { d.sourceHash = m.hash; d.sourceFile = m.name; linkChanged = true; } });
+        if (linkChanged) { try { saveState(); } catch (e) {} }
         let hid = {}; try { hid = JSON.parse(localStorage.getItem('iolite_lib_remote_upd') || '{}') || {}; } catch (e) { hid = {}; }
-        L.innerHTML = fs.map(f => '<div class="lib-row"><button type="button" class="lib-main" data-open="' + E(f.hash) + '"><b>' + E(f.name) + '</b><span class="fl-sub">' + [(f.kind === 'gen' ? 'GENERATED' : f.kind.toUpperCase()), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' || f.kind === 'gen' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', dg(f), f.course, f.noBlob ? 'original removed' : '', f.noBlob && hid[f.hash] ? 'synced text only' : ''].filter(Boolean).map(E).join(' · ') + '</span>' + (f.parts.some(p => p.st === 'error') ? '<span class="fl-sub lib-fail" data-fail="' + E(f.hash) + '"></span>' : '') + '</button><span class="lib-btns">' + sourceToggle(f) + (f.srcUrl ? '<a href="' + E(f.srcUrl) + '" target="_blank" rel="noopener noreferrer">Open source ↗</a>' : '') + (!f.noBlob && f.kind !== 'txt' && f.kind !== 'gen' ? '<button class="fl-b" type="button" data-slim="' + E(f.hash) + '">Remove original</button>' : '') + (!f.noBlob ? '<button class="fl-b" type="button" data-save="' + E(f.hash) + '">Save original</button>' : '') + (f.parts.some(p => p.st === 'error') ? '<button class="fl-b" type="button" data-retry="' + E(f.hash) + '">Retry summary</button>' : '') + '<button class="fl-b" type="button" data-del="' + E(f.hash) + '" aria-label="Delete ' + E(f.name) + '">✕</button></span></div>').join('');
+        L.innerHTML = fs.map(f => {
+          const st = fileStats(f), deckBtns = st.links.map(d => '<button class="fl-b" type="button" data-lrdeck="' + E(d.id) + '" title="Open quiz deck">' + E(d.name) + '</button>').join('');
+          const meta = '<span class="fl-sub" style="display:block">Pages read: ' + st.read + ' / ' + f.pages + ' · Linked quiz decks: ' + st.links.length + ' · Score: ' + st.score + ' · Weak: ' + st.weak + '</span>';
+          return '<div class="lib-row"><button type="button" class="lib-main" data-open="' + E(f.hash) + '"><b>' + E(f.name) + '</b><span class="fl-sub">' + [(f.kind === 'gen' ? 'GENERATED' : f.kind.toUpperCase()), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' || f.kind === 'gen' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', dg(f), f.course, f.noBlob ? 'original removed' : '', f.noBlob && hid[f.hash] ? 'synced text only' : ''].filter(Boolean).map(E).join(' · ') + '</span>' + meta + (f.parts.some(p => p.st === 'error') ? '<span class="fl-sub lib-fail" data-fail="' + E(f.hash) + '"></span>' : '') + '</button><span class="lib-btns">' + deckBtns + '<button class="fl-b" type="button" data-continue="' + E(f.hash) + '">Continue</button><button class="fl-b" type="button" data-mkquiz="' + E(f.hash) + '">Make quiz</button><button class="fl-b" type="button" data-mkslides="' + E(f.hash) + '">Make slides</button>' + sourceToggle(f) + (f.srcUrl ? '<a href="' + E(f.srcUrl) + '" target="_blank" rel="noopener noreferrer">Open source ↗</a>' : '') + (!f.noBlob && f.kind !== 'txt' && f.kind !== 'gen' ? '<button class="fl-b" type="button" data-slim="' + E(f.hash) + '">Remove original</button>' : '') + (!f.noBlob ? '<button class="fl-b" type="button" data-save="' + E(f.hash) + '">Save original</button>' : '') + (f.parts.some(p => p.st === 'error') ? '<button class="fl-b" type="button" data-retry="' + E(f.hash) + '">Retry summary</button>' : '') + '<button class="fl-b" type="button" data-del="' + E(f.hash) + '" aria-label="Delete ' + E(f.name) + '">✕</button></span></div>';
+        }).join('');
         L.querySelectorAll('[data-fail]').forEach(n => { const f = fs.find(x => x.hash === n.dataset.fail), p = f && f.parts.find(x => x.st === 'error'); if (!p) { n.remove(); return; } n.textContent = p.err ? 'Summary failed: ' + String(p.err).slice(0, 120) : 'Summary failed. Tap Retry summary.'; });
         D.innerHTML = fs.map(f => '<div class="lib-row lib-compact"><b>' + E(f.name) + '</b><span class="lib-btns">' + sourceToggle(f) + '<button class="fl-b" type="button" data-open="' + E(f.hash) + '">Open</button></span></div>').join('');
         $('lib-courses').innerHTML = [...new Set(fs.map(f => f.course).filter(Boolean))].map(c => '<option value="' + E(c) + '">').join('');
@@ -2312,6 +2380,10 @@ window.libRender = render;
         $('lib-add').disabled = false; $('lib-url').value = ''; $('lib-msg').textContent = r.summary; render(); ioliteDigest.resume();
       };
       $('lib-list').onclick = async e => {
+        const lr = e.target.closest('[data-lrdeck]'); if (lr) { state.activeDeckId = lr.dataset.lrdeck; saveState(); showHome(false); renderAll(); return; }
+        const ct = e.target.closest('[data-continue]'); if (ct) { const h = ct.dataset.continue, rp = readPages(h), p = rp.length ? Math.max(...rp) : 1; libToggle(true); if (window.libOpenPage) window.libOpenPage(h, p); else libOpenFile(h); return; }
+        const mq = e.target.closest('[data-mkquiz]'); if (mq) { const f = fsCache.find(x => x.hash === mq.dataset.mkquiz); if (f) makeQuiz(f, mq); return; }
+        const ms = e.target.closest('[data-mkslides]'); if (ms) { const f = fsCache.find(x => x.hash === ms.dataset.mkslides); if (!f) return; const old = ms.textContent; ms.disabled = true; ms.textContent = 'Making slides...'; try { await window.ioMakeSlidesFromHash(f.hash, f, t => { $('lib-msg').textContent = t || ''; }); } finally { ms.disabled = false; ms.textContent = old; } return; }
         const src = e.target.closest('[data-source]'); if (src) { if (!src.disabled) ioliteSrc.set(src.dataset.source, !ioliteSrc.has(src.dataset.source)); return; }
         const slim = e.target.closest('[data-slim]'); if (slim) { const h = slim.dataset.slim; askConfirm('Remove original?', 'Keeps text, summary and images. Deletes the original file from this device. Add the same file again to restore it.', async () => { await ioliteStore.slimFile(h); render(); }); return; }
         const save = e.target.closest('[data-save]'); if (save) {
@@ -2346,6 +2418,9 @@ window.libRender = render;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       const pdfOpt = () => { const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : ''; return B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {}; };
       function shortName(n) { const s = String(n || ''); return s.length > 40 ? s.slice(0, 39) + '…' : s; }
+      const READKEY = 'iolite_read_pages';
+      function readMap() { try { const o = JSON.parse(localStorage.getItem(READKEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+      function markRead(h, p) { if (!h || !p) return; try { const o = readMap(), a = Array.isArray(o[h]) ? o[h] : []; if (!a.includes(p)) { a.push(p); o[h] = a; localStorage.setItem(READKEY, JSON.stringify(o)); } } catch (e) {} }
       function renderRef() {
         const box = $('lv-ref'); if (!box) return;
         while (box.firstChild) box.removeChild(box.firstChild);
@@ -2524,8 +2599,10 @@ window.libRender = render;
           draw();
         } catch (e) { paint(); $('lv-txt').classList.remove('hidden'); $('lv-cv').classList.add('hidden'); $('lv-zoom').classList.add('hidden'); $('lv-ref').classList.add('hidden'); $('lv-txt').textContent = e.message; }
       };
+      window.libOpenPage = (h, p) => { openPg = Math.max(1, +p || 1); return window.libOpenFile(h); };
       async function draw() {
         if (!cur) return; const my = ++dr, n = cur.pages; pg = Math.max(1, Math.min(n, pg));
+        markRead(hash, pg);
         const rk = (hash || '') + ':' + pg;
         if (rk !== lastRefKey) { lastRefKey = rk; showOrig = false; }
         $('lv-pos').textContent = pg + ' / ' + n; $('lv-go').value = pg; $('lv-go').max = n; $('lv-prev').disabled = pg <= 1; $('lv-next').disabled = pg >= n;
