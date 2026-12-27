@@ -490,7 +490,7 @@
     var ctl = new AbortController();
     var timer = setTimeout(function () { try { ctl.abort(); } catch (_) {} }, 60000);
     Promise.resolve().then(function () {
-      return window.gemGen({ kind: 'explain', prompt: prompt, signal: ctl.signal });
+      return window.gemGen({ kind: 'explain', prompt: prompt, signal: ctl.signal, json: false });
     }).then(function (ans) {
       renderAnswer(ans);
     }).catch(function (e) {

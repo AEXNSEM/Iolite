@@ -23,18 +23,8 @@
   }
 
   async function ai(parts) {
-    const key = localStorage.getItem('iolite_gemini_key') || '';
-    if (!key) throw new Error('Save your Gemini key in Settings, AI first.');
-    const models = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
-    for (let i = 0; i < models.length; i++) {
-      const r = await window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', temperature: .2 } }) });
-      if (r.ok) {
-        const d = await r.json(), t = ((d.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```(?:json)?|```$/gm, '').trim();
-        const a = JSON.parse(t); if (!Array.isArray(a)) throw new Error('Unusable reply from Gemini. Try again.'); return a;
-      }
-      if ((r.status !== 429 && r.status !== 503) || i === models.length - 1) throw new Error('Gemini error ' + r.status + '. Try again shortly.');
-      await new Promise(x => setTimeout(x, 4000 * (i + 1)));
-    }
+    const t = await window.gemGen({ kind: 'bulk', contents: [{ parts }], temp: .2 });
+    const a = JSON.parse(t); if (!Array.isArray(a)) throw new Error('Unusable reply from Gemini. Try again.'); return a;
   }
 
   const letter = v => { const c = String(v || '').trim().toUpperCase()[0]; return c && L.includes(c) ? c : ''; };
