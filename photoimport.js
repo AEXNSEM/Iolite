@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const L = 'ABCD';
-  let items = [], box, busy = false, mode = 'quiz';
+  let items = [], box, busy = false, mode = 'quiz', reading = false, cancelled = false, resolver = null, opts = {};
   const make = (tag, props, kids) => { const n = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => n.append(k)); return n; };
   const btn = (text, fn, cls) => make('button', { type: 'button', className: cls || 'fl-b', textContent: text, onclick: fn });
 
@@ -29,37 +29,64 @@
 
   const letter = v => { const c = String(v || '').trim().toUpperCase()[0]; return c && L.includes(c) ? c : ''; };
   const note = t => { const n = box && box.querySelector('[data-note]'); if (n) n.textContent = t; };
+  const hasOptions = q => !!(q && q.options && q.options.length);
 
   async function guard(fn) {
     if (busy) return; busy = true;
-    try { await fn(); } catch (e) { note((e && e.message) || 'Something went wrong.'); } finally { busy = false; }
+    try { await fn(); } catch (e) { note((e && e.message) || 'Something went wrong.'); } finally { busy = false; if (box) count(); }
   }
 
-  async function read(files, mode) {
-    items = [];
+  function normItem(q, m) {
+    const rawOpts = Array.isArray(q && q.options) ? q.options : [];
+    const options = rawOpts.map(o => String(o || '').replace(/^[A-Ea-e][.)]\s*/, '').trim());
+    const isMcq = options.length >= 2;
+    return {
+      num: +(q && q.num) || 0,
+      question: String((q && q.question) || '').trim(),
+      options: isMcq ? options : [],
+      answer: isMcq ? letter(q.answer) : '',
+      modelAnswer: isMcq ? '' : String((q && (q.modelAnswer || q.answer)) || '').trim(),
+      marks: +(q && q.marks) || 0,
+      explanation: (q && q.explanation) || '',
+      why: (q && q.why) || null,
+      unverified: !!(q && q.unverified) || (isMcq && m === 'slides' && !!letter(q.answer))
+    };
+  }
+
+  async function read(files, m) {
+    reading = true; items = []; draw();
     for (let i = 0; i < files.length; i += 3) {
-      note('Reading photos ' + (i + 1) + '–' + Math.min(i + 3, files.length) + ' of ' + files.length + '…');
+      if (cancelled) return;
+      note('Reading ' + (files.length > 1 ? 'pages/photos ' : 'file ') + (i + 1) + '–' + Math.min(i + 3, files.length) + ' of ' + files.length + '…');
       const pics = await Promise.all(files.slice(i, i + 3).map(part));
-      const prompt = mode === 'quiz'
-        ? 'Copy every multiple choice question in these photos exactly, in order. Reply with only a JSON array of {"num":1,"question":"","options":["","","",""],"answer":""}. num is the printed number. answer is A to D only if the photo itself marks it, otherwise "". Never guess an answer.'
-        : 'These are photos of lecture slides. Write multiple choice questions covering their content, using only what they show. Reply with only a JSON array of {"num":0,"question":"","options":["","","",""],"answer":"A"}.';
+      const prompt = m === 'quiz'
+        ? 'Copy every multiple choice question in these pages/photos exactly, in order. Reply with only a JSON array of {"num":1,"question":"","options":["","","",""],"answer":""}. num is the printed number. answer is A to D only if the page marks it, otherwise "". Never guess an answer.'
+        : m === 'slides'
+          ? 'These are photos or pages of lecture slides. Write multiple choice questions covering their content, using only what they show. Reply with only a JSON array of {"num":0,"question":"","options":["","","",""],"answer":"A"}.'
+          : m === 'theory'
+            ? 'Copy every theory or essay question in these pages/photos exactly, in order. Reply with only a JSON array of {"num":1,"question":"","modelAnswer":"","marks":0}. modelAnswer is the marking scheme or model answer only if the page shows it, otherwise "". Include the printed mark total in marks when shown. Never invent answers.'
+            : 'Copy every question in these pages/photos exactly, in order. For a multiple-choice question use {"num":1,"question":"","options":["","","",""],"answer":""} where answer is A to D only if marked. For a theory or essay question use {"num":2,"question":"","modelAnswer":"","marks":0}, with modelAnswer only if the page shows it. Include marks when shown. Reply with only a JSON array. Never guess.';
+      if (cancelled) return;
       const got = await ai([{ text: prompt }, ...pics]);
+      if (cancelled) return;
       got.forEach(q => {
-        if (!q || !q.question || !Array.isArray(q.options)) return;
-        const options = [0, 1, 2, 3].map(k => String(q.options[k] || '').replace(/^[A-Da-d][.)]\s*/, '').trim());
-        const answer = letter(q.answer);
-        items.push({ num: +q.num || 0, question: String(q.question).trim(), options, answer, unverified: mode === 'slides' && !!answer });
+        if (!q || !q.question) return;
+        const it = normItem(q, m);
+        if (!it.question) return;
+        if (m === 'quiz' && !hasOptions(it)) return;
+        items.push(it);
       });
       draw();
     }
-    note(items.length ? items.length + ' questions read. Check each one before saving.' : 'No questions found in those photos.');
+    reading = false; draw();
+    note(items.length ? items.length + ' questions read. Check each one before saving.' : 'No questions found in those photos or pages.');
   }
 
   function applyKey(pairs) {
     let hit = 0;
     pairs.forEach((p, i) => {
       const a = letter(p.answer); if (!a) return;
-      const q = items.some(x => x.num) && p.num ? items.find(x => x.num === p.num) : items[(p.num || i + 1) - 1];
+      const q = items.some(x => hasOptions(x) && x.num) && p.num ? items.find(x => hasOptions(x) && x.num === p.num) : items.filter(hasOptions)[(p.num || i + 1) - 1];
       if (q) { q.answer = a; q.unverified = false; hit++; }
     });
     draw(); note(hit ? hit + ' answers applied.' : 'No answers matched. Use a form like 1B 2C.');
@@ -83,8 +110,8 @@
 
   function suggest() {
     guard(async () => {
-      const todo = items.filter(q => !q.answer);
-      if (!todo.length) return note('Every question already has an answer.');
+      const todo = items.filter(q => hasOptions(q) && !q.answer);
+      if (!todo.length) return note('Every multiple-choice question already has an answer.');
       for (let i = 0; i < todo.length; i += 25) {
         note('Suggesting answers…');
         const group = todo.slice(i, i + 25);
@@ -96,61 +123,124 @@
     });
   }
 
-  const ready = q => q.answer && q.question.trim() && q.options.every(o => o.trim());
+  const ready = q => q.question.trim() && (hasOptions(q) ? q.options.every(o => o.trim()) && (opts.requireAnswer === false || !!q.answer) : true);
 
   function count() {
-    const b = box.querySelector('[data-save]'), n = items.filter(ready).length, out = items.length - n;
-    b.textContent = 'Save ' + n + (out ? ' (' + out + ' incomplete left out)' : ''); b.disabled = !n;
+    if (!box) return;
+    const b = box.querySelector('[data-save]'); if (!b) return;
+    const n = items.filter(ready).length, out = items.length - n;
+    b.textContent = 'Save ' + n + (out ? ' (' + out + ' incomplete left out)' : ''); b.disabled = !n || reading || busy;
   }
 
   function draw() {
+    if (!box) return;
     const list = box.querySelector('[data-list]'); list.textContent = '';
+    const anyMcq = items.some(hasOptions);
+    const keyRow = box.querySelector('[data-keyrow]'); if (keyRow) keyRow.style.display = anyMcq ? '' : 'none';
     items.forEach((q, i) => {
-      const badge = make('span', { className: 'fl-sub', textContent: q.unverified ? ' · unverified' : !q.answer ? ' · tap the correct option' : '' });
-      const card = make('div', {}, [make('div', {}, [make('b', { textContent: 'Q' + (q.num || i + 1) }), badge, btn('Delete', () => { items.splice(i, 1); draw(); })])]);
-      card.style.cssText = 'border:1px solid #2b3160;border-radius:.8rem;padding:.75rem;margin-bottom:.75rem';
-      const field = (value, set) => make('textarea', { value, rows: 2, className: 'sp-in', oninput: e => { set(e.target.value); count(); } });
-      card.append(field(q.question, v => { q.question = v; }));
-      q.options.forEach((o, k) => {
-        const pick = btn(L[k], () => { q.answer = L[k]; q.unverified = false; draw(); }, q.answer === L[k] ? 'fl-b pri' : 'fl-b');
-        pick.setAttribute('aria-pressed', q.answer === L[k]);
-        const row = make('div', {}, [pick, field(o, v => { q.options[k] = v; })]);
-        row.style.cssText = 'display:flex;gap:.5rem;margin-top:.4rem';
-        card.append(row);
-      });
+      const mcq = hasOptions(q);
+      const badge = make('span', { className: 'fl-sub', textContent: mcq ? (q.unverified ? ' · unverified' : !q.answer ? ' · tap the correct option' : '') : (q.modelAnswer ? ' · model answer' : ' · no model answer') });
+      const card = make('div', {}, [make('div', {}, [make('b', { textContent: 'Q' + (q.num || i + 1) }), badge, make('span', { className: 'fl-sub', textContent: q.marks ? ' · ' + q.marks + ' marks' : '' }), btn('Delete', () => { items.splice(i, 1); draw(); })])]);
+      card.style.cssText = 'border:1px solid #2b3160;border-radius:.8rem;padding:.75rem;margin:.6rem 0';
+      const field = (value, set, rows, ph) => make('textarea', { value, rows: rows || 2, placeholder: ph || '', className: 'sp-in', oninput: e => { set(e.target.value); count(); } });
+      card.append(field(q.question, v => { q.question = v; }, 2, 'Question'));
+      if (mcq) {
+        q.options.forEach((o, k) => {
+          const pick = btn(L[k], () => { q.answer = L[k]; q.unverified = false; draw(); }, q.answer === L[k] ? 'fl-b pri' : 'fl-b');
+          pick.setAttribute('aria-pressed', q.answer === L[k]);
+          const row = make('div', {}, [pick, field(o, v => { q.options[k] = v; }, 2, 'Option ' + L[k])]);
+          row.style.cssText = 'display:flex;gap:.5rem;margin-top:.4rem';
+          card.append(row);
+        });
+      } else {
+        const lab = make('div', { className: 'fl-sub', textContent: 'Model answer (optional)', style: 'margin-top:.4rem' });
+        card.append(lab, field(q.modelAnswer, v => { q.modelAnswer = v; }, 4, 'Model answer or marking scheme'));
+      }
       list.append(card);
     });
     count();
   }
 
-  function save(name) {
-    const qs = items.filter(ready).map((q, i) => ({ id: i + 1, question: q.question.trim(), options: q.options.map((o, k) => L[k] + '. ' + o.trim()), answer: q.answer, explanation: q.unverified ? 'Answer suggested by AI, unverified.' : '', unverified: q.unverified }));
-    if (!qs.length) return;
-    const deck = { id: 'gen-' + Date.now(), name: name.trim() || 'Photo quiz', isSample: false, origin: mode === 'slides' ? 'slides' : 'uploaded', questions: qs };
-    state.decks.push(deck); state.activeDeckId = deck.id; saveState(); renderAll(); box.remove(); box = null;
-    showToast(qs.length + ' questions saved to the Quiz tab.', 'success');
+  function prepared() {
+    return items.filter(ready).map((q, i) => {
+      if (hasOptions(q)) return { id: i + 1, question: q.question.trim(), options: q.options.map((o, k) => L[k] + '. ' + o.trim()), answer: q.answer, explanation: q.unverified ? 'Answer suggested by AI, unverified.' : (q.explanation || ''), ...(q.why ? { why: q.why } : {}), ...(q.unverified ? { unverified: true } : {}) };
+      return { id: i + 1, question: q.question.trim(), options: [], answer: '', modelAnswer: (q.modelAnswer || '').trim(), ...(q.marks ? { marks: q.marks } : {}), ...(q.explanation ? { explanation: q.explanation } : {}) };
+    });
   }
 
-  function open(files, mode) {
-    if (busy) return showToast('Still reading the last photos. Try again in a moment.', 'info');
+  async function doSave() {
+    if (busy || reading) return;
+    const qs = prepared(); if (!qs.length) return;
+    const nameEl = box.querySelector('[data-name]');
+    const name = ((nameEl && nameEl.value) || '').trim() || (opts.fallbackName || 'Photo quiz');
+    const out = { items: qs, name, anyTheory: qs.some(q => !hasOptions(q)) };
+    busy = true; count();
+    try {
+      if (typeof opts.onSave === 'function') await opts.onSave(out);
+      finish(out);
+    } catch (e) {
+      note((e && e.message) || 'Could not save.');
+      busy = false; count();
+    }
+  }
+
+  function finish(val) {
+    cancelled = true;
+    const res = resolver; resolver = null;
+    if (box) box.remove(); box = null; items = []; opts = {}; mode = 'quiz'; reading = false; busy = false;
+    if (res) res(val);
+  }
+
+  function open(o) {
+    o = o || {};
     if (box) box.remove();
-    const name = make('input', { className: 'sp-in', value: 'Photo quiz', ariaLabel: 'Deck name' });
+    opts = o; mode = o.mode || 'quiz'; reading = !!(o.files && o.files.length); cancelled = false; busy = false;
+    items = (o.items || []).map(q => normItem(q, mode));
+    const name = make('input', { className: 'sp-in', value: o.name || '', placeholder: 'Deck name', ariaLabel: 'Deck name' }); name.dataset.name = '1';
     const paste = make('input', { className: 'sp-in', placeholder: 'Paste key: 1B 2C 3A', ariaLabel: 'Answer key' });
     const file = make('input', { type: 'file', accept: 'image/*,.pdf,.txt,.csv', hidden: true, onchange: e => { if (e.target.files[0]) keyFile(e.target.files[0]); e.target.value = ''; } });
-    const saveBtn = btn('Save', () => save(name.value), 'fl-b pri'); saveBtn.dataset.save = '1';
+    const saveBtn = btn('Save', doSave, 'fl-b pri'); saveBtn.dataset.save = '1';
     const status = make('p', { className: 'fl-sub' }); status.dataset.note = '1'; status.setAttribute('role', 'status');
     const list = make('div'); list.dataset.list = '1';
-    box = make('div', {}, [name, paste, btn('Apply key', () => applyKey(parseKey(paste.value))), btn('Upload key', () => file.click()), btn('AI suggest', suggest), saveBtn, btn('Cancel', () => { box.remove(); box = null; }), file, status, list]);
+    const title = make('h3', { textContent: o.title || 'Review before saving', style: 'margin:0 0 .5rem' });
+    const keyRow = make('div', {}, [paste, btn('Apply key', () => applyKey(parseKey(paste.value))), btn('Upload key', () => file.click()), btn('AI suggest', suggest), file]); keyRow.dataset.keyrow = '1'; keyRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0';
+    const bar = make('div', {}, [saveBtn, btn('Cancel', () => finish(null))]); bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0';
+    box = make('div', {}, [title, name, keyRow, bar, status, list]);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Review imported questions');
     box.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto;background:#0b0d21;color:#e2e8f0;padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));text-transform:none';
-    document.body.append(box); count();
-    guard(() => read(files, mode));
+    document.body.append(box); draw();
+    const p = new Promise(res => { resolver = res; });
+    if (reading) guard(async () => { try { await read(o.files, mode); } finally { reading = false; if (box) draw(); } });
+    return p;
   }
 
-  const input = make('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) open(f, mode); } });
-  document.body.append(input);
+  function defaultSave(out) {
+    const qs = out.items;
+    if (!qs.length) throw new Error('No complete questions to save.');
+    let items2 = qs;
+    const theory = out.anyTheory;
+    if (theory) items2 = qs.map(q => {
+      if (!hasOptions(q)) return q;
+      const opt = (q.options.find(o => String(o).trim().startsWith((q.answer || '') + '.')) || '').replace(/^[A-E][.)]\s*/, '');
+      const ma = q.modelAnswer || ((q.answer ? q.answer + '. ' : '') + opt).trim();
+      return Object.assign({}, q, { modelAnswer: ma, options: [], answer: '' });
+    });
+    const deck = { id: 'gen-' + Date.now(), name: out.name || 'Photo quiz', isSample: false, origin: mode === 'slides' ? 'slides' : 'uploaded', questions: items2, ...(theory ? { type: 'theory' } : {}) };
+    state.decks.push(deck); state.activeDeckId = deck.id; saveState(); renderAll();
+    showToast(items2.length + ' questions saved to the Quiz tab.', 'success');
+  }
+
+  function pick(m) {
+    if (busy) return showToast('Still reading the last photos. Try again in a moment.', 'info');
+    const input = make('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; open({ files: fs, mode: m, name: m === 'slides' ? 'Photo slides' : 'Photo quiz', title: m === 'slides' ? 'Review slide questions before saving' : 'Review quiz photos before saving', onSave: defaultSave }); } });
+    document.body.append(input); input.click(); setTimeout(() => input.remove(), 2000);
+  }
+
+  window.ioliteReview = { open: open };
   window.iolitePhotoImport = {
-    quiz: () => { mode = 'quiz'; input.click(); },
-    slides: () => { mode = 'slides'; input.click(); }
+    quiz: () => pick('quiz'),
+    slides: () => pick('slides'),
+    theory: () => pick('theory'),
+    auto: () => pick('auto')
   };
 })();

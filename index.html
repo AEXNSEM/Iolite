@@ -644,6 +644,9 @@ body.lr-open{overflow:hidden}
               <option value="auto">Auto</option>
               <option value="notes">Notes</option>
               <option value="mcq">MCQ</option>
+              <option value="theory">Theory</option>
+              <option value="essay">Essay</option>
+              <option value="diagram">Diagram</option>
             </select>
           </div>
           <div>
@@ -666,10 +669,10 @@ body.lr-open{overflow:hidden}
         <!-- Drag & Drop Zone -->
         <div id="drop-zone"
           class="border-2 border-dashed border-borderSubtle hover:border-accentIndigo rounded-2xl p-6 text-center transition cursor-pointer bg-bgBase/60">
-          <input id="file-input" type="file" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.json" class="hidden" />
+          <input id="file-input" type="file" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.json,image/*" class="hidden" />
           
-          <p class="text-sm font-semibold text-white">Drop files here, or click to browse</p>
-          <p class="text-xs text-slate-400 mt-1">Supports <span class="text-accentHover font-medium">.pdf</span> (auto-reads Answer Key), <span class="text-accentHover font-medium">.docx</span>, <span class="text-accentHover font-medium">.pptx</span>, <span class="text-accentHover font-medium">.txt</span>, <span class="text-accentHover font-medium">.md</span>, <span class="text-accentHover font-medium">.csv</span>, <span class="text-accentHover font-medium">.json</span></p>
+          <p class="text-sm font-semibold text-white">Drop files or photos here, or click to browse</p>
+          <p class="text-xs text-slate-400 mt-1">Supports <span class="text-accentHover font-medium">.pdf</span> (auto-reads Answer Key), <span class="text-accentHover font-medium">.docx</span>, <span class="text-accentHover font-medium">.pptx</span>, <span class="text-accentHover font-medium">.txt</span>, <span class="text-accentHover font-medium">.md</span>, <span class="text-accentHover font-medium">.csv</span>, <span class="text-accentHover font-medium">.json</span>, and photos. Scanned PDFs and photos open the review screen.</p>
         </div>
 
         <div id="stage-box" class="hidden space-y-2"></div>
@@ -1377,11 +1380,65 @@ body.lr-open{overflow:hidden}
       return { questions, skipped, keyFound: questions.filter(q => q.answer).length };
     }
 
-    function parseTheoryText(rawText) {
-      return rawText.split(/^\s*Q\s*[:.]\s*/im).slice(1).map((chunk, i) => {
-        const parts = chunk.split(/^\s*A\s*[:.]\s*/im);
-        return { id: i + 1, question: parts[0].trim(), options: [], answer: '', modelAnswer: parts.slice(1).join('\n').trim() };
-      }).filter(q => q.question && q.modelAnswer);
+    function parseTheoryText(rawText, force) {
+      const raw = String(rawText || '').replace(/\r/g, '\n').replace(/\u00a0/g, ' ').replace(/\f/g, '\n');
+      const marksOf = t => { let n = 0; const s = String(t || '').replace(/total\s*[:\-]?\s*\d{1,3}\s*(?:marks?|mks?\.?)/gi, ''); for (const m of s.matchAll(/(\d{1,3})\s*(?:marks?|mks?\.?)\b/gi)) n += +m[1]; return n; };
+      const partsOf = t => { const arr = [], re = /(?:^|\n|\s)\(([a-z])\)\s*/gi, ms = [...String(t || '').matchAll(re)]; ms.forEach((m, i) => { const st = m.index + m[0].length, en = i + 1 < ms.length ? ms[i + 1].index : t.length; arr.push({ label: m[1].toLowerCase(), text: t.slice(st, en).trim() }); }); return arr; };
+      const lines = raw.split('\n'); let cut = -1;
+      for (let i = 0; i < lines.length; i++) if (/^\s*(?:marking\s*(?:scheme|guide)|answer\s*key|answers|model\s*answers?|solutions?|scheme)\b/i.test(lines[i]) && lines[i].trim().length < 90) cut = i;
+      const body = cut >= 0 ? lines.slice(0, cut).join('\n') : raw;
+      const scheme = cut >= 0 ? lines.slice(cut + 1).join('\n') : '';
+      const blocksFrom = text => {
+        const out = []; let cur = null;
+        for (const line of String(text || '').split('\n')) {
+          let m = line.match(/^[ \t]*(?:(?:Q(?:uestion)?)[ \t]*(\d{1,3})[ \t]*[.):\-–]?|(\d{1,3})[ \t]*[.):\-–])[ \t]*(.*)$/i), label = '';
+          if (!m) { const m2 = line.match(/^[ \t]*(\d{1,3})[ \t]*\(([a-z])\)[ \t]*(.*)$/i); if (m2) { m = [m2[0], null, m2[1], m2[3]]; label = m2[2].toLowerCase(); } }
+          if (m) { if (cur) out.push(cur); cur = { num: +(m[1] || m[2]), text: (label ? '(' + label + ') ' : '') + (m[3] || ''), label }; }
+          else if (cur) cur.text += '\n' + line;
+        }
+        if (cur) out.push(cur);
+        return out.map(b => ({ num: b.num, text: b.text.trim(), label: b.label || '' })).filter(b => b.text);
+      };
+      const schemeMap = {};
+      if (scheme.trim()) {
+        let sb = blocksFrom(scheme);
+        if (!sb.length) { const qs = scheme.split(/^\s*Q\s*[:.]\s*/im).slice(1); if (qs.length) sb = qs.map((t, i) => ({ num: i + 1, text: t.trim() })); }
+        sb.forEach(b => { const parts = partsOf(b.text), sp = {}; parts.forEach(p => { sp[p.label] = p.text; }); const e = { full: b.text, parts: sp }, k = b.num + (b.label ? ':' + b.label : ''); schemeMap[k] = e; if (!schemeMap['n:' + b.num]) schemeMap['n:' + b.num] = e; });
+      }
+      const qa = /^\s*Q\s*[:.]/im.test(body) ? body.split(/^\s*Q\s*[:.]\s*/im).slice(1).map((chunk, i) => {
+        const p = chunk.split(/^\s*(?:A|Ans|Answer|Model\s*answer)\s*[:.]\s*/im);
+        return { num: i + 1, text: p[0].trim(), inline: p.slice(1).join('\n').trim() };
+      }).filter(b => b.text) : [];
+      const numbered = blocksFrom(body), partsOnly = !numbered.length && !qa.length ? partsOf(body) : [];
+      const hasStructure = !!(numbered.length || qa.length || partsOnly.length >= 2);
+      if (!hasStructure && !force) return [];
+      let blocks = qa.length ? qa : numbered;
+      if (!blocks.length && partsOnly.length >= 2) blocks = partsOnly.map((p, i) => ({ num: i + 1, text: '(' + p.label + ') ' + p.text }));
+      if (!blocks.length && force && body.trim()) blocks = [{ num: 1, text: body.trim() }];
+      const questions = [];
+      blocks.forEach((b, i) => {
+        let qtext = String(b.text || '').trim(), inline = String(b.inline || '').trim();
+        const ia = qtext.match(/^\s*(?:model\s*answer|answer|ans|solution)\s*[:\-–]\s*([\s\S]*)$/im);
+        if (ia) { inline = (ia[1] || '').trim() || inline; qtext = qtext.slice(0, ia.index).trim(); }
+        if (!qtext) return;
+        const id = Number.isFinite(b.num) && b.num > 0 ? b.num : i + 1;
+        const parts = partsOf(qtext), marks = marksOf(qtext), sm = schemeMap[id + (b.label ? ':' + b.label : '')] || schemeMap['n:' + id];
+        let modelAnswer = '';
+        if (sm) {
+          if (parts.length && Object.keys(sm.parts).length) {
+            const labels = parts.map(p => p.label);
+            const matched = labels.filter(l => sm.parts[l]).join('\n');
+            const full = labels.map(l => sm.parts[l] ? '(' + l + ') ' + sm.parts[l] : '').filter(Boolean).join('\n');
+            modelAnswer = (matched.length >= 2 ? full : '') || sm.full;
+          } else modelAnswer = sm.full;
+        }
+        if (!modelAnswer && inline) modelAnswer = inline;
+        const q = { id, question: qtext, options: [], answer: '', modelAnswer: modelAnswer || '' };
+        if (marks) q.marks = marks;
+        if (parts.length) q.parts = parts.map(p => ({ label: p.label, text: p.text }));
+        questions.push(q);
+      });
+      return questions;
     }
 
     // office-start
@@ -1414,33 +1471,112 @@ body.lr-open{overflow:hidden}
       pages.forEach(pg=>new Set(pg.filter((l,i)=>edge(i,pg.length)).map(norm)).forEach(k=>seen[k]=(seen[k]||0)+1));
       return pages.map(pg=>pg.filter((l,i)=>!(edge(i,pg.length) && !/^\s*\(?[A-Ea-e][.)]/.test(l) && !/^\s*\d+\.\s/.test(l) && seen[norm(l)]>pages.length/2))); }
     // office-end
+    function toReviewItems(qs) {
+      return (qs || []).map(q => ({
+        num: q.id || 0,
+        question: q.question || '',
+        options: (q.options || []).map(o => String(o).replace(/^[A-Ea-e][.)]\s*/, '').trim()),
+        answer: q.answer || '',
+        modelAnswer: q.modelAnswer || '',
+        marks: q.marks || 0,
+        explanation: q.explanation || '',
+        why: q.why || null,
+        unverified: !!q.unverified
+      }));
+    }
+
+    async function saveReviewed(file, res, ctx) {
+      if (!res || !res.items || !res.items.length) return null;
+      let qs = res.items;
+      const theory = !!ctx.forceTheory || qs.every(q => !q.options || !q.options.length);
+      if (theory && qs.some(q => q.options && q.options.length)) {
+        qs = qs.map(q => {
+          if (!q.options || !q.options.length) return q;
+          const pickOpt = (q.options.find(o => String(o).trim().startsWith((q.answer || '') + '.')) || '').replace(/^[A-E][.)]\s*/, '');
+          return Object.assign({}, q, { modelAnswer: q.modelAnswer || ((q.answer ? q.answer + '. ' : '') + pickOpt).trim(), options: [], answer: '' });
+        });
+      }
+      const deckName = res.name || ctx.defName;
+      const graded = qs.filter(q => q.answer).length;
+      const nums = qs.map(q => q.id).filter(Number.isFinite);
+      const maxN = nums.length ? Math.max(...nums) : 0, have = new Set(nums), missing = [];
+      for (let i = 1; i <= maxN; i++) if (!have.has(i)) missing.push(i);
+      let ing = ctx.ing || null;
+      if (ctx.wantLib && !ing && ctx.canLib) ing = await ctx.addToLib('exam');
+      if (ctx.wantQuiz) {
+        addNewDeck(deckName, qs, theory ? (ctx.type === 'essay' ? 'Essay deck' : 'Theory deck') + ` (${qs.length} questions)` : `Parsed from ${file.name} (${graded} of ${qs.length} graded)`, theory ? 'theory' : undefined);
+        const d = state.decks[0];
+        d.report = { file: file.name, skipped: ctx.skipped || [], maxN, at: Date.now() }; d.group = (ctx.group || '').trim();
+        if (ing) { d.sourceHash = ing.hash; d.sourceFile = ing.name || file.name; }
+        else try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { d.sourceHash = fh; d.sourceFile = file.name; if (ctx.type !== 'diagram') await ioliteStore.patchFile(fh, m => { m.role = 'exam'; }); } } catch (e) {}
+        rebuildCombos(); saveState(); renderAll();
+      } else if (ing && window.libRender) libRender();
+      return { name: file.name, count: qs.length, graded, missing, skipped: ctx.skipped || [], maxN, theory, source: !!ing || !!ctx.libSaved };
+    }
+
+    async function runReview(file, reviewItems, ctx, reviewOpts) {
+      if (!window.ioliteReview) throw new Error('Review screen is not loaded. Reload the page.');
+      let out = null;
+      const o = Object.assign({
+        items: reviewItems || [],
+        mode: (ctx.forceTheory || (reviewItems && reviewItems.length && reviewItems.every(q => !q.options || !q.options.length))) ? 'theory' : 'quiz',
+        name: ctx.defName,
+        title: 'Review before saving: ' + file.name,
+        requireAnswer: false,
+        onSave: async r => { out = await saveReviewed(file, r, ctx); if (!out) throw new Error('No complete questions to save.'); }
+      }, reviewOpts || {});
+      await window.ioliteReview.open(o);
+      return out;
+    }
+
     async function handleFileUpload(file, opts = {}) {
       const nameInput = document.getElementById('import-deck-name');
       const dest = opts.dest || 'library', type = opts.type || 'auto';
-      const wantLib = dest === 'library' || dest === 'both';
+      const isDiagram = type === 'diagram';
+      const wantLib = dest === 'library' || dest === 'both' || isDiagram;
       const wantQuiz = dest === 'quiz' || dest === 'both';
+      const forceTheory = type === 'theory' || type === 'essay';
       const course = (opts.course || '').trim().slice(0, 40);
       const srcUrl = (opts.srcUrl || '').trim();
       const addToLib = async role => (await ioliteIngest.add(file, { course, srcUrl, role, onStatus: opts.onStatus, same: opts.same })).file;
+      const defName = opts.name || (opts.single && nameInput.value.trim()) || cleanName(file.name);
+      const isImage = /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
+      const ctxBase = { type, wantLib, wantQuiz, forceTheory, group: opts.group, defName, skipped: [], canLib: !isImage, addToLib };
+      let libSaved = false, ingFirst = null;
 
       try {
         if (type === 'notes' && !wantLib) return { name: file.name, error: 'Notes go to the Library. Pick Library.' };
         if (type === 'notes') {
+          if (isImage) return { name: file.name, error: 'Photos are not saved to Library. Use a PDF, PPTX, DOCX or TXT file.' };
           await addToLib('notes');
           if (window.libRender) libRender();
           return { name: file.name, source: true };
         }
+        if (isImage) {
+          if (isDiagram) return { name: file.name, error: 'Diagram photos cannot be saved to Library. Use a PDF, PPTX, DOCX or TXT file.' };
+          const mode = forceTheory ? 'theory' : type === 'mcq' ? 'quiz' : 'auto';
+          const out = await runReview(file, null, Object.assign({}, ctxBase, { wantLib: false, wantQuiz: true, canLib: false }), { files: [file], mode, title: 'Review before saving: ' + file.name, name: defName });
+          return out || { name: file.name, cancelled: true };
+        }
+        if (isDiagram) {
+          try { ingFirst = await addToLib('notes'); libSaved = true; } catch (e) { return { name: file.name, error: (e && e.message) || 'Could not add to Library.' }; }
+          if (window.libRender) libRender();
+          if (!wantQuiz) return { name: file.name, source: true };
+        }
         const ext = file.name.split('.').pop().toLowerCase();
         let questions = [];
-        let keyFound = 0, skipped = [], theory = false;
+        let keyFound = 0, skipped = [], theory = false, scanned = false;
 
         if (ext === 'json') {
           const text = await file.text();
           const data = JSON.parse(text);
-          questions = (Array.isArray(data) ? data : (data.questions || [])).filter(q => q && q.question && Array.isArray(q.options)).map((q, i) => ({ id: q.id || i + 1, question: String(q.question), options: q.options.map((o, k) => /^[A-E][.)]\s/.test(o) ? o : `${String.fromCharCode(65 + k)}. ${o}`), answer: q.answer ? String(q.answer).trim().charAt(0).toUpperCase() : null, explanation: q.explanation || '', why: q.why || null }));
+          if (forceTheory) { const arr = Array.isArray(data) ? data : (data.questions || []); questions = arr.filter(q => q && q.question).map((q, i) => ({ id: q.id || i + 1, question: String(q.question), options: [], answer: '', modelAnswer: String(q.modelAnswer || q.answer || '') })); theory = true; }
+          else questions = (Array.isArray(data) ? data : (data.questions || [])).filter(q => q && q.question && Array.isArray(q.options)).map((q, i) => ({ id: q.id || i + 1, question: String(q.question), options: q.options.map((o, k) => /^[A-E][.)]\s/.test(o) ? o : `${String.fromCharCode(65 + k)}. ${o}`), answer: q.answer ? String(q.answer).trim().charAt(0).toUpperCase() : null, explanation: q.explanation || '', why: q.why || null }));
           keyFound = questions.length;
         } else if (ext === 'csv') {
           const text = await file.text();
+          if (forceTheory) { questions = parseTheoryText(text, true); theory = true; keyFound = 0; }
+          else {
           const lines = text.split(/\r?\n/).filter(l => l.trim());
           lines.forEach((line, i) => {
             if (i === 0 && /question/i.test(line)) return;
@@ -1456,11 +1592,15 @@ body.lr-open{overflow:hidden}
             }
           });
           keyFound = questions.length;
+          }
         } else if (ext === 'docx' || ext === 'pptx') {
           const srcText = await officeText(await file.arrayBuffer(), ext);
-          const parsed = parseMCQText(srcText);
-          questions = parsed.questions; keyFound = parsed.keyFound; skipped = parsed.skipped;
-          if (!questions.length && type === 'auto') { questions = parseTheoryText(srcText); theory = questions.length > 0; }
+          if (forceTheory) { questions = parseTheoryText(srcText, true); theory = true; }
+          else {
+            const parsed = parseMCQText(srcText);
+            questions = parsed.questions; keyFound = parsed.keyFound; skipped = parsed.skipped;
+            if (!questions.length && (type === 'auto' || isDiagram)) { questions = parseTheoryText(srcText); theory = questions.length > 0; }
+          }
         } else if (ext === 'pdf') {
           if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
           const buffer = await file.arrayBuffer();
@@ -1474,42 +1614,53 @@ body.lr-open{overflow:hidden}
             pages.push(lns.map(l => l.t));
           }
           fullText = stripRepeats(pages).map(pg => pg.join('\n')).join('\n');
-          if (fullText.replace(/\s/g, '').length < 20 * pdf.numPages) throw new Error('This PDF looks scanned: no selectable text was found. Run OCR on it or export it as text first.'); const parsed = parseMCQText(fullText);
-          questions = parsed.questions;
-          keyFound = parsed.keyFound;
-          skipped = parsed.skipped || [];
-          if (!questions.length && type === 'auto') { questions = parseTheoryText(fullText); theory = questions.length > 0; }
+          if (fullText.replace(/\s/g, '').length < 20 * pdf.numPages) scanned = true;
+          else if (forceTheory) { questions = parseTheoryText(fullText, true); theory = true; }
+          else {
+            const parsed = parseMCQText(fullText);
+            questions = parsed.questions;
+            keyFound = parsed.keyFound;
+            skipped = parsed.skipped || [];
+            if (!questions.length && (type === 'auto' || isDiagram)) { questions = parseTheoryText(fullText); theory = questions.length > 0; }
+          }
         } else {
           const text = await file.text();
-          const parsed = parseMCQText(text);
-          questions = parsed.questions;
-          keyFound = parsed.keyFound;
-          skipped = parsed.skipped || [];
-          if (!questions.length && type === 'auto') { questions = parseTheoryText(text); theory = questions.length > 0; }
+          if (forceTheory) { questions = parseTheoryText(text, true); theory = true; }
+          else {
+            const parsed = parseMCQText(text);
+            questions = parsed.questions;
+            keyFound = parsed.keyFound;
+            skipped = parsed.skipped || [];
+            if (!questions.length && (type === 'auto' || isDiagram)) { questions = parseTheoryText(text); theory = questions.length > 0; }
+          }
         }
 
+        if (scanned) {
+          if (!wantQuiz) {
+            if (!libSaved && wantLib) { try { await addToLib(forceTheory || type === 'mcq' ? 'exam' : 'notes'); libSaved = true; if (window.libRender) libRender(); } catch (e) { return { name: file.name, error: (e && e.message) || 'Could not add to Library.' }; } }
+            return { name: file.name, source: libSaved };
+          }
+          const mode = forceTheory ? 'theory' : type === 'mcq' ? 'quiz' : 'auto';
+          const out = await runReview(file, null, Object.assign({}, ctxBase, { wantLib, wantQuiz, canLib: true, ing: ingFirst, libSaved, skipped: [] }), { files: [file], mode, title: 'Scanned PDF: review before saving — ' + file.name, name: defName });
+          if (out) return out;
+          return libSaved ? { name: file.name, source: true } : { name: file.name, cancelled: true };
+        }
         if (!questions.length) {
-          if (type === 'mcq' || !wantLib) return { name: file.name, count: 0 };
-          await addToLib('notes');
-          if (window.libRender) libRender();
+          if (isDiagram) return { name: file.name, source: true };
+          if (type === 'mcq' || forceTheory || !wantLib) {
+            if (wantLib && !libSaved) { try { await addToLib('exam'); libSaved = true; if (window.libRender) libRender(); } catch (e) {} }
+            return { name: file.name, count: 0, error: type === 'mcq' ? 'No multiple-choice questions detected.' : forceTheory ? 'No theory questions detected. Check the numbering and marking scheme.' : 'No questions detected. Pick Notes or diagram to save to Library only.' };
+          }
+          if (!libSaved) { await addToLib('notes'); libSaved = true; if (window.libRender) libRender(); }
           return { name: file.name, source: true };
         }
-        const deckName = opts.name || (opts.single && nameInput.value.trim()) || cleanName(file.name);
-        const graded = questions.filter(q => q.answer).length;
-        const nums = questions.map(q => q.id).filter(Number.isFinite);
-        const maxN = nums.length ? Math.max(...nums) : 0, have = new Set(nums), missing = [];
-        for (let i = 1; i <= maxN; i++) if (!have.has(i)) missing.push(i);
-        let ing = null;
-        if (wantLib) { try { ing = await addToLib('exam'); } catch (e) { return { name: file.name, error: (e && e.message) || 'Could not add to Library.' }; } }
-        if (wantQuiz) {
-          addNewDeck(deckName, questions, theory ? `Theory deck (${questions.length} questions)` : `Parsed from ${file.name} (${graded} of ${questions.length} graded)`, theory ? 'theory' : undefined);
-          const d = state.decks[0];
-          d.report = { file: file.name, skipped, maxN, at: Date.now() }; d.group = (opts.group || '').trim();
-          if (ing) { d.sourceHash = ing.hash; d.sourceFile = ing.name || file.name; }
-          else try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { d.sourceHash = fh; d.sourceFile = file.name; await ioliteStore.patchFile(fh, m => { m.role = 'exam'; }); } } catch (e) {}
-          rebuildCombos(); saveState(); renderAll();
-        } else if (ing && window.libRender) libRender();
-        return { name: file.name, count: questions.length, graded, missing, skipped, maxN, theory, source: !!ing };
+        if (!wantQuiz) {
+          if (!libSaved) { try { await addToLib(forceTheory || type === 'mcq' ? 'exam' : 'notes'); libSaved = true; if (window.libRender) libRender(); } catch (e) { return { name: file.name, error: (e && e.message) || 'Could not add to Library.' }; } }
+          return { name: file.name, source: libSaved };
+        }
+        const out = await runReview(file, toReviewItems(questions), Object.assign({}, ctxBase, { wantLib, wantQuiz, canLib: true, ing: ingFirst, libSaved, skipped }), { mode: theory || forceTheory ? 'theory' : 'quiz' });
+        if (out) return out;
+        return libSaved ? { name: file.name, source: true } : { name: file.name, cancelled: true };
       } catch (err) { return { name: file.name, error: err.message }; }
     }
 
@@ -1528,18 +1679,19 @@ body.lr-open{overflow:hidden}
         st.textContent = `Reading ${f.name} (${i + 1}/${list.length})…`;
         out.push(await handleFileUpload(f, { single: list.length === 1 && !opts.names, name: (opts.names && opts.names[i]) || opts.name, group: opts.group, type, dest, course, srcUrl: list.length === 1 ? srcUrl : '', onStatus: t => { st.textContent = t; }, same: (s, ff) => confirm('"' + s.name + '" is already in your library with the same page count. Is "' + ff.name + '" the same file? OK = yes (reuse it). Cancel = add it as a new file.') }));
       }
-      const lines = out.map(r => r.error ? `✗ ${escapeHtml(r.name)}: ${escapeHtml(r.error)}`
+      const done = out.filter(r => !r.cancelled);
+      const lines = done.map(r => r.error ? `✗ ${escapeHtml(r.name)}: ${escapeHtml(r.error)}`
         : r.source && !r.count ? `✓ ${escapeHtml(r.name)}: added to Library`
         : !r.count ? `✗ ${escapeHtml(r.name)}: no questions detected (needs "1." questions and "A." options)`
         : r.theory ? `✓ ${escapeHtml(r.name)}: ${r.count} theory questions` + (r.source ? ' — added to Library too' : '')
         : `✓ ${escapeHtml(r.name)}: ${r.count} questions, ${r.graded} graded` + (r.source ? ' — added to Library too' : '') + (r.graded < r.count ? ` — ${r.count - r.graded} UNGRADED (use "Add answer key" in the deck)` : '') + ` — highest Q# ${r.maxN}` + (r.missing.length ? ` — missing Q# ${r.missing.slice(0, 15).join(', ')}${r.missing.length > 15 ? '…' : ''}` : '') + (r.skipped.length ? ` — SKIPPED Q# ${r.skipped.join(', ')} (could not find options A, B, C in order)` : ''));
-      const problem = out.some(r => r.error || (!r.count && !r.source) || (r.count && !r.theory && (r.graded < r.count || (r.missing && r.missing.length) || (r.skipped && r.skipped.length))));
+      const problem = done.some(r => r.error || (!r.count && !r.source) || (r.count && !r.theory && (r.graded < r.count || (r.missing && r.missing.length) || (r.skipped && r.skipped.length))));
       st.className = 'text-xs rounded-xl p-3 border leading-relaxed ' + (problem ? 'bg-amber-500/10 border-amber-500/40 text-amber-200' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200');
       st.innerHTML = lines.join('<br>');
-      const ok = out.filter(r => r.count && !r.error).length, src = out.filter(r => r.source && !r.error).length;
+      const ok = done.filter(r => r.count && !r.error).length, src = done.filter(r => r.source && !r.error).length;
       if (src) { try { ioliteDigest.resume(); } catch (e) {} }
-      if (out.some(r => r.source && !r.error) && window.libRender) window.libRender();
-      if (opts.pasted && out.some(r => !r.error && (r.count || r.source))) document.getElementById('raw-paste-input').value = '';
+      if (done.some(r => r.source && !r.error) && window.libRender) window.libRender();
+      if (opts.pasted && done.some(r => !r.error && (r.count || r.source))) document.getElementById('raw-paste-input').value = '';
       if (ok || src) { showToast(ok ? `Loaded ${ok} deck(s)` : 'Added to Library', 'success'); if (!problem) closeUploadModal(); }
       return !problem && (ok > 0 || src > 0);
     }
