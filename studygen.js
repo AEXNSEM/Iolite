@@ -1,6 +1,9 @@
 /* Iolite: Make quiz / Make slides from one Library file. Load after the main scripts. */
 (function () {
   'use strict';
+  let moved = false;
+  state.decks.forEach(d => { if (d.source && !d.sourceHash) { d.sourceHash = d.source; moved = true; } });
+  if (moved) saveState();
   const L = 'ABCD', jobs = new Map();
   const words = s => new Set(String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').split(' ').filter(w => w.length > 2));
   const same = (a, b) => { let i = 0; a.forEach(w => { if (b.has(w)) i++; }); return i / (a.size + b.size - i || 1) > .75; };
@@ -42,7 +45,7 @@
     const find = () => state.decks.find(d => d.gen && d.gen.hash === hash && d.gen.target === target && !d.gen.done);
     let deck = find();
     if (!deck) {
-      deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' · ' + target + ' questions', isSample: false, questions: [], source: hash, gen: { hash, target, next: 0, done: false } };
+      deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' · ' + target + ' questions', isSample: false, questions: [], sourceHash: hash, sourceFile: f.name, gen: { hash, target, next: 0, done: false } };
     }
     const id = deck.id, limit = chunks.length * 3;
     while (deck.questions.length < target && deck.gen.next < limit) {
@@ -66,6 +69,7 @@
     }
     if (!deck.questions.length) throw new Error('No usable questions came back.');
     deck.gen.done = true; saveState(); renderAll();
+    if (window.libRender) libRender();
     say('Done: ' + deck.questions.length + ' questions, in the Quiz tab.' + (deck.questions.length < target ? ' The file had no more unique ones.' : ''));
   }
 

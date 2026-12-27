@@ -380,7 +380,7 @@ body.lr-open{overflow:hidden}
     <div class="fl-gen"><button id="lib-add" class="fl-b pri" type="button">Add files</button><input id="lib-file" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md" class="hidden"><span id="lib-msg" class="fl-sub" role="status" aria-live="polite"></span></div>
     <div id="lib-list" style="margin-top:.9rem"></div>
     <div class="fl-gen" style="margin-top:.6rem"><button id="lib-export" class="fl-b" type="button">Export library</button><button id="lib-import" class="fl-b" type="button">Import library</button><input id="lib-import-file" type="file" accept=".ioliteLib" class="hidden"></div>
-    <div style="display:flex;flex-direction:column;gap:.6rem;margin-top:1.2rem">
+    <div style="display:none">
       <h3 style="font-family:'Cinzel',serif">Make slides</h3>
       <div class="fl-gen">
         <input id="gen-topic" class="fl-b" style="cursor:text;flex:1;min-width:10rem" maxlength="120" placeholder="Topic or focus (optional)" aria-label="Topic or focus">
@@ -3621,7 +3621,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
         courses[f.hash] = courseOf(f);
         ((await ioliteStore.getText(f.hash)) || []).forEach((p, i) => add(courses[f.hash], 'p:' + f.hash + ':' + (i + 1), String(p || '')));
       }
-      state.decks.filter(d => !d.combo && !d.isSample).forEach(d => d.questions.forEach(q => add(courses[d.source] || d.course || 'General', 'q:' + d.id + ':' + q.id, String(q.question || ''))));
+      state.decks.filter(d => !d.combo && !d.isSample).forEach(d => d.questions.forEach(q => add(courses[d.sourceHash] || d.course || 'General', 'q:' + d.id + ':' + q.id, String(q.question || ''))));
       for (const course in groups) {
         const list = groups[course];
         for (let i = 0; i < list.length; i += 30) {
