@@ -94,29 +94,6 @@
     say(slides.length + ' slides saved to Library.' + (failed ? ' Stopped early: ' + failed : ''));
   }
 
-  function run(hash, fn) {
-    const j = jobs.get(hash) || {}; if (j.busy) return;
-    j.busy = true; jobs.set(hash, j);
-    const say = t => { j.text = t; document.querySelectorAll('[data-sg-msg="' + hash + '"]').forEach(n => { n.textContent = t; }); };
-    say('Starting…');
-    fn(say).catch(e => say(((e && e.message) || 'Something went wrong.') + ' Tap again to resume.')).finally(() => { j.busy = false; });
-  }
-
-  function paint() {
-    const list = document.getElementById('lib-list'); if (!list) return;
-    list.querySelectorAll('.lib-row').forEach(row => {
-      const open = row.querySelector('[data-open]'); if (!open || row.querySelector('.sg-bar')) return;
-      const hash = open.dataset.open, bar = document.createElement('div');
-      bar.className = 'sg-bar'; bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;width:100%;margin-top:.5rem;text-transform:none';
-      bar.innerHTML = '<select class="fl-b" aria-label="Number of questions"><option>20</option><option>50</option><option selected>100</option><option>150</option></select><button type="button" class="fl-b">Make quiz</button><button type="button" class="fl-b">Make slides</button><span class="fl-sub" role="status" style="width:100%"></span>';
-      const sel = bar.querySelector('select'), [q, s] = bar.querySelectorAll('button'), m = bar.querySelector('span');
-      m.dataset.sgMsg = hash; m.textContent = (jobs.get(hash) || {}).text || '';
-      q.onclick = () => { const n = +sel.value; run(hash, say => makeQuiz(hash, n, say)); };
-      s.onclick = () => run(hash, say => makeSlides(hash, say));
-      row.style.flexWrap = 'wrap'; row.appendChild(bar);
-    });
-  }
-
-  const list = document.getElementById('lib-list');
-  if (list) { new MutationObserver(paint).observe(list, { childList: true }); paint(); }
+  window.ioliteStudyGen = { makeQuiz, makeSlides };
+  window.makeQuiz = makeQuiz; window.makeSlides = makeSlides;
 })();
