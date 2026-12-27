@@ -1,0 +1,53 @@
+# Iolite Context
+
+## Purpose & Stack
+Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages (single-page HTML/CSS/JS, service worker, IndexedDB, localStorage). Optional cloud sync uses Firebase Auth and Firestore. Optional AI uses the Gemini API with a user key kept in localStorage.
+
+## File Map
+- `index.html`: app shell, styles, built-in EASC 321 deck, core quiz/Library UI and logic, unified import, review, reader, image flag controls.
+- `store.js`: IndexedDB library (`iolite_lib`): files, blobs, text pages, images; hashing, `putFile`, `patchFile`, `setRole`, `delImg`.
+- `ingest.js`: turns PDF/PPTX/DOCX/TXT/MD files into text pages, 60-page parts and images; DOCX/PPTX tables; `window.ioliteIngest`.
+- `studygen.js`: "Make quiz" and "Make slides" from a Library file with Gemini; topic-based quizzes for slide-like sources.
+- `photoimport.js`: reads quiz/theory/slide photos and scanned PDFs with Gemini; review screen; `ioliteReview` and `iolitePhotoImport`.
+- `qbank.js`: Question Bank view; reads `data/manifest.json`, lazy-loads bundles; local progress in `iolite_qb`.
+- `digest.js`: Gemini part summaries cached in `files[hash].parts[i].digest`; `window.ioliteDigest`.
+- `learn.js`: "Learn more" text panel: Wikipedia summary with IndexedDB cache, Scholar link, optional AI explain.
+- `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
+- `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore.
+- `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
+- `sw.js`: service worker; network-first app shell cache `iolite-s53`, cache-first fonts/Firebase SDK.
+- `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`.
+- `data/manifest.json`, `data/wassce/`: published question-bank bundles (build output, do not edit by hand; edit `data-src/`).
+- `tests/smoke.spec.js`: Playwright smoke test for app shell and Library tab.
+
+## Core Data Shapes
+- `state` (localStorage `easc321_studio_v1`): `{ decks, activeDeckId, progress, topics, tagged, topicsAt }`.
+- `progress[deckId]`: `{ currentIdx, answers, streak, mode, missedOnly, order }`; progress also keyed per question in sync.
+- Deck: `{ id, name, isSample, origin, subtitle, group, combo, sig, course, sourceHash, sourceFile, gen, questions }`; `origin` is `uploaded` or `slides`; combo decks use `combo:true`.
+- Question (MCQ): `{ id, question, options:["A. ...",...], answer:"A"-"D", explanation, page? }`; theory: `{ id, question, options:[], answer:"", modelAnswer, marks?, explanation? }`.
+- `deck.gen`: `{ hash, target, next, done, units? }`; `units` holds topic prompt blocks (up to 5 topics each) for slide-like sources.
+- Library file: `{ hash, name, kind, role:'notes'|'exam', course, srcUrl, aliases, added, pages, parts:[{n,from,to,digest,st,at}], gen?, flagged? }`; blobs/text/images stay on device.
+- Topic sync doc `users/{uid}/meta/topics`: `{ topicsAt, topics, tagged }`; newer `topicsAt` wins; records about 900 KB or more stay local.
+- Question bank bundle: `{ schemaVersion, exam, subject, topics:[{ topic, title, numeric, questions }] }`; questions can be MCQ or theory with `parts` and marking schemes.
+
+## Hard Rules & Constraints
+- Keep the app static and single-file friendly. Do not add a build step for app code.
+- Do not refactor unrequested code; preserve unrelated behavior.
+- Bump `sw.js` `CACHE` suffix by 1 on every app-shell change and report old -> new.
+- Run `node --check` on changed JS and inline scripts; check `libsync.js` as `.mjs`.
+- Work only from `main`: commit, `git pull --rebase origin main`, `git push origin main`; never force-push.
+- Do not rewrite user-supplied scripts unless requested.
+- Never edit `data/` by hand; edit `data-src/` and run the build.
+- Library text prompts use `formatMathText`; stored HTML tables need safe handling (no raw XSS).
+- Quiz deduplication: within one quiz, reject near-duplicate questions by word overlap (`same` > 0.75); across batches, ask Gemini to avoid previously generated questions and rephrase.
+- Topic-based slide quizzes ask from subject knowledge and never mention slides, lectures or "the material"; text-heavy PDFs use file content and page refs.
+- Firestore rules stay per-user; do not widen access.
+- Gemini key stays in localStorage only; never commit or sync credentials.
+
+## Current State
+- *Done:* Base quiz app, Library, reader, cloud/library sync, PWA caching and Question Bank view are in place.
+- *Done:* Unified import modal handles files/pasted text/photos with type and destination; question imports go through review before saving.
+- *Done:* Topic-based quiz generation for PPTX, generated slides and text-light PDFs; text-heavy PDFs keep content-based questions with page refs.
+- *Done:* Deck origin badges link to source; Home shows manifest subjects as Question Bank cards; Library reader can flag and remove flagged images.
+- *Next:* Verify imports, review, Home badges/cards, quiz generation and image flagging on a real browser at phone widths.
+- *Next:* Live Gemini, Firestore and cross-device sync checks are not yet done locally.
