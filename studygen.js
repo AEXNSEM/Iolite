@@ -33,34 +33,49 @@
     throw err;
   }
 
+  const isDeck = (f, pages) => f.kind === 'pptx' || f.kind === 'gen' || (f.kind === 'pdf' && pages.join('').length / (pages.length || 1) < 900);
+
+  async function topicUnits(chunks) {
+    const a = await ask('List the examinable topics covered by this lecture material. Merge duplicates. Skip title slides, outlines, references and course admin. Reply with only a JSON array of {"topic":"","covers":[""]}.\n\nMATERIAL:\n' + chunks.join('').slice(0, 60000));
+    const lines = a.filter(t => t && t.topic).map(t => '- ' + t.topic + ': ' + [].concat(t.covers || []).join(', ')), out = [];
+    for (let i = 0; i < lines.length; i += 5) out.push(lines.slice(i, i + 5).join('\n'));
+    if (!out.length) throw new Error('No topics found in this file.');
+    return out;
+  }
+
   async function load(hash) {
     const f = await ioliteStore.getFile(hash), pages = (await ioliteStore.getText(hash)) || [];
     const chunks = batches(pages, 9000);
     if (!f || !chunks.length) throw new Error('No readable text in this file.');
-    return { f, chunks };
+    return { f, chunks, pages };
   }
 
   async function makeQuiz(hash, target, say) {
-    const { f, chunks } = await load(hash);
+    const { f, chunks, pages } = await load(hash);
     const find = () => state.decks.find(d => d.gen && d.gen.hash === hash && d.gen.target === target && !d.gen.done);
     let deck = find();
     const origin = (f.kind === 'pptx' || f.kind === 'gen') ? 'slides' : 'uploaded';
     if (!deck) {
       deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' · ' + target + ' questions', isSample: false, origin, questions: [], sourceHash: hash, sourceFile: f.name, gen: { hash, target, next: 0, done: false } };
     } else if (!deck.origin) deck.origin = origin;
-    const id = deck.id, limit = chunks.length * 3;
+    const topical = isDeck(f, pages);
+    if (topical && !deck.gen.units) { say('Finding the topics covered…'); deck.gen.units = await topicUnits(chunks); deck.gen.next = 0; }
+    const src = topical ? deck.gen.units : chunks, id = deck.id, limit = src.length * 3;
     while (deck.questions.length < target && deck.gen.next < limit) {
-      const n = deck.gen.next, left = chunks.length - (n % chunks.length);
+      const n = deck.gen.next, left = src.length - (n % src.length);
       const want = Math.min(25, Math.max(5, Math.ceil((target - deck.questions.length) / left)));
       say(deck.questions.length + ' / ' + target + ' questions…');
       const seen = deck.questions.map(q => words(q.question));
-      const avoid = n >= chunks.length ? '\nDo not repeat or reword any of these:\n' + deck.questions.slice(-60).map(q => '- ' + q.question).join('\n') : '';
-      const got = await ask('Write ' + want + ' different multiple choice questions from the study material. Use only facts in it. Mix recall, understanding and application. Never ask about page numbers, lecturers or course admin. Use Unicode subscripts and superscripts. Reply with only a JSON array of {"question":"","options":["","","",""],"answer":"A","explanation":"","page":1}.' + avoid + '\n\nMATERIAL:\n' + chunks[n % chunks.length]);
+      const avoid = n >= src.length ? '\nDo not repeat or reword any of these:\n' + deck.questions.slice(-60).map(q => '- ' + q.question).join('\n') : '';
+      const rule = topical
+        ? ' university exam multiple choice questions on the topics below. The topics only set the scope: use established textbook knowledge of the subject, not the wording of the topic list. Test understanding, application, comparison and calculation where the topic allows, with plausible wrong options. Each question must stand alone: never mention slides, lectures or "the material". Ask only what you are sure is correct. Cover the topics evenly and spread correct answers over A to D.'
+        : ' different multiple choice questions from the study material. Use only facts in it. Mix recall, understanding and application. Never ask about page numbers, lecturers or course admin.';
+      const got = await ask('Write ' + want + rule + ' Use Unicode subscripts and superscripts. Reply with only a JSON array of {"question":"","options":["","","",""],"answer":"A","explanation":""' + (topical ? '' : ',"page":1') + '}.' + avoid + (topical ? '\n\nTOPICS:\n' : '\n\nMATERIAL:\n') + src[n % src.length]);
       got.forEach(q => {
         const a = String((q && q.answer) || '').trim().toUpperCase()[0] || '?';
         if (!q || !q.question || !Array.isArray(q.options) || q.options.length !== 4 || !L.includes(a) || deck.questions.length >= target) return;
         const w = words(q.question); if (seen.some(s => same(s, w))) return; seen.push(w);
-        const pg = +q.page, ref = pg ? ' (' + f.name + ' · p. ' + pg + ')' : '';
+        const pg = topical ? 0 : +q.page, ref = pg ? ' (' + f.name + ' · p. ' + pg + ')' : '';
         deck.questions.push({ id: deck.questions.length + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: a, explanation: String(q.explanation || '').trim() + ref, ...(pg ? { page: pg } : {}) });
       });
       deck.gen.next = n + 1;
@@ -71,7 +86,7 @@
     if (!deck.questions.length) throw new Error('No usable questions came back.');
     deck.gen.done = true; saveState(); renderAll();
     if (window.libRender) libRender();
-    say('Done: ' + deck.questions.length + ' questions, in the Quiz tab.' + (deck.questions.length < target ? ' The file had no more unique ones.' : ''));
+    say('Done: ' + deck.questions.length + ' questions, in the Quiz tab.' + (deck.questions.length < target ? ' The file had no more unique ones.' : '') + (topical ? ' Answers come from AI subject knowledge, so check them against your notes.' : ''));
   }
 
   async function makeSlides(hash, say) {

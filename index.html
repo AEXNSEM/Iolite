@@ -3043,9 +3043,28 @@ window.libRender = render;
         if (nt) { const d = document.createElement('div'); d.className = 'ld-note'; d.textContent = 'Not shown here: ' + nt + '. Check the original file for this content.'; t.appendChild(d); }
         for (const id of ids) {
           const u = await ioliteStore.imgURL(id); if (my !== dr) return;
-          if (u) { const im = new Image(); im.src = u; im.alt = 'Image from page ' + pg; im.title = 'Tap to enlarge'; t.appendChild(im); }
+          if (u) { const im = new Image(); im.src = u; im.alt = 'Image from page ' + pg; im.title = 'Tap to enlarge'; t.append(im, flagBtn(id)); }
           else { const d = document.createElement('div'); d.className = 'fl-sub'; d.textContent = 'Image not on this device. Add the file again to restore it.'; t.appendChild(d); }
         }
+      }
+      function flagBtn(id) {
+        const b = document.createElement('button'), on = () => (cur.flagged || []).includes(id);
+        const show = () => { b.textContent = on() ? '⚑ Flagged (undo)' : '⚐ Flag for removal'; b.setAttribute('aria-pressed', on()); };
+        b.type = 'button'; b.className = 'fl-b'; show();
+        b.onclick = async () => { const m = await ioliteStore.patchFile(cur.hash, m => { const s = new Set(m.flagged || []); s.has(id) ? s.delete(id) : s.add(id); m.flagged = [...s]; }); if (!m) return; cur = m; drawText(dr); };
+        const w = document.createElement('div'); w.append(b);
+        const n = (cur.flagged || []).length;
+        if (on() && n) { const r = document.createElement('button'); r.type = 'button'; r.className = 'fl-b'; r.textContent = 'Remove ' + n + ' flagged'; r.onclick = () => askConfirm('Remove flagged images?', n + ' image(s) will be removed from this file on this device.', removeFlagged); w.append(' ', r); }
+        return w;
+      }
+      async function removeFlagged() {
+        const h = cur.hash, gone = new Set(cur.flagged || []);
+        const m = await ioliteStore.patchFile(h, m => { for (const p in m.pageImgs || {}) { m.pageImgs[p] = m.pageImgs[p].filter(i => !gone.has(i)); if (!m.pageImgs[p].length) delete m.pageImgs[p]; } m.flagged = []; });
+        if (!m) return;
+        const files = await ioliteStore.listFiles();
+        for (const id of gone) if (!files.some(f => Object.values(f.pageImgs || {}).some(l => l.includes(id))) && !state.decks.some(d => d.questions.some(q => q.imgId === id))) await ioliteStore.delImg(id);
+        if (!cur || cur.hash !== h) return;
+        cur = m; draw(); if (window.libRender) libRender();
       }
       async function drawPdf(my) {
         if (task) { const o = task; task = null; try { o.cancel(); } catch (e) {} try { await o.promise; } catch (e) {} }
