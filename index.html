@@ -2041,6 +2041,33 @@ body.lr-open{overflow:hidden}
       renderNav();
     }
     window.showLibrary = () => { $('home-view').classList.add('hidden'); $('workspace').classList.add('hidden'); $('flash-view').classList.add('hidden'); $('qb-view').classList.add('hidden'); $('lib-view').classList.remove('hidden'); libRender(); renderNav(); };
+    let qbHomeManifest = null, qbHomeState = 0;
+    function loadHomeManifest() {
+      if (qbHomeState) return;
+      qbHomeState = 1;
+      fetch('data/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(o => {
+        qbHomeState = 2;
+        if (o && Array.isArray(o.subjects) && (!window.ioliteQB || !window.ioliteQB.isManifest || window.ioliteQB.isManifest(o))) {
+          qbHomeManifest = o;
+          const hv = $('home-view'); if (hv && !hv.classList.contains('hidden')) renderHome();
+        }
+      }).catch(() => { qbHomeState = 2; });
+    }
+    function qbHomeHtml() {
+      const subs = qbHomeManifest && Array.isArray(qbHomeManifest.subjects) ? qbHomeManifest.subjects : [];
+      if (!subs.length) return '';
+      let h = '<div class="col-span-full pt-3"><h3 class="grp-title">Question Bank</h3></div>';
+      h += subs.map(s => {
+        const lab = [String(s.exam || '').toUpperCase(), String(s.subject || '')].filter(Boolean).join(' · '), n = +s.count || 0;
+        return `<button type="button" data-qbank="1" class="relative text-left p-4 rounded-2xl border border-borderSubtle bg-bgCard hover:border-accentIndigo hover:-translate-y-0.5 transition cursor-pointer flex flex-col gap-2">
+          <span class="self-start text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border border-accentIndigo/40 bg-accentIndigo/10 text-accentHover">Question Bank</span>
+          <div class="font-bold text-white leading-snug">${escapeHtml(lab || 'Question Bank')}</div>
+          <div class="text-xs text-slate-400">${n} question${n === 1 ? '' : 's'}</div>
+          <span class="text-[11px] text-accentHover font-semibold">Open Question Bank →</span>
+        </button>`;
+      }).join('');
+      return h;
+    }
     function renderHome() {
       let tQ = 0, tA = 0, tG = 0, tC = 0;
       const real = state.decks.filter(d => !d.combo);
@@ -2049,9 +2076,16 @@ body.lr-open{overflow:hidden}
       const card = d => {
         const s = deckStats(d); tQ += s.total; tA += s.a; tG += s.g; tC += s.c;
         const pct = s.total ? Math.round(s.a / s.total * 100) : 0, acc = s.g ? Math.round(s.c / s.g * 100) + '%' : '—';
+        const originLabel = d.origin === 'slides' ? 'From Slides' : 'Uploaded';
+        const pq = (d.questions || []).find(q => q && q.page), srcPage = Math.max(1, +(d.page || (pq && pq.page) || 1));
+        const badgeCls = 'self-start text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border border-borderSubtle bg-bgElevated text-slate-300';
+        const badge = d.sourceHash
+          ? `<span role="button" tabindex="0" data-srcopen="${escapeHtml(d.sourceHash)}" data-page="${srcPage}" title="Open source in Library" class="${badgeCls} hover:border-accentIndigo hover:text-white cursor-pointer">${originLabel}</span>`
+          : `<span class="${badgeCls}">${originLabel}</span>`;
         return `<button data-deck="${escapeHtml(d.id)}" class="relative text-left p-4 rounded-2xl border border-borderSubtle bg-bgCard hover:border-accentIndigo hover:-translate-y-0.5 transition cursor-pointer flex flex-col gap-2">
           <span class="absolute top-3 right-3 flex items-center gap-3 text-slate-500"><span data-edit="${escapeHtml(d.id)}" role="button" aria-label="Rename or group deck" title="Rename / group" class="hover:text-white cursor-pointer">${pencil}</span><span data-del="${escapeHtml(d.id)}" role="button" aria-label="Delete deck" title="Delete deck" class="hover:text-wrongCoral cursor-pointer">${trash}</span></span>
           <div class="font-bold text-white leading-snug pr-14">${escapeHtml(d.name)}</div>
+          ${badge}
           ${deckSourceLabel(d) ? `<div class="text-[11px] text-slate-500 truncate" title="Source file: ${escapeHtml(deckSourceLabel(d))}">Source: ${escapeHtml(deckSourceLabel(d))}</div>` : ''}
           <div class="text-xs text-slate-400">${s.total} questions • accuracy ${acc}</div>
           <div class="h-1.5 bg-bgElevated rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400" style="width:${pct}%"></div></div>
@@ -2068,6 +2102,8 @@ body.lr-open{overflow:hidden}
       const stat = (v, l) => `<div class="bg-bgCard border border-borderSubtle rounded-xl p-3 text-center"><div class="text-xl font-bold text-white">${v}</div><div class="text-[11px] text-slate-400">${l}</div></div>`;
       $('home-stats').innerHTML = stat(real.length, 'Decks') + stat(tQ, 'Questions') + stat(tA, 'Answered') + stat((tG ? Math.round(tC / tG * 100) : 0) + '%', 'Accuracy');
       $('home-decks').innerHTML = html;
+      const qbHtml = qbHomeHtml();
+      if (qbHtml) $('home-decks').insertAdjacentHTML('beforeend', qbHtml); else if (!qbHomeManifest) loadHomeManifest();
       const d = getActiveDeck(), cb = $('home-continue');
       if (d) { const s = deckStats(d); cb.classList.toggle('hidden', !s.a); cb.textContent = `Continue: ${d.name} — question ${Math.min(s.p.currentIdx + 1, s.total)} of ${s.total}`; }
     }
@@ -2078,7 +2114,7 @@ body.lr-open{overflow:hidden}
     $('home-btn').onclick = () => showHome(true);
     $('home-upload-btn').onclick = openUploadModal;
     $('home-continue').onclick = () => showHome(false);
-    $('home-decks').addEventListener('click', e => { const ed = e.target.closest('[data-edit]'); if (ed) { e.stopPropagation(); openDeckEdit(ed.dataset.edit); return; } const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); deleteDeck(del.dataset.del); return; } const b = e.target.closest('[data-deck]'); if (!b) return; state.activeDeckId = b.dataset.deck; saveState(); showHome(false); renderAll(); });
+    $('home-decks').addEventListener('click', e => { const qb = e.target.closest('[data-qbank]'); if (qb) { e.stopPropagation(); if (typeof showQBank === 'function') showQBank(); return; } const ed = e.target.closest('[data-edit]'); if (ed) { e.stopPropagation(); openDeckEdit(ed.dataset.edit); return; } const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); deleteDeck(del.dataset.del); return; } const so = e.target.closest('[data-srcopen]'); if (so) { e.stopPropagation(); e.preventDefault(); const h = so.dataset.srcopen, p = +so.dataset.page || 1; if (window.libToggle) window.libToggle(true); if (window.libOpenPage) window.libOpenPage(h, p); else if (window.libOpenFile) window.libOpenFile(h); return; } const b = e.target.closest('[data-deck]'); if (!b) return; state.activeDeckId = b.dataset.deck; saveState(); showHome(false); renderAll(); });
     $('header-deck-select').addEventListener('change', () => showHome(false));
     $('fix-key-btn').onclick = () => openM('key-modal');
     $('key-apply-btn').onclick = () => {
