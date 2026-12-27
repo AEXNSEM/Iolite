@@ -93,6 +93,7 @@
       if (!rec) continue;
       var meta = {};
       Object.keys(rec).forEach(function (k) { if (k !== 'blob') meta[k] = rec[k]; });
+      meta.role = meta.role === 'exam' ? 'exam' : 'notes';
       var pages = [];
       try { pages = await st.getText(h); } catch (e) { pages = []; }
       if (!Array.isArray(pages)) pages = [];
@@ -202,6 +203,7 @@
         } else if (!existing) {
           var meta = {};
           Object.keys(ent.meta).forEach(function (k) { if (k !== 'blob') meta[k] = ent.meta[k]; });
+          meta.role = meta.role === 'exam' ? 'exam' : 'notes';
           meta.noBlob = !blob;
           await st.putFile(meta, blob, pages);
           imported++;

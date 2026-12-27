@@ -827,6 +827,7 @@ body.lr-open{overflow:hidden}
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed.decks) && parsed.decks.length > 0) {
             state = parsed;
+            state.decks.forEach(d => { if (d.origin !== 'uploaded' && d.origin !== 'slides') d.origin = 'uploaded'; (d.questions || []).forEach(q => { if (q && q.page != null) q.page = +q.page || undefined; }); });
             // Retire the old built-in samples
             if (state.decks.some(d => d.isSample)) {
               state.decks = state.decks.filter(d => !d.isSample && d.id !== DEFAULT_DECKS[0].id).concat(JSON.parse(JSON.stringify(DEFAULT_DECKS)));
@@ -1440,7 +1441,7 @@ body.lr-open{overflow:hidden}
         for (let i = 1; i <= maxN; i++) if (!have.has(i)) missing.push(i);
         addNewDeck(deckName, questions, `Parsed from ${file.name} (${graded} of ${questions.length} graded)`);
         state.decks[0].report = { file: file.name, skipped, maxN, at: Date.now() }; state.decks[0].group = (opts.group || '').trim();
-        try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { state.decks[0].sourceHash = fh; state.decks[0].sourceFile = file.name; } } catch (e) {}
+        try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { state.decks[0].sourceHash = fh; state.decks[0].sourceFile = file.name; await ioliteStore.patchFile(fh, m => { m.role = 'exam'; }); } } catch (e) {}
         rebuildCombos(); saveState(); renderAll();
         return { name: file.name, count: questions.length, graded, missing, skipped, maxN };
       } catch (err) { return { name: file.name, error: err.message }; }
@@ -1465,7 +1466,7 @@ body.lr-open{overflow:hidden}
 
     function addNewDeck(name, questions, subtitle, type) {
       const id = 'deck-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-      state.decks.unshift({ id, name, isSample: false, subtitle, questions, ...(type ? { type } : {}) }); if (window.repairAll) repairAll();
+      state.decks.unshift({ id, name, isSample: false, origin: 'uploaded', subtitle, questions, ...(type ? { type } : {}) }); if (window.repairAll) repairAll();
       state.activeDeckId = id;
       saveState();
       renderAll();
@@ -2057,7 +2058,7 @@ body.lr-open{overflow:hidden}
           const arr = JSON.parse(raw), L = 'ABCD';
           const qs = theory ? (Array.isArray(arr) ? arr : []).filter(q => q && q.question && q.modelAnswer).map((q, i) => ({ id: i + 1, question: String(q.question).trim(), options: [], answer: '', modelAnswer: String(q.modelAnswer).trim() })) : (Array.isArray(arr) ? arr : []).filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && L.includes(String(q.answer || '').trim().toUpperCase()[0] || '?')).map((q, i) => ({ id: i + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: String(q.answer).trim().toUpperCase()[0], explanation: String(q.explanation || '').trim() }));
           if (!qs.length) throw new Error('Gemini did not return usable questions. Try again or use a shorter text.');
-          const deck = { id: 'gen-' + Date.now(), name: ($('gen-title').value.trim() || 'Generated quiz'), isSample: false, questions: qs, ...(theory ? { type: 'theory' } : {}) };
+          const deck = { id: 'gen-' + Date.now(), name: ($('gen-title').value.trim() || 'Generated quiz'), isSample: false, origin: 'uploaded', questions: qs, ...(theory ? { type: 'theory' } : {}) };
           state.decks.push(deck); state.activeDeckId = deck.id; saveState(); renderAll(); closeM('settings-modal'); showHome(true);
           showToast(qs.length + ' questions added' + (text.length > 40000 ? ' (only the first 40,000 characters were used)' : '') + '. Check the answers.', 'success'); msg('', true);
         } catch (x) { msg(x.name === 'AbortError' ? 'That took too long. Try fewer questions or shorter text.' : (x.message && !/JSON|Unexpected/.test(x.message) ? x.message : 'Could not read Gemini’s reply. Try again.')); }
@@ -2343,7 +2344,7 @@ body.lr-open{overflow:hidden}
           const raw = await window.gemGen({ kind: 'bulk', prompt, temp: .4, signal: ctl.signal });
           const arr = JSON.parse(raw), qs = (Array.isArray(arr) ? arr : []).filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && L.includes(String(q.answer || '').trim().toUpperCase()[0] || '?')).map((q, i) => ({ id: i + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: String(q.answer).trim().toUpperCase()[0], explanation: String(q.explanation || '').trim() }));
           if (!qs.length) throw new Error('Gemini did not return usable questions. Try again.');
-          const deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' quiz', isSample: false, questions: qs, sourceHash: f.hash, sourceFile: f.name };
+          const deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' quiz', isSample: false, origin: (f.kind === 'pptx' || f.kind === 'gen') ? 'slides' : 'uploaded', questions: qs, sourceHash: f.hash, sourceFile: f.name };
           state.decks.unshift(deck); state.activeDeckId = deck.id; saveState(); renderAll(); if (window.libRender) libRender();
           showToast(qs.length + ' questions added. Check the answers.', 'success');
         } catch (e) { showToast((e && e.name === 'AbortError') ? 'That took too long. Try fewer questions.' : ((e && e.message) || 'Could not make quiz.'), 'error'); }

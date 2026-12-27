@@ -78,11 +78,13 @@
   }
   function persist() { if (persisted || !(navigator.storage && navigator.storage.persist)) return; persisted = true; navigator.storage.persist().catch(() => {}); }
 
+  const normRole = r => r === 'exam' ? 'exam' : 'notes';
   const tBytes = pages => (pages || []).reduce((a, s) => a + String(s).length * 2, 0);
   async function putFile(meta, blob, pages) {
     if (!meta || !meta.hash) throw new Error('Missing file hash.');
     if (blob && blob.size > MAX_FILE) throw new Error('That file is over ' + (MAX_FILE >> 20) + ' MB.');
-    const m = Object.assign({ name: '', kind: '', course: '', srcUrl: '', aliases: [], added: Date.now(), pages: 0, parts: [] }, meta);
+    const m = Object.assign({ name: '', kind: '', role: 'notes', course: '', srcUrl: '', aliases: [], added: Date.now(), pages: 0, parts: [] }, meta);
+    m.role = normRole(m.role);
     m.size = blob ? blob.size : (meta.size || 0); m.bytes = (blob ? blob.size : 0) + tBytes(pages);
     await tx(['files', 'blobs', 'text'], 'readwrite', t => {
       t.objectStore('files').put(m);
@@ -93,10 +95,10 @@
   }
   const patchFile = (hash, fn) => open().then(d => new Promise((res, rej) => {
     const t = d.transaction('files', 'readwrite'), s = t.objectStore('files'); let out = null;
-    s.get(hash).onsuccess = e => { const m = e.target.result; if (!m) return; fn(m); s.put(m); out = m; };
+    s.get(hash).onsuccess = e => { const m = e.target.result; if (!m) return; const before = m.role; fn(m); const role = normRole(m.role); if (before !== role && !(before == null && role === 'notes')) m.roleAt = Date.now(); m.role = role; s.put(m); out = m; };
     t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(fail(t.error));
   }));
-  const getFile = h => one('files', h).then(r => r || null);
+  const getFile = h => one('files', h).then(r => { if (r) r.role = normRole(r.role); return r || null; });
   async function slimFile(h) {
     return open().then(d => new Promise((res, rej) => {
       const t = d.transaction(['files', 'blobs'], 'readwrite'), s = t.objectStore('files'); let out = null;
@@ -123,7 +125,7 @@
   }
   const getText = h => one('text', h).then(r => r ? r.pages : null);
   const getBlob = h => one('blobs', h).then(r => r ? r.blob : null);
-  const listFiles = course => open().then(d => rq(d.transaction('files').objectStore('files').getAll())).then(a => a.filter(f => course == null || f.course === course).sort((x, y) => y.added - x.added));
+  const listFiles = course => open().then(d => rq(d.transaction('files').objectStore('files').getAll())).then(a => a.map(f => (f.role = normRole(f.role), f)).filter(f => course == null || f.course === course).sort((x, y) => y.added - x.added));
   async function delFile(hash, keepImgs) {
     await tx(['files', 'blobs', 'text', 'imgs'], 'readwrite', t => {
       ['files', 'blobs', 'text'].forEach(n => t.objectStore(n).delete(hash));
@@ -137,6 +139,7 @@
   const findSimilar = async (name, pages) => (await listFiles()).find(f => f.pages === pages && norm(f.name) === norm(name)) || null;
   const addAlias = (hash, alias) => patchFile(hash, m => { m.aliases = m.aliases || []; if (alias !== hash && !m.aliases.includes(alias)) m.aliases.push(alias); });
   const setSrc = (hash, url) => patchFile(hash, m => { m.srcUrl = /^https?:\/\//i.test(String(url || '').trim()) ? String(url).trim() : ''; });
+  const setRole = (hash, role) => patchFile(hash, m => { m.role = role === 'exam' ? 'exam' : 'notes'; });
 
   function drop(id) { const u = urls.get(id); if (u) { URL.revokeObjectURL(u); urls.delete(id); } }
   async function putImg(id, blob, meta) {
@@ -167,5 +170,5 @@
     return { ok: !!(f && f.srcUrl === 'https://example.com/x' && f.aliases[0] === 'alias-test' && viaAlias && viaAlias.hash === h && sim && sim.hash === h && t && t[0] === 'hello' && b && b.size === 5 && u && gone), usage: await usage() };
   }
 
-  window.ioliteStore = { MAX_FILE, hash, imgId, usage, usageDetail, level, canStore, putFile, patchFile, getFile, slimFile, restoreBlob, listFiles, getText, getBlob, delFile, findByHash, findSimilar, addAlias, setSrc, putImg, getImg, hasImg, imgURL, delImg, selfTest };
+  window.ioliteStore = { MAX_FILE, hash, imgId, usage, usageDetail, level, canStore, putFile, patchFile, getFile, slimFile, restoreBlob, listFiles, getText, getBlob, delFile, findByHash, findSimilar, addAlias, setSrc, setRole, putImg, getImg, hasImg, imgURL, delImg, selfTest };
 })();

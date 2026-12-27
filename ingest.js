@@ -452,7 +452,7 @@
     if (sim && o.same && await o.same(sim, file)) { await st.addAlias(sim.hash, h); return { file: sim, dup: true }; }
     if (!(await st.canStore(file.size))) throw new Error('not enough device storage');
     const f = finish(p); say('Saving ' + file.name + '...');
-    const meta = { hash: h, name: file.name, kind, course: o.course || '', srcUrl: url(o.srcUrl), pages: p.pages.length, parts: p.scan ? [] : mkParts(p.pages.length), pageImgs: f.pageImgs, pageNotes: f.pageNotes, scan: !!p.scan, skippedImgs: p.skip };
+    const meta = { hash: h, name: file.name, kind, role: o.role === 'exam' ? 'exam' : 'notes', course: o.course || '', srcUrl: url(o.srcUrl), pages: p.pages.length, parts: p.scan ? [] : mkParts(p.pages.length), pageImgs: f.pageImgs, pageNotes: f.pageNotes, scan: !!p.scan, skippedImgs: p.skip };
     await st.putFile(meta, file, p.pages);
     try { for (const im of f.store) await st.putImg(im.id, im.blob, { file: h, slide: im.slide, w: im.w, h: im.h }); } catch (e) {}
     return { file: meta, dup: false, scan: !!p.scan };

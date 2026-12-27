@@ -75,7 +75,7 @@ function start() {
   const clone = v => { try { return JSON.parse(JSON.stringify(v == null ? null : v)); } catch (e) { return null; } };
   const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : Math.max(0, Math.round(n)) + ' B';
   const sameJ = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
-  const updOf = f => Math.max(Number(f.added) || 0, ...(Array.isArray(f.parts) ? f.parts : []).map(p => Number((p && p.at) || 0)));
+  const updOf = f => Math.max(Number(f.added) || 0, Number(f.roleAt) || 0, ...(Array.isArray(f.parts) ? f.parts : []).map(p => Number((p && p.at) || 0)));
   const isQuota = e => /full|quota/i.test((e && e.message) || '');
 
   let state = 'idle', msg = 'Cloud library: sign in to sync', busy = false, lastRun = 0, db = null, fnsP = null;
@@ -125,7 +125,7 @@ function start() {
     for (let i = n; i < old; i++) b.delete(chunkOf(F, uid, f.hash, i + 1));
     if (n || old) await b.commit();
     await F.setDoc(docOf(F, uid, f.hash), {
-      name: String(f.name || 'Library file'), kind: String(f.kind || 'txt'), course: String(f.course || ''),
+      name: String(f.name || 'Library file'), kind: String(f.kind || 'txt'), role: f.role === 'exam' ? 'exam' : 'notes', course: String(f.course || ''),
       pages: Number(f.pages) || 0, srcUrl: String(f.srcUrl || ''), scan: clone(f.scan), pageNotes: clone(f.pageNotes) || {},
       parts: clone(f.parts) || [], size: Number(f.size) || 0, added: Number(f.added) || 0, upd: updOf(f),
       nChunks: n, truncated: ch.truncated === true, v: VER
@@ -145,15 +145,16 @@ function start() {
     const S1 = S();
     const local = await S1.getFile(h);
     const parts = mergeParts(local ? local.parts : [], clone(meta.parts) || []);
+    const role = meta.role === 'exam' ? 'exam' : 'notes';
     if (!local) {
       await S1.putFile({
-        hash: h, name: String(meta.name || 'Library file'), kind: String(meta.kind || 'txt'),
+        hash: h, name: String(meta.name || 'Library file'), kind: String(meta.kind || 'txt'), role,
         course: String(meta.course || ''), srcUrl: String(meta.srcUrl || ''), pages: Number(meta.pages) || pages.length,
         parts, scan: clone(meta.scan), pageNotes: clone(meta.pageNotes) || {}, added: Number(meta.added) || Date.now(),
         aliases: [], noBlob: true, size: Number(meta.size) || 0
       }, null, pages);
-    } else if (!sameJ(parts, local.parts)) {
-      await S1.patchFile(h, m => { m.parts = parts; });
+    } else if (!sameJ(parts, local.parts) || local.role !== role) {
+      await S1.patchFile(h, m => { m.parts = parts; m.role = role; });
     }
     return bytes;
   }

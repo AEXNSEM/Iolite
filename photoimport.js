@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const L = 'ABCD';
-  let items = [], box, busy = false;
+  let items = [], box, busy = false, mode = 'quiz';
   const make = (tag, props, kids) => { const n = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => n.append(k)); return n; };
   const btn = (text, fn, cls) => make('button', { type: 'button', className: cls || 'fl-b', textContent: text, onclick: fn });
 
@@ -126,7 +126,7 @@
   function save(name) {
     const qs = items.filter(ready).map((q, i) => ({ id: i + 1, question: q.question.trim(), options: q.options.map((o, k) => L[k] + '. ' + o.trim()), answer: q.answer, explanation: q.unverified ? 'Answer suggested by AI, unverified.' : '', unverified: q.unverified }));
     if (!qs.length) return;
-    const deck = { id: 'gen-' + Date.now(), name: name.trim() || 'Photo quiz', isSample: false, questions: qs };
+    const deck = { id: 'gen-' + Date.now(), name: name.trim() || 'Photo quiz', isSample: false, origin: mode === 'slides' ? 'slides' : 'uploaded', questions: qs };
     state.decks.push(deck); state.activeDeckId = deck.id; saveState(); renderAll(); box.remove(); box = null;
     showToast(qs.length + ' questions saved to the Quiz tab.', 'success');
   }
@@ -149,7 +149,6 @@
 
   const list = document.getElementById('lib-list');
   if (list) {
-    let mode = 'quiz';
     const input = make('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) open(f, mode); } });
     const bar = make('div', {}, [btn('Import quiz photos', () => { mode = 'quiz'; input.click(); }), btn('Import slide photos', () => { mode = 'slides'; input.click(); }), input]);
     bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0';

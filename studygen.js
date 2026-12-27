@@ -44,9 +44,10 @@
     const { f, chunks } = await load(hash);
     const find = () => state.decks.find(d => d.gen && d.gen.hash === hash && d.gen.target === target && !d.gen.done);
     let deck = find();
+    const origin = (f.kind === 'pptx' || f.kind === 'gen') ? 'slides' : 'uploaded';
     if (!deck) {
-      deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' · ' + target + ' questions', isSample: false, questions: [], sourceHash: hash, sourceFile: f.name, gen: { hash, target, next: 0, done: false } };
-    }
+      deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' · ' + target + ' questions', isSample: false, origin, questions: [], sourceHash: hash, sourceFile: f.name, gen: { hash, target, next: 0, done: false } };
+    } else if (!deck.origin) deck.origin = origin;
     const id = deck.id, limit = chunks.length * 3;
     while (deck.questions.length < target && deck.gen.next < limit) {
       const n = deck.gen.next, left = chunks.length - (n % chunks.length);
@@ -59,8 +60,8 @@
         const a = String((q && q.answer) || '').trim().toUpperCase()[0] || '?';
         if (!q || !q.question || !Array.isArray(q.options) || q.options.length !== 4 || !L.includes(a) || deck.questions.length >= target) return;
         const w = words(q.question); if (seen.some(s => same(s, w))) return; seen.push(w);
-        const ref = +q.page ? ' (' + f.name + ' · p. ' + (+q.page) + ')' : '';
-        deck.questions.push({ id: deck.questions.length + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: a, explanation: String(q.explanation || '').trim() + ref });
+        const pg = +q.page, ref = pg ? ' (' + f.name + ' · p. ' + pg + ')' : '';
+        deck.questions.push({ id: deck.questions.length + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: a, explanation: String(q.explanation || '').trim() + ref, ...(pg ? { page: pg } : {}) });
       });
       deck.gen.next = n + 1;
       const i = state.decks.findIndex(d => d.id === id);
