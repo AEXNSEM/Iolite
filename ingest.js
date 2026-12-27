@@ -8,6 +8,11 @@
   const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '−': '⁻' };
   const shift = (t, m) => [...t].map(c => m[c] || c).join('');
   const unxml = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&');
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const SCR = '₀₁₂₃₄₅₆₇₈₉₊₋ₓ⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻';
+  const mergeScripts = t => String(t)
+    .replace(new RegExp('\n+[' + SCR + ']+\n+(?=[A-Za-z(])', 'g'), m => m.replace(/\n+/g, ''))
+    .replace(new RegExp('\n[ \t]*(?=[' + SCR + '])', 'g'), '');
   const kindOf = n => ({ pdf: 'pdf', pptx: 'pptx', docx: 'docx', txt: 'txt', md: 'txt' }[String(n).split('.').pop().toLowerCase()] || '');
   const url = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim().slice(0, 300) : '';
 
@@ -141,8 +146,25 @@
     }
     return m;
   }
+  function tableHtml(xml, p) {
+    const rows = [...xml.matchAll(new RegExp('<' + p + ':tr\\b[\\s\\S]*?</' + p + ':tr>', 'g'))];
+    if (!rows.length) return '';
+    const body = rows.map(r => {
+      const cells = [...r[0].matchAll(new RegExp('<' + p + ':tc\\b[\\s\\S]*?</' + p + ':tc>', 'g'))];
+      return '<tr>' + cells.map(c => {
+        const txt = paras(c[0], p).map(x => x.t).filter(Boolean).join(' ').replace(/\s*\n+\s*/g, ' ').trim();
+        return '<td>' + esc(txt) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<div class="iolite-table" style="overflow-x:auto;max-width:100%;margin:.5rem 0"><table style="border-collapse:collapse;min-width:max-content">' + body + '</table></div>';
+  }
   function paras(xml, p) {
     const out = [], re = new RegExp('<' + p + ':r[ >][\\s\\S]*?</' + p + ':r>', 'g'), te = new RegExp('<' + p + ':t(?: [^>]*)?>([^<]*)</' + p + ':t>|<' + p + ':(tab|br)\\b', 'g');
+    const tb = [];
+    xml = xml.replace(new RegExp('<' + p + ':tbl\\b[\\s\\S]*?</' + p + ':tbl>', 'g'), m => {
+      tb.push(tableHtml(m, p));
+      return '<' + p + ':p><' + p + ':r><' + p + ':t>\uE000T' + (tb.length - 1) + '\uE001</' + p + ':t></' + p + ':r></' + p + ':p>';
+    });
     for (const para of xml.split('</' + p + ':p>')) {
       let line = '';
       for (const r of para.matchAll(re)) {
@@ -156,6 +178,7 @@
       if (/<c:chart\b/.test(para)) x.push('chart'); if (/<dgm:relIds\b/.test(para)) x.push('SmartArt diagram'); if (/<m:oMath|<a14:m\b/.test(para)) x.push('equation');
       if (line.trim() || e.length || x.length) out.push({ t: line.trim(), e, x });
     }
+    out.forEach(o => { o.t = o.t.replace(/\uE000T(\d+)\uE001/g, (m, i) => tb[+i]); });
     return out;
   }
 
@@ -373,7 +396,7 @@
     for (let i = 0; i < names.length; i++) {
       if (say) say('Reading slide ' + (i + 1) + ' of ' + names.length);
       const n = names[i], xml = await txt(z[n]), rels = await relMap(z, n.replace('slides/', 'slides/_rels/') + '.rels', 'ppt/slides/'), ps = paras(xml, 'a'), l = [];
-      pages.push(ps.map(x => x.t).filter(Boolean).join('\n'));
+      pages.push(mergeScripts(ps.map(x => x.t).filter(Boolean).join('\n')));
       const nt = new Set(ps.flatMap(x => x.x));
       for (const r of new Set(ps.flatMap(x => x.e))) if (rels[r]) { const m = await img(z, rels[r], cache, st); if (m) l.push(m); else if (st.bad.has(rels[r])) nt.add('picture (EMF/WMF or unsupported format)'); }
       imgs.push(l); notes.push([...nt]);
@@ -384,7 +407,7 @@
     const z = await zip(buf); if (!z['word/document.xml']) throw new Error('This file could not be opened.');
     const xml = await txt(z['word/document.xml']), rels = await relMap(z, 'word/_rels/document.xml.rels', 'word/'), cache = {}, st = { skip: 0, bad: new Set() }, pages = [], imgs = [], notes = [];
     let cur = [], len = 0, ci = [], cn = new Set();
-    const flush = () => { if (cur.length || ci.length || cn.size) { pages.push(cur.join('\n')); imgs.push(ci); notes.push([...cn]); } cur = []; len = 0; ci = []; cn = new Set(); };
+    const flush = () => { if (cur.length || ci.length || cn.size) { pages.push(mergeScripts(cur.join('\n'))); imgs.push(ci); notes.push([...cn]); } cur = []; len = 0; ci = []; cn = new Set(); };
     if (say) say('Reading document');
     for (const p of paras(xml, 'w')) {
       if (p.t) { cur.push(p.t); len += p.t.length; }

@@ -941,7 +941,9 @@ body.lr-open{overflow:hidden}
     }
     function formatMathText(str) {
       if (!str) return '';
-      let t = str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\$/g, '');
+      const tabs = [];
+      let t = String(str).replace(/<div class="iolite-table" style="overflow-x:auto;max-width:100%;margin:\.5rem 0"><table style="border-collapse:collapse;min-width:max-content">(?:<tr>(?:<td>[^<]*<\/td>)*<\/tr>)*<\/table><\/div>/g, m => { tabs.push(m); return '\uE000' + (tabs.length - 1) + '\uE001'; });
+      t = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\$/g, '');
       t = t.replace(/(?<![\w.])10(?:\s?[−–]|\s-)(\d{1,3})(?![\d.])/g, (m, a) => '10' + toSup('-' + a));
       // LaTeX-style: X_{2}, X_2, X^{-3}, X^3
       t = t.replace(/_\{([^}]{1,6})\}/g, (m, a) => toSub(a)).replace(/\^\{([^}]{1,6})\}/g, (m, a) => toSup(a))
@@ -957,7 +959,7 @@ body.lr-open{overflow:hidden}
       t = t.replace(/(?<![A-Za-z])(m|cm|km|mm|s)\s(-?[1-3])(?=\s*[\/·)\],;:]|\s*$)/g, (m, u, d) => u + toSup(d));
       // units: m3/kg, g/cm3, s2, kg m-3
       t = t.replace(/(?<![A-Za-z])(m|cm|km|mm|s)(-?[1-3])(?![\d\w])/g, (m, u, d) => u + toSup(d));
-      return t;
+      return t.replace(/\uE000(\d+)\uE001/g, (m, i) => tabs[+i]);
     }
 
     // =========================================================================
@@ -2537,8 +2539,9 @@ window.libRender = render;
         if (tok !== ent.tok || !lrOn) return;
         const box = document.createElement('div'); box.className = 'lr-pg-tx';
         const ids = ((cur.pageImgs || {})[p]) || [];
-        box.textContent = text.trim();
-        if (!box.textContent && !ids.length) box.textContent = '(No text or images extracted from this page.)';
+        const raw = text.trim();
+        box.textContent = raw || (ids.length ? '' : '(No text or images extracted from this page.)');
+        if (raw) box.innerHTML = formatMathText(raw.replace(/\$/g, '\uFF04'));
         ent.inner.innerHTML = ''; ent.inner.appendChild(box);
         for (const id of ids.slice(0, 24)) {
           if (tok !== ent.tok || !lrOn) return;
@@ -2733,6 +2736,8 @@ window.libRender = render;
       }
       async function drawText(my) {
         const t = $('lv-txt'), ids = ((cur.pageImgs || {})[pg]) || [], nt = (cur.pageNotes || {})[pg]; t.textContent = (pages[pg - 1] || '').trim() || (ids.length || nt ? '' : '(No text or images extracted from this page. Open the original file to check it.)');
+        const raw = (pages[pg - 1] || '').trim();
+        if (raw) t.innerHTML = formatMathText(raw.replace(/\$/g, '\uFF04'));
         if (window.ioliteLearn) window.ioliteLearn.setPage((pages && pages[pg - 1]) || '', (hash || '') + ':' + pg);
         if (cur.noBlob) { const d = document.createElement('div'); d.className = 'ld-note'; d.textContent = 'Original removed. Showing extracted text.'; t.prepend(d); }
         if (nt) { const d = document.createElement('div'); d.className = 'ld-note'; d.textContent = 'Not shown here: ' + nt + '. Check the original file for this content.'; t.appendChild(d); }
