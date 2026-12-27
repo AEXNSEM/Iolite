@@ -147,11 +147,10 @@
     guard(() => read(files, mode));
   }
 
-  const list = document.getElementById('lib-list');
-  if (list) {
-    const input = make('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) open(f, mode); } });
-    const bar = make('div', {}, [btn('Import quiz photos', () => { mode = 'quiz'; input.click(); }), btn('Import slide photos', () => { mode = 'slides'; input.click(); }), input]);
-    bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0';
-    list.before(bar);
-  }
+  const input = make('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) open(f, mode); } });
+  document.body.append(input);
+  window.iolitePhotoImport = {
+    quiz: () => { mode = 'quiz'; input.click(); },
+    slides: () => { mode = 'slides'; input.click(); }
+  };
 })();

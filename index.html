@@ -308,7 +308,7 @@ body.lr-open{overflow:hidden}
     </div>
     <div class="px-4 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">Decks</div>
     <div id="nav-decks" class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5"></div>
-    <div class="p-3 border-t border-borderSubtle shrink-0"><button id="nav-import-btn" class="w-full py-2.5 rounded-xl border border-dashed border-borderSubtle hover:border-accentIndigo text-slate-300 hover:text-white text-xs font-medium transition cursor-pointer">+ Import exam files</button><button id="nav-acct" type="button" class="nav-item" data-tip="Account &amp; sync" aria-label="Account and sync" style="position:relative"><span id="nav-av" class="sp-av" style="width:2rem;height:2rem;font-size:.8rem"></span><span class="flex-1 text-left truncate">Account &amp; sync</span><i class="sp-dot" data-dot></i></button></div>
+    <div class="p-3 border-t border-borderSubtle shrink-0"><button id="nav-import-btn" class="w-full py-2.5 rounded-xl border border-dashed border-borderSubtle hover:border-accentIndigo text-slate-300 hover:text-white text-xs font-medium transition cursor-pointer">+ Import</button><button id="nav-acct" type="button" class="nav-item" data-tip="Account &amp; sync" aria-label="Account and sync" style="position:relative"><span id="nav-av" class="sp-av" style="width:2rem;height:2rem;font-size:.8rem"></span><span class="flex-1 text-left truncate">Account &amp; sync</span><i class="sp-dot" data-dot></i></button></div>
   </nav>
 
   <!-- Top Header -->
@@ -364,7 +364,7 @@ body.lr-open{overflow:hidden}
   <section id="home-view" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
     <div class="flex items-end justify-between gap-3">
       <div><h2 class="text-2xl sm:text-3xl font-bold text-white">My Sources...</h2><p class="hidden sm:block text-slate-400 text-sm mt-1">Choose a deck to start drilling. Press <kbd>?</kbd> for shortcuts.</p></div>
-      <button id="home-upload-btn" class="shrink-0 bg-accentIndigo hover:bg-accentHover text-white font-semibold text-xs sm:text-sm px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl shadow-lg shadow-indigo-500/20 transition cursor-pointer">+ Import files</button>
+      <button id="home-upload-btn" class="shrink-0 bg-accentIndigo hover:bg-accentHover text-white font-semibold text-xs sm:text-sm px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl shadow-lg shadow-indigo-500/20 transition cursor-pointer">+ Import</button>
     </div>
     <button id="home-continue" class="hidden w-full text-left p-4 rounded-2xl border border-accentIndigo/50 bg-accentIndigo/10 hover:bg-accentIndigo/20 text-white font-semibold transition cursor-pointer"></button>
     <div id="home-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
@@ -379,7 +379,7 @@ body.lr-open{overflow:hidden}
       <datalist id="lib-courses"></datalist>
       <input id="lib-url" class="fl-b" style="cursor:text;flex:1;min-width:10rem" maxlength="300" placeholder="Source link (optional, one file only)" aria-label="Source link">
     </div>
-    <div class="fl-gen"><button id="lib-add" class="fl-b pri" type="button">Add files</button><input id="lib-file" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md" class="hidden"><span id="lib-msg" class="fl-sub" role="status" aria-live="polite"></span></div>
+    <div class="fl-gen"><button id="lib-add" class="fl-b pri" type="button">+ Import</button><input id="lib-file" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md" class="hidden"><span id="lib-msg" class="fl-sub" role="status" aria-live="polite"></span></div>
     <div id="lib-tabs" class="lib-tabs" role="tablist" aria-label="Library tabs"><button type="button" class="fl-b pri" data-libtab="notes" role="tab" aria-selected="true">Slides &amp; Notes</button><button type="button" class="fl-b" data-libtab="exam" role="tab" aria-selected="false">Quiz &amp; Exam Sources</button></div>
     <div id="lib-list" style="margin-top:.9rem"></div>
     <div class="fl-gen" style="margin-top:.6rem"><button id="lib-export" class="fl-b" type="button">Export library</button><button id="lib-import" class="fl-b" type="button">Import library</button><input id="lib-import-file" type="file" accept=".ioliteLib" class="hidden"></div>
@@ -441,7 +441,7 @@ body.lr-open{overflow:hidden}
       <div class="p-3 border-t border-borderSubtle">
         <button id="sidebar-upload-btn"
           class="w-full py-2.5 px-3 rounded-xl border border-dashed border-borderSubtle hover:border-accentIndigo text-slate-300 hover:text-white text-xs font-medium flex items-center justify-center gap-2 transition cursor-pointer">
-          <span>+ Import PDF / TXT / CSV / JSON</span>
+          <span>+ Import files or text</span>
         </button>
       </div>
     </aside>
@@ -615,12 +615,12 @@ body.lr-open{overflow:hidden}
   </div>
 
   <!-- Upload / Import Modal -->
-  <div id="upload-modal" role="dialog" aria-modal="true" aria-label="Import quiz deck" class="fixed inset-0 z-40 hidden items-center justify-center p-4 modal-backdrop">
+  <div id="upload-modal" role="dialog" aria-modal="true" aria-label="Import" class="fixed inset-0 z-40 hidden items-center justify-center p-4 modal-backdrop">
     <div class="bg-bgCard border border-borderSubtle rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <div class="p-5 border-b border-borderSubtle flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-white">Import Quiz Deck</h3>
-          <p class="text-xs text-slate-400">Parsed 100% locally in your browser. Zero uploads to any server.</p>
+          <h3 class="text-base font-bold text-white">+ Import</h3>
+          <p class="text-xs text-slate-400">Files or pasted text. Parsed 100% locally in your browser.</p>
         </div>
         <button id="close-upload-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-bgElevated transition cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -630,20 +630,46 @@ body.lr-open{overflow:hidden}
       </div>
 
       <div class="p-5 overflow-y-auto flex flex-col gap-4">
-        <!-- Deck Name Input -->
+        <!-- Name Input -->
         <div>
-          <label for="import-deck-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Deck Name (optional)</label>
+          <label for="import-deck-name" class="block text-xs font-semibold text-slate-300 mb-1.5">Name (optional)</label>
           <input id="import-deck-name" type="text" placeholder="e.g., Week 1: Full 100 MCQs"
             class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accentIndigo" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="import-type" class="block text-xs font-semibold text-slate-300 mb-1.5">Type</label>
+            <select id="import-type" class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-accentIndigo">
+              <option value="auto">Auto</option>
+              <option value="notes">Notes</option>
+              <option value="mcq">MCQ</option>
+            </select>
+          </div>
+          <div>
+            <label for="import-dest" class="block text-xs font-semibold text-slate-300 mb-1.5">Destination</label>
+            <select id="import-dest" class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-accentIndigo">
+              <option value="library">Library</option>
+              <option value="quiz">Quiz</option>
+              <option value="both">Both</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <input id="import-course" type="text" maxlength="40" placeholder="Course (optional)" aria-label="Course"
+            class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accentIndigo" />
+          <input id="import-url" type="text" maxlength="300" placeholder="Source link (optional)" aria-label="Source link"
+            class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accentIndigo" />
         </div>
 
         <!-- Drag & Drop Zone -->
         <div id="drop-zone"
           class="border-2 border-dashed border-borderSubtle hover:border-accentIndigo rounded-2xl p-6 text-center transition cursor-pointer bg-bgBase/60">
-          <input id="file-input" type="file" multiple accept=".pdf,.docx,.pptx,.txt,.csv,.json" class="hidden" />
+          <input id="file-input" type="file" multiple accept=".pdf,.docx,.pptx,.txt,.md,.csv,.json" class="hidden" />
           
-          <p class="text-sm font-semibold text-white">Drop your quiz file here, or click to browse</p>
-          <p class="text-xs text-slate-400 mt-1">Supports <span class="text-accentHover font-medium">.pdf</span> (auto-reads Answer Key), <span class="text-accentHover font-medium">.docx</span>, <span class="text-accentHover font-medium">.pptx</span>, <span class="text-accentHover font-medium">.txt</span>, <span class="text-accentHover font-medium">.csv</span>, <span class="text-accentHover font-medium">.json</span></p>
+          <p class="text-sm font-semibold text-white">Drop files here, or click to browse</p>
+          <p class="text-xs text-slate-400 mt-1">Supports <span class="text-accentHover font-medium">.pdf</span> (auto-reads Answer Key), <span class="text-accentHover font-medium">.docx</span>, <span class="text-accentHover font-medium">.pptx</span>, <span class="text-accentHover font-medium">.txt</span>, <span class="text-accentHover font-medium">.md</span>, <span class="text-accentHover font-medium">.csv</span>, <span class="text-accentHover font-medium">.json</span></p>
         </div>
 
         <div id="stage-box" class="hidden space-y-2"></div>
@@ -652,20 +678,24 @@ body.lr-open{overflow:hidden}
 
         <!-- Or Paste Raw Text -->
         <div class="flex flex-col gap-1.5">
-          <label for="raw-paste-input" class="text-xs font-semibold text-slate-300">Or paste raw MCQ text + Answer Key directly</label>
+          <label for="raw-paste-input" class="text-xs font-semibold text-slate-300">Or paste text (MCQ + answer key, Q: / A: theory, or notes)</label>
           <textarea id="raw-paste-input" rows="5"
             placeholder="1. Question text?&#10;A. Option 1&#10;B. Option 2&#10;C. Option 3&#10;D. Option 4&#10;&#10;ANSWER KEY&#10;1 B"
             class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-accentIndigo font-mono"></textarea>
         </div>
 
-        <button id="parse-theory-btn"
-          class="w-full mb-2 py-2.5 rounded-xl border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 font-semibold text-sm transition cursor-pointer">
+        <button id="parse-theory-btn" class="hidden w-full mb-2 py-2.5 rounded-xl border border-borderSubtle bg-bgElevated hover:border-accentIndigo text-slate-200 font-semibold text-sm transition cursor-pointer">
           Parse as Theory (Q: / A:) & Create Deck
         </button>
         <button id="parse-raw-btn"
           class="w-full py-2.5 rounded-xl bg-accentIndigo hover:bg-accentHover text-white font-semibold text-sm transition cursor-pointer">
-          Parse Pasted Text & Create Deck
+          Import
         </button>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          <span>Photos with AI:</span>
+          <button type="button" id="import-photo-quiz" class="px-3 py-1.5 rounded-lg border border-borderSubtle hover:border-accentIndigo text-slate-200 cursor-pointer">Quiz photos</button>
+          <button type="button" id="import-photo-slides" class="px-3 py-1.5 rounded-lg border border-borderSubtle hover:border-accentIndigo text-slate-200 cursor-pointer">Slide photos</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1347,6 +1377,13 @@ body.lr-open{overflow:hidden}
       return { questions, skipped, keyFound: questions.filter(q => q.answer).length };
     }
 
+    function parseTheoryText(rawText) {
+      return rawText.split(/^\s*Q\s*[:.]\s*/im).slice(1).map((chunk, i) => {
+        const parts = chunk.split(/^\s*A\s*[:.]\s*/im);
+        return { id: i + 1, question: parts[0].trim(), options: [], answer: '', modelAnswer: parts.slice(1).join('\n').trim() };
+      }).filter(q => q.question && q.modelAnswer);
+    }
+
     // office-start
     async function unzip(buf){ const v=new DataView(buf), u=new Uint8Array(buf), out={}; let e=u.length-22;
       while(e>=0 && v.getUint32(e,true)!==0x06054b50) e--; if(e<0) throw new Error('This file could not be opened.');
@@ -1378,13 +1415,24 @@ body.lr-open{overflow:hidden}
       return pages.map(pg=>pg.filter((l,i)=>!(edge(i,pg.length) && !/^\s*\(?[A-Ea-e][.)]/.test(l) && !/^\s*\d+\.\s/.test(l) && seen[norm(l)]>pages.length/2))); }
     // office-end
     async function handleFileUpload(file, opts = {}) {
-      const statusEl = document.getElementById('parse-status');
       const nameInput = document.getElementById('import-deck-name');
+      const dest = opts.dest || 'library', type = opts.type || 'auto';
+      const wantLib = dest === 'library' || dest === 'both';
+      const wantQuiz = dest === 'quiz' || dest === 'both';
+      const course = (opts.course || '').trim().slice(0, 40);
+      const srcUrl = (opts.srcUrl || '').trim();
+      const addToLib = async role => (await ioliteIngest.add(file, { course, srcUrl, role, onStatus: opts.onStatus, same: opts.same })).file;
 
       try {
+        if (type === 'notes' && !wantLib) return { name: file.name, error: 'Notes go to the Library. Pick Library.' };
+        if (type === 'notes') {
+          await addToLib('notes');
+          if (window.libRender) libRender();
+          return { name: file.name, source: true };
+        }
         const ext = file.name.split('.').pop().toLowerCase();
         let questions = [];
-        let keyFound = 0, skipped = [];
+        let keyFound = 0, skipped = [], theory = false;
 
         if (ext === 'json') {
           const text = await file.text();
@@ -1409,8 +1457,10 @@ body.lr-open{overflow:hidden}
           });
           keyFound = questions.length;
         } else if (ext === 'docx' || ext === 'pptx') {
-          const parsed = parseMCQText(await officeText(await file.arrayBuffer(), ext));
+          const srcText = await officeText(await file.arrayBuffer(), ext);
+          const parsed = parseMCQText(srcText);
           questions = parsed.questions; keyFound = parsed.keyFound; skipped = parsed.skipped;
+          if (!questions.length && type === 'auto') { questions = parseTheoryText(srcText); theory = questions.length > 0; }
         } else if (ext === 'pdf') {
           if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
           const buffer = await file.arrayBuffer();
@@ -1428,25 +1478,38 @@ body.lr-open{overflow:hidden}
           questions = parsed.questions;
           keyFound = parsed.keyFound;
           skipped = parsed.skipped || [];
+          if (!questions.length && type === 'auto') { questions = parseTheoryText(fullText); theory = questions.length > 0; }
         } else {
           const text = await file.text();
           const parsed = parseMCQText(text);
           questions = parsed.questions;
           keyFound = parsed.keyFound;
           skipped = parsed.skipped || [];
+          if (!questions.length && type === 'auto') { questions = parseTheoryText(text); theory = questions.length > 0; }
         }
 
-        if (!questions.length) return { name: file.name, count: 0 };
+        if (!questions.length) {
+          if (type === 'mcq' || !wantLib) return { name: file.name, count: 0 };
+          await addToLib('notes');
+          if (window.libRender) libRender();
+          return { name: file.name, source: true };
+        }
         const deckName = opts.name || (opts.single && nameInput.value.trim()) || cleanName(file.name);
         const graded = questions.filter(q => q.answer).length;
         const nums = questions.map(q => q.id).filter(Number.isFinite);
         const maxN = nums.length ? Math.max(...nums) : 0, have = new Set(nums), missing = [];
         for (let i = 1; i <= maxN; i++) if (!have.has(i)) missing.push(i);
-        addNewDeck(deckName, questions, `Parsed from ${file.name} (${graded} of ${questions.length} graded)`);
-        state.decks[0].report = { file: file.name, skipped, maxN, at: Date.now() }; state.decks[0].group = (opts.group || '').trim();
-        try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { state.decks[0].sourceHash = fh; state.decks[0].sourceFile = file.name; await ioliteStore.patchFile(fh, m => { m.role = 'exam'; }); } } catch (e) {}
-        rebuildCombos(); saveState(); renderAll();
-        return { name: file.name, count: questions.length, graded, missing, skipped, maxN };
+        let ing = null;
+        if (wantLib) { try { ing = await addToLib('exam'); } catch (e) { return { name: file.name, error: (e && e.message) || 'Could not add to Library.' }; } }
+        if (wantQuiz) {
+          addNewDeck(deckName, questions, theory ? `Theory deck (${questions.length} questions)` : `Parsed from ${file.name} (${graded} of ${questions.length} graded)`, theory ? 'theory' : undefined);
+          const d = state.decks[0];
+          d.report = { file: file.name, skipped, maxN, at: Date.now() }; d.group = (opts.group || '').trim();
+          if (ing) { d.sourceHash = ing.hash; d.sourceFile = ing.name || file.name; }
+          else try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { d.sourceHash = fh; d.sourceFile = file.name; await ioliteStore.patchFile(fh, m => { m.role = 'exam'; }); } } catch (e) {}
+          rebuildCombos(); saveState(); renderAll();
+        } else if (ing && window.libRender) libRender();
+        return { name: file.name, count: questions.length, graded, missing, skipped, maxN, theory, source: !!ing };
       } catch (err) { return { name: file.name, error: err.message }; }
     }
 
@@ -1454,17 +1517,31 @@ body.lr-open{overflow:hidden}
 
     async function handleFiles(files, opts = {}) {
       const list = [...files], st = document.getElementById('parse-status'), out = [];
+      const type = opts.type || (document.getElementById('import-type') || {}).value || 'auto';
+      const dest = opts.dest || (document.getElementById('import-dest') || {}).value || 'library';
+      const course = (opts.course != null ? opts.course : ((document.getElementById('import-course') || {}).value || '')).trim().slice(0, 40);
+      const srcUrl = (opts.srcUrl != null ? opts.srcUrl : ((document.getElementById('import-url') || {}).value || '')).trim();
       st.classList.remove('hidden');
       st.className = 'text-xs rounded-xl p-3 border bg-bgElevated border-accentIndigo/40 text-indigo-200';
-      for (let i = 0; i < list.length; i++) { const f = list[i]; st.textContent = `Reading ${f.name} (${i + 1}/${list.length})…`; out.push(await handleFileUpload(f, { single: list.length === 1 && !opts.names, name: opts.names && opts.names[i], group: opts.group })); }
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i];
+        st.textContent = `Reading ${f.name} (${i + 1}/${list.length})…`;
+        out.push(await handleFileUpload(f, { single: list.length === 1 && !opts.names, name: (opts.names && opts.names[i]) || opts.name, group: opts.group, type, dest, course, srcUrl: list.length === 1 ? srcUrl : '', onStatus: t => { st.textContent = t; }, same: (s, ff) => confirm('"' + s.name + '" is already in your library with the same page count. Is "' + ff.name + '" the same file? OK = yes (reuse it). Cancel = add it as a new file.') }));
+      }
       const lines = out.map(r => r.error ? `✗ ${escapeHtml(r.name)}: ${escapeHtml(r.error)}`
+        : r.source && !r.count ? `✓ ${escapeHtml(r.name)}: added to Library`
         : !r.count ? `✗ ${escapeHtml(r.name)}: no questions detected (needs "1." questions and "A." options)`
-        : `✓ ${escapeHtml(r.name)}: ${r.count} questions, ${r.graded} graded` + (r.graded < r.count ? ` — ${r.count - r.graded} UNGRADED (use "Add answer key" in the deck)` : '') + ` — highest Q# ${r.maxN}` + (r.missing.length ? ` — missing Q# ${r.missing.slice(0, 15).join(', ')}${r.missing.length > 15 ? '…' : ''}` : '') + (r.skipped.length ? ` — SKIPPED Q# ${r.skipped.join(', ')} (could not find options A, B, C in order)` : ''));
-      const problem = out.some(r => !r.count || r.graded < r.count || (r.missing && r.missing.length) || (r.skipped && r.skipped.length));
+        : r.theory ? `✓ ${escapeHtml(r.name)}: ${r.count} theory questions` + (r.source ? ' — added to Library too' : '')
+        : `✓ ${escapeHtml(r.name)}: ${r.count} questions, ${r.graded} graded` + (r.source ? ' — added to Library too' : '') + (r.graded < r.count ? ` — ${r.count - r.graded} UNGRADED (use "Add answer key" in the deck)` : '') + ` — highest Q# ${r.maxN}` + (r.missing.length ? ` — missing Q# ${r.missing.slice(0, 15).join(', ')}${r.missing.length > 15 ? '…' : ''}` : '') + (r.skipped.length ? ` — SKIPPED Q# ${r.skipped.join(', ')} (could not find options A, B, C in order)` : ''));
+      const problem = out.some(r => r.error || (!r.count && !r.source) || (r.count && !r.theory && (r.graded < r.count || (r.missing && r.missing.length) || (r.skipped && r.skipped.length))));
       st.className = 'text-xs rounded-xl p-3 border leading-relaxed ' + (problem ? 'bg-amber-500/10 border-amber-500/40 text-amber-200' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200');
       st.innerHTML = lines.join('<br>');
-      const ok = out.filter(r => r.count).length;
-      if (ok) { showToast(`Loaded ${ok} deck(s)`, 'success'); if (!problem) closeUploadModal(); }
+      const ok = out.filter(r => r.count && !r.error).length, src = out.filter(r => r.source && !r.error).length;
+      if (src) { try { ioliteDigest.resume(); } catch (e) {} }
+      if (out.some(r => r.source && !r.error) && window.libRender) window.libRender();
+      if (opts.pasted && out.some(r => !r.error && (r.count || r.source))) document.getElementById('raw-paste-input').value = '';
+      if (ok || src) { showToast(ok ? `Loaded ${ok} deck(s)` : 'Added to Library', 'success'); if (!problem) closeUploadModal(); }
+      return !problem && (ok > 0 || src > 0);
     }
 
     function addNewDeck(name, questions, subtitle, type) {
@@ -1491,6 +1568,10 @@ body.lr-open{overflow:hidden}
     document.getElementById('open-upload-btn').onclick = openUploadModal;
     document.getElementById('sidebar-upload-btn').onclick = openUploadModal;
     document.getElementById('close-upload-btn').onclick = closeUploadModal;
+    const openPhotoImport = m => { const p = window.iolitePhotoImport; if (!p || !p[m]) { showToast('Photo import is not loaded yet. Try again.', 'error'); return; } closeUploadModal(); p[m](); };
+    const ipq = document.getElementById('import-photo-quiz'), ips = document.getElementById('import-photo-slides');
+    if (ipq) ipq.onclick = () => openPhotoImport('quiz');
+    if (ips) ips.onclick = () => openPhotoImport('slides');
 
     document.getElementById('toggle-sidebar-btn').onclick = () => {
       const sb = document.getElementById('sidebar');
@@ -1653,35 +1734,18 @@ body.lr-open{overflow:hidden}
       if (e.dataTransfer.files.length) stageFiles(e.dataTransfer.files);
     };
 
-    document.getElementById('parse-raw-btn').onclick = () => {
+    async function importPasted() {
       const raw = document.getElementById('raw-paste-input').value.trim();
-      if (!raw) { showToast('Paste some MCQ text first.', 'warn'); return; }
-      const { questions, keyFound } = parseMCQText(raw);
-      if (!questions.length) {
-        showToast('Could not detect numbered questions (1., A., B., ...).', 'error');
-        return;
-      }
-      const deckName = document.getElementById('import-deck-name').value.trim() || 'Pasted Custom Deck';
-      addNewDeck(deckName, questions, `Pasted deck (${keyFound} answer keys matched)`);
-      document.getElementById('raw-paste-input').value = '';
-      closeUploadModal();
-      showToast(`Created "${deckName}" with ${questions.length} questions!`, 'success');
-    };
-
-    document.getElementById('parse-theory-btn').onclick = () => {
-      const raw = document.getElementById('raw-paste-input').value.trim();
-      if (!raw) { showToast('Paste some Q: / A: text first.', 'warn'); return; }
-      const questions = raw.split(/^\s*Q\s*[:.]\s*/im).slice(1).map((chunk, i) => {
-        const parts = chunk.split(/^\s*A\s*[:.]\s*/im);
-        return { id: i + 1, question: parts[0].trim(), options: [], answer: '', modelAnswer: parts.slice(1).join('\n').trim() };
-      }).filter(q => q.question && q.modelAnswer);
-      if (!questions.length) { showToast('Could not find "Q:" / "A:" pairs.', 'error'); return; }
-      const deckName = document.getElementById('import-deck-name').value.trim() || 'Pasted Theory Deck';
-      addNewDeck(deckName, questions, 'Theory deck (' + questions.length + ' questions)', 'theory');
-      document.getElementById('raw-paste-input').value = '';
-      closeUploadModal();
-      showToast('Created "' + deckName + '" with ' + questions.length + ' theory questions!', 'success');
-    };
+      if (!raw) { showToast('Paste some text first.', 'warn'); return; }
+      const name = (document.getElementById('import-deck-name').value || '').trim();
+      const fname = ((name || 'Pasted text').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Pasted text') + '.txt';
+      const file = new File([raw], fname, { type: 'text/plain' });
+      const type = (document.getElementById('import-type') || {}).value || 'auto';
+      const dest = (document.getElementById('import-dest') || {}).value || 'library';
+      await handleFiles([file], { name: name || undefined, type, dest, pasted: true, course: ((document.getElementById('import-course') || {}).value || '').trim(), srcUrl: ((document.getElementById('import-url') || {}).value || '').trim() });
+    }
+    document.getElementById('parse-raw-btn').onclick = importPasted;
+    document.getElementById('parse-theory-btn').onclick = importPasted;
 
     const $ = id => document.getElementById(id);
     function openM(id) { $(id).classList.remove('hidden'); $(id).classList.add('flex'); }
@@ -2398,13 +2462,12 @@ window.libRender = render;
         } catch (e) { msg.textContent = e.message; }
       };
       $('lib-btn').onclick = () => { $('lib-msg').textContent = ''; render(); libToggle($('lib-drawer').classList.contains('hidden')); };
-      $('lib-add').onclick = () => $('lib-file').click();
-      $('lib-file').onchange = async e => {
-        const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
-        $('lib-add').disabled = true;
-        const r = await ioliteIngest.addMany(fs, { course: $('lib-course').value.trim().slice(0, 40), srcUrl: fs.length === 1 ? $('lib-url').value.trim() : '', onStatus: t => { $('lib-msg').textContent = t; }, same: (s, f) => confirm('"' + s.name + '" is already in your library with the same page count. Is "' + f.name + '" the same file? OK = yes (reuse it). Cancel = add it as a new file.') });
-        $('lib-add').disabled = false; $('lib-url').value = ''; $('lib-msg').textContent = r.summary; render(); ioliteDigest.resume();
+      $('lib-add').onclick = () => {
+        const c = ($('lib-course').value || '').trim(); if (c && $('import-course')) $('import-course').value = c;
+        const u = ($('lib-url').value || '').trim(); if (u && $('import-url')) $('import-url').value = u;
+        openUploadModal();
       };
+      $('lib-file').onchange = null;
       $('lib-tabs').onclick = e => { const b = e.target.closest('[data-libtab]'); if (!b) return; libTab = b.dataset.libtab === 'exam' ? 'exam' : 'notes'; libSel.clear(); render(); };
       $('lib-list').onclick = async e => {
         const ck = e.target.closest('[data-sel]'); if (ck) { const h = ck.dataset.sel; if (ck.checked) libSel.add(h); else libSel.delete(h); updateBar(); return; }
@@ -3072,7 +3135,9 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     G('stage-cancel').onclick=function(){staged=[];renderStage()};
     G('stage-go').onclick=function(){
       var names=staged.map(function(f,i){var el=box.querySelector('[data-sname="'+i+'"]');return (el&&el.value.trim())||cleanName(f.name)});
-      var grp=(G('stage-group').value||'').trim(),list=staged;staged=[];renderStage();handleFiles(list,{names:names,group:grp});
+      var grp=(G('stage-group').value||'').trim(),list=staged;staged=[];renderStage();
+      var type=(G('import-type')||{}).value||'auto',dest=(G('import-dest')||{}).value||'library',course=((G('import-course')||{}).value||'').trim().slice(0,40),srcUrl=(G('import-url')||{}).value||'';
+      handleFiles(list,{names:names,group:grp,type:type,dest:dest,course:course,srcUrl:list.length===1?srcUrl:''});
     };
   }
 
