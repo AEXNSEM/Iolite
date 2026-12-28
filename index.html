@@ -1106,7 +1106,7 @@ body.lr-open{overflow:hidden}
       document.getElementById('stat-score').textContent = `${scorePct}%`;
       document.getElementById('stat-streak').textContent = String(prog.streak);
       document.getElementById('stat-progress').textContent = `${answeredCount} / ${total}`; { const ns = deck.questions.map(q => q.id).filter(Number.isFinite), lo = ns.length ? Math.min(...ns) : 1, hi = ns.length ? Math.max(...ns) : total; document.getElementById('toggle-nav-btn').textContent = 'Grid'; }
-      { const rb = document.getElementById('resume-btn'); if (rb) rb.classList.toggle('hidden', !prog.resume); }
+      { const rb = document.getElementById('resume-btn'); if (rb) { rb.classList.toggle('hidden', !prog.resume); rb.textContent = prog.loop ? '✕ Exit retry' : '▶ Continue'; } }
       document.getElementById('missed-count').textContent = missedIndices.length;
       document.getElementById('progress-bar-fill').style.width = `${total ? (answeredCount / total) * 100 : 0}%`;
 
@@ -1141,14 +1141,15 @@ body.lr-open{overflow:hidden}
       const q = deck.questions[actualQIdx];
       if (!q) return;
 
-      document.getElementById('question-number-label').textContent =
+      const loop = prog.loop;
+      document.getElementById('question-number-label').textContent = loop ? `Clear your mistakes • ${orderLen} left` :
         `${prog.missedOnly ? 'Missed Review • ' : ''}Question ${prog.currentIdx + 1} of ${orderLen}`;
       document.getElementById('question-text').innerHTML = formatMathText(q.question);
 
       // Render Options
       const optionsContainer = document.getElementById('options-container');
       optionsContainer.innerHTML = '';
-      const userAnswer = prog.answers[actualQIdx];
+      const userAnswer = loop ? (loop.at === actualQIdx ? loop.pick : '') : prog.answers[actualQIdx];
       const showFeedback = prog.mode === 'instant' && Boolean(userAnswer);
 
       q.options.forEach((optText, i) => {
@@ -1199,6 +1200,7 @@ body.lr-open{overflow:hidden}
           <div class="font-bold mb-1">${!q.answer ? 'No answer key for this question — not graded' : isRight ? '✓ Correct!' : `✗ Incorrect — Correct answer is ${q.answer}`}</div>
           ${q.explanation ? `<div class="text-slate-300 text-xs sm:text-sm">${formatMathText(q.explanation)}</div>` : ''}
           ${q.why ? Object.entries(q.why).map(([k, v]) => `<div class="text-xs sm:text-sm text-slate-300 mt-1"><b>${escapeHtml(k)}</b> — ${formatMathText(String(v))}</div>`).join('') : ''}
+          ${q.answer && userAnswer !== q.answer ? '<button type="button" onclick="ioliteWhy()" class="mt-2 px-4 py-2 rounded-lg border border-accentIndigo bg-accentIndigo/20 text-slate-100 text-sm font-semibold cursor-pointer">Why?</button>' : ''}
           <div id="ai-panel"></div>
           ${!q.answer ? `<div class="flex flex-wrap gap-2 mt-2 items-center text-xs">Set the correct answer: ${q.options.map(o => `<button data-setans="${o[0]}" class="px-3 py-1 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo font-bold cursor-pointer">${o[0]}</button>`).join('')}</div>` : ''}
         `;
@@ -1218,6 +1220,9 @@ body.lr-open{overflow:hidden}
         nextBtn.textContent = 'Next Question →';
         gradeBtn.classList.toggle('hidden', prog.mode !== 'exam');
       }
+      nextBtn.disabled = Boolean(loop) && !userAnswer;
+      nextBtn.style.opacity = nextBtn.disabled ? '.45' : '';
+      if (loop) { nextBtn.textContent = 'Next →'; document.getElementById('prev-btn').disabled = true; }
     }
 
     function renderTheory(deck, prog, idx, q) {
@@ -1274,7 +1279,7 @@ body.lr-open{overflow:hidden}
       grid.innerHTML = '';
       prog.order.forEach((actualIdx, pos) => {
         const q = deck.questions[actualIdx];
-        const chosen = prog.answers[actualIdx];
+        const chosen = prog.loop ? '' : prog.answers[actualIdx];
         let cls = 'bg-bgElevated border-borderSubtle text-slate-400 hover:border-slate-400';
         if (chosen) {
           if (prog.mode === 'instant') {
@@ -1289,6 +1294,7 @@ body.lr-open{overflow:hidden}
         const b = document.createElement('button');
         b.className = `h-8 rounded-lg border text-xs font-semibold transition cursor-pointer ${cls} ${activeRing}`;
         b.textContent = pos + 1;
+        b.disabled = Boolean(prog.loop);
         b.onclick = () => {
           prog.currentIdx = pos;
           prog.finished = false;
@@ -1304,6 +1310,10 @@ body.lr-open{overflow:hidden}
       const prog = getDeckProgress(deck.id);
       const q = deck.questions[actualQIdx];
       if (!q) return;
+      const autoNext = () => { if (settings.autoAdvance && prog.mode === 'instant' && q.answer && letter === q.answer) setTimeout(() => { if (state.activeDeckId === deck.id && prog.order[prog.currentIdx] === actualQIdx) document.getElementById('next-btn').click(); }, 900); };
+
+      // Retry round: picks stay out of prog.answers, so the first-try score is kept
+      if (prog.loop) { prog.loop.at = actualQIdx; prog.loop.pick = letter; saveState(); renderQuiz(); autoNext(); return; }
 
       const wasAnswered = Boolean(prog.answers[actualQIdx]);
       prog.answers[actualQIdx] = letter;
@@ -1317,9 +1327,7 @@ body.lr-open{overflow:hidden}
       saveState();
       renderQuiz();
       renderDeckSelectors();
-      if (settings.autoAdvance && prog.mode === 'instant' && q.answer && letter === q.answer) {
-        setTimeout(() => { if (state.activeDeckId === deck.id && prog.order[prog.currentIdx] === actualQIdx) document.getElementById('next-btn').click(); }, 900);
-      }
+      autoNext();
     }
 
     // =========================================================================
@@ -1742,6 +1750,7 @@ body.lr-open{overflow:hidden}
 
     document.getElementById('toggle-mode-btn').onclick = () => {
       const prog = getDeckProgress(state.activeDeckId);
+      if (prog.loop) { showToast('Exit the retry round first.', 'warn'); return; }
       prog.mode = prog.mode === 'instant' ? 'exam' : 'instant';
       saveState();
       renderQuiz();
@@ -1772,6 +1781,7 @@ body.lr-open{overflow:hidden}
       prog.mode = r.mode || 'instant';
       prog.finished = !!r.fin;
       prog.missedOnly = false;
+      delete prog.loop;
       delete prog.resume;
       saveState();
       renderQuiz();
@@ -1779,16 +1789,16 @@ body.lr-open{overflow:hidden}
     }
     document.getElementById('resume-btn').onclick = () => resumeFromReview();
 
+    function missedList(deck, prog) {
+      return prog.order.filter(i => { const q = deck.questions[i], c = prog.answers[i]; return q && q.answer && q.options.length && c && c !== q.answer; });
+    }
+
     function retryMissed() {
       const deck = getActiveDeck();
       const prog = getDeckProgress(deck.id);
-      const missed = [];
-      Object.entries(prog.answers).forEach(([idxStr, chosen]) => {
-        const idx = Number(idxStr);
-        if (deck.questions[idx] && deck.questions[idx].answer && chosen !== deck.questions[idx].answer) {
-          missed.push(idx);
-        }
-      });
+      if (prog.loop) return;
+      // From a finished or partial review, look at the full original order
+      const missed = missedList(deck, prog.resume ? { order: prog.resume.order, answers: prog.answers } : prog);
       if (!missed.length) {
         showToast('No missed questions to review right now!', 'warn');
         return;
@@ -1798,10 +1808,11 @@ body.lr-open{overflow:hidden}
       prog.order = missed;
       prog.currentIdx = 0;
       prog.missedOnly = true;
+      prog.loop = { at: -1, pick: '' };
       prog.finished = false;
       saveState();
       renderQuiz();
-      showToast(`Reviewing ${missed.length} missed question(s). Press Continue to go back.`, 'info');
+      showToast(`${missed.length} missed question(s). Each one returns until you get it right.`, 'info');
     }
 
     document.getElementById('toggle-nav-btn').onclick = () => {
@@ -1853,13 +1864,27 @@ body.lr-open{overflow:hidden}
 
     document.getElementById('next-btn').onclick = () => {
       const prog = getDeckProgress(state.activeDeckId);
-      if (prog.currentIdx < prog.order.length - 1) {
+      const deck = getActiveDeck(), loop = prog.loop;
+      if (loop) {
+        const idx = prog.order[prog.currentIdx], q = deck.questions[idx];
+        if (q && (loop.at !== idx || !loop.pick)) return;
+        prog.order.splice(prog.currentIdx, 1);
+        if (q && loop.pick !== q.answer) prog.order.push(idx);
+        loop.at = -1; loop.pick = '';
+        if (prog.currentIdx >= prog.order.length) prog.currentIdx = 0;
+        if (!prog.order.length) { resumeFromReview(); showToast('All mistakes cleared.'); return; }
+      } else if (prog.currentIdx < prog.order.length - 1) {
         prog.currentIdx++;
       } else if (prog.resume) {
         resumeFromReview();
         return;
       } else {
         prog.finished = true;
+        if (prog.mode === 'instant' && missedList(deck, prog).length) {
+          saveState();
+          retryMissed();
+          return;
+        }
       }
       saveState();
       renderQuiz();
@@ -2166,7 +2191,7 @@ body.lr-open{overflow:hidden}
         const actualIdx = prog.order[prog.currentIdx];
         const q = deck.questions[actualIdx];
         if (q && q.options.length >= (letter.charCodeAt(0) - 64)) {
-          if (!(prog.mode === 'instant' && prog.answers[actualIdx])) {
+          if (!(prog.mode === 'instant' && (prog.loop ? prog.loop.at === actualIdx : prog.answers[actualIdx]))) {
             selectOption(actualIdx, letter);
           }
         }
@@ -3439,9 +3464,9 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   function cset(k,v){try{var o=JSON.parse(ls(CACHE)||'{}'),ks=Object.keys(o);if(ks.length>400)delete o[ks[0]];o[k]=v;ls(CACHE,JSON.stringify(o))}catch(e){}}
   function ctx(){
     var d=getActiveDeck();if(!d)return null;var p=getDeckProgress(d.id),qi=p.order[p.currentIdx],q=d.questions[qi];if(!q)return null;
-    var ch=p.answers[qi]||'',useSrc=ls('iolite_ai_src')!=='0'&&window.ioliteSrc&&ioliteSrc.count();return {q:q,chosen:ch,key:d.id+'|'+q.id+'|'+qi+'|'+ch,ck:hash(q.question+q.options.join('|'))+'|'+(q.answer||'')+'|'+ch+(useSrc?'|s'+ioliteSrc.sig():'')};
+    var ch=(p.loop?(p.loop.at===qi?p.loop.pick:''):p.answers[qi])||'',useSrc=ls('iolite_ai_src')!=='0'&&window.ioliteSrc&&ioliteSrc.count();return {q:q,chosen:ch,key:d.id+'|'+q.id+'|'+qi+'|'+ch,ck:hash(q.question+q.options.join('|'))+'|'+(q.answer||'')+'|'+ch+(useSrc?'|s'+ioliteSrc.sig():'')};
   }
-  function ctxText(c){var q=c.q;return 'Question: '+q.question+'\n'+q.options.join('\n')+'\nAnswer key: '+(q.answer||'not available')+'\nStudent chose: '+(c.chosen||'(nothing yet)')+(q.answer&&c.chosen?(c.chosen===q.answer?' (correct)':' (wrong)'):'')}
+  function ctxText(c){var q=c.q;return 'Question: '+q.question+'\n'+q.options.join('\n')+'\nAnswer key: '+(q.answer||'not available')+'\nStudent chose: '+(c.chosen||'(nothing yet)')+(q.answer&&c.chosen?(c.chosen===q.answer?' (correct)':' (wrong)'):'')+(q.explanation?'\nExplanation given: '+q.explanation:'')+(q.page?'\nSource page: '+q.page:'')}
   function fmt(t){return formatMathText(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
   function autoOn(){return ls('iolite_ai_auto')==='1'}
   function call(hist){
@@ -3464,6 +3489,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
       .then(function(){busy[c.key]=false;refresh()});
   }
   function refresh(){var c=ctx();if(c)render(c)}
+  window.ioliteWhy=function(){var c=ctx(),box=G('ai-panel');if(!c||!box)return;if(ls(KEY)&&!busy[c.key]&&!(chats[c.key]&&chats[c.key].length)){errs[c.key]='';send(c,null)}box.scrollIntoView({behavior:'smooth',block:'nearest'})};
   function srcToggle(){if(!(window.ioliteSrc&&ioliteSrc.count()>0))return '';return ' <label class="ai-src-l"><input type="checkbox" id="ai-src"'+(ls('iolite_ai_src')==='0'?'':' checked')+'> Use my sources ('+ioliteSrc.count()+')</label>'}
   function render(c){
     var box=G('ai-panel');if(!box)return;
