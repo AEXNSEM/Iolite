@@ -467,5 +467,13 @@
     r.summary = [r.ok && r.ok + ' added', r.scan && r.scan + ' scanned (no text, view only)', r.dup && r.dup + ' already in library', r.errs.join(' · ')].filter(Boolean).join(' · ') || 'Nothing added.';
     return r;
   }
-  window.ioliteIngest = { PART, kindOf, add, addMany };
+  // Rebuilds page images for a file whose original arrived from the cloud.
+  async function reimage(h) {
+    const st = S(), f = await st.getFile(h), blob = await st.getBlob(h);
+    if (!f || !blob || !['pdf', 'pptx', 'docx'].includes(f.kind) || Object.keys(f.pageImgs || {}).length) return;
+    const x = finish(await parse(new File([blob], f.name), f.kind));
+    for (const im of x.store) await st.putImg(im.id, im.blob, { file: h, slide: im.slide, w: im.w, h: im.h });
+    await st.patchFile(h, m => { m.pageImgs = x.pageImgs; });
+  }
+  window.ioliteIngest = { PART, kindOf, add, addMany, reimage };
 })();

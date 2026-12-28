@@ -1,0 +1,31 @@
+{
+	"name": "iolite-files",
+	"main": "index.js",
+	"compatibility_date": "2026-12-01",
+	"r2_buckets": [
+		{
+			"binding": "BUCKET",
+			"bucket_name": "iolite-originals"
+		},
+		{
+			"bucket_name": "iolite-originals",
+			"binding": "iolite_originals"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "QUOTA",
+				"class_name": "Quota"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"Quota"
+			]
+		}
+	]
+}

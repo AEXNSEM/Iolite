@@ -13,9 +13,9 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - `digest.js`: Gemini part summaries cached in `files[hash].parts[i].digest`; `window.ioliteDigest`.
 - `learn.js`: "Learn more" text panel: Wikipedia summary with IndexedDB cache, Scholar link, optional AI explain.
 - `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
-- `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore.
+- `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore, and backs up originals to the Cloudflare Worker `iolite-files` via `FILES_URL`. `worker/index.js`, `worker/wrangler.jsonc`: Worker `iolite-files` with R2 bucket `iolite-originals` and a quota Durable Object; do not commit `worker/.wrangler` or `iolite-r2.patch`.
 - `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
-- `sw.js`: service worker; network-first app shell cache `iolite-s63`, cache-first fonts/Firebase SDK.
+- `sw.js`: service worker; network-first app shell cache `iolite-s64`, cache-first fonts/Firebase SDK.
 - `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`.
 - `data/manifest.json`, `data/wassce/`: published question-bank bundles (build output, do not edit by hand; edit `data-src/`).
 - `tests/smoke.spec.js`: Playwright smoke test for app shell and Library tab.
@@ -46,7 +46,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - Gemini key stays in localStorage only; never commit or sync credentials.
 
 ## Current State
-- *Done:* Base quiz app, Library, reader, cloud/library sync, PWA caching and Question Bank view are in place.
+- *Done:* Base quiz app, Library, reader, cloud/library sync (text in Firestore, originals in Worker/R2), PWA caching and Question Bank view are in place.
 - *Done:* Unified import modal handles files/pasted text/photos with type and destination; question imports go through review before saving.
 - *Done:* Topic-based quiz generation for PPTX, generated slides and text-light PDFs; text-heavy PDFs keep content-based questions with page refs.
 - *Done:* Deck origin badges link to source; Home shows manifest subjects as Question Bank cards; Library reader can flag and remove flagged images.

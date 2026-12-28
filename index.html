@@ -2704,7 +2704,7 @@ body.lr-open{overflow:hidden}
         const sel = fsCache.filter(f => libSel.has(f.hash));
         if ($('lib-view').classList.contains('hidden') || !sel.length) { bar.classList.add('hidden'); bar.innerHTML = ''; document.body.classList.remove('lib-actions'); return; }
         const one = sel.length === 1;
-        bar.innerHTML = (one ? '<button type="button" class="fl-b" data-bar="open">Open</button><button type="button" class="fl-b" data-bar="quiz">Make quiz</button><button type="button" class="fl-b" data-bar="slides">Make slides</button>' : '<button type="button" class="fl-b" data-bar="quiz">Make quiz</button>') + '<button type="button" class="fl-b" data-bar="source">Use as source</button><button type="button" class="fl-b" data-bar="delete">Delete</button>';
+        bar.innerHTML = (one ? '<button type="button" class="fl-b" data-bar="open">Open</button><button type="button" class="fl-b" data-bar="quiz">Make quiz</button><button type="button" class="fl-b" data-bar="slides">Make slides</button>' : '<button type="button" class="fl-b" data-bar="quiz">Make quiz</button>') + '<button type="button" class="fl-b" data-bar="source">Use as source</button>' + (one ? '<button type="button" class="fl-b" data-bar="save">Download</button>' : '') + '<button type="button" class="fl-b" data-bar="delete">Delete</button>';
         bar.classList.remove('hidden'); document.body.classList.add('lib-actions');
       }
 window.libRender = render;
@@ -2754,6 +2754,17 @@ window.libRender = render;
         const b = e.target.closest('[data-bar]'); if (!b) return;
         const act = b.dataset.bar, sel = fsCache.filter(f => libSel.has(f.hash)); if (!sel.length) return;
         if (act === 'open') { if (sel.length === 1) { libToggle(true); libOpenFile(sel[0].hash); } return; }
+        if (act === 'save') {
+          const h = sel[0].hash;
+          try {
+            if (window.ioliteLibSync && ioliteLibSync.fetchOriginal) { $('lib-msg').textContent = 'Getting file…'; await ioliteLibSync.fetchOriginal(h); }
+            const blob = await ioliteStore.getBlob(h);
+            if (!blob) { $('lib-msg').textContent = 'The original is not available yet.'; return; }
+            const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = sel[0].kind === 'gen' ? sel[0].name + '.md' : sel[0].name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+            $('lib-msg').textContent = ''; render();
+          } catch (x) { $('lib-msg').textContent = x.message; }
+          return;
+        }
         if (act === 'source') { sel.forEach(f => { if (!f.scan) ioliteSrc.set(f.hash, true); }); return; }
         if (act === 'delete') {
           askConfirm('Remove ' + (sel.length === 1 ? 'file' : sel.length + ' files') + ' from library?', 'The file' + (sel.length === 1 ? ', its' : 's, their') + ' text and images are deleted from this device only. While you are signed in, the synced copy is removed from the cloud too.', async () => { try { for (const f of sel) { await ioliteStore.delFile(f.hash); if (window.ioliteLibSync) ioliteLibSync.remove(f.hash); } } catch (x) { $('lib-msg').textContent = x.message; } sel.forEach(f => libSel.delete(f.hash)); render(); });
@@ -3063,7 +3074,8 @@ window.libRender = render;
         if (on) { list(); el.focus(); } else { reset(); $('lib-btn').focus(); }
       };
       window.libOpenFile = async h => {
-        const f = await ioliteStore.getFile(h); if (!f) return;
+        let f = await ioliteStore.getFile(h); if (!f) return;
+        if (f.noBlob && window.ioliteLibSync && ioliteLibSync.fetchOriginal) { $('lib-msg').textContent = 'Downloading original…'; try { if (await ioliteLibSync.fetchOriginal(h)) f = await ioliteStore.getFile(h); $('lib-msg').textContent = ''; } catch (e) { $('lib-msg').textContent = e.message; } }
         reset(); const my = tok; cur = f; hash = h; pg = openPg || savedPage(h) || 1; openPg = 0; zoom = 1; pdfRec = f.kind === 'pdf'; lastRefKey = '';
         $('ld-list').classList.add('hidden'); $('ld-view').classList.remove('hidden'); $('lv-back').classList.remove('hidden'); $('ld-title').textContent = f.name;
         paint();

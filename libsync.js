@@ -8,6 +8,9 @@ const FILE_TEXT_MAX = 6 * 1024 * 1024;
 const PULL_GAP = 10 * 60 * 1000;
 const COL = 'lib', SUB = 't', VER = 1;
 const LS_TOMB = 'iolite_lib_tomb', LS_UPD = 'iolite_lib_remote_upd', LS_BYTES = 'iolite_lib_cloud_bytes';
+// Worker address from `wrangler deploy`, no trailing slash. Empty = original-file sync off.
+const FILES_URL = 'https://iolite-files.nigreseyervin38.workers.dev';
+const LS_OWN = 'iolite_lib_owner', LS_ORIG = 'iolite_lib_orig';
 const TE = new TextEncoder(), TD = new TextDecoder();
 const bsz = s => TE.encode(s).length;
 
@@ -77,6 +80,32 @@ function start() {
   const sameJ = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
   const updOf = f => Math.max(Number(f.added) || 0, Number(f.roleAt) || 0, ...(Array.isArray(f.parts) ? f.parts : []).map(p => Number((p && p.at) || 0)));
   const isQuota = e => /full|quota/i.test((e && e.message) || '');
+  const mine = uid => { try { const o = localStorage.getItem(LS_OWN); if (!o) localStorage.setItem(LS_OWN, uid); return !o || o === uid; } catch (e) { return true; } };
+  const forget = h => { const o = readJ(LS_ORIG, {}); delete o[h]; writeJ(LS_ORIG, o); };
+  const api = async (method, h, body) => fetch(FILES_URL + '/f/' + h, { method, body, headers: { Authorization: 'Bearer ' + await window.ioliteUser.getIdToken() } });
+  const tried = new Set();
+  let backing = false;
+  async function backup(F, uid) {
+    if (!FILES_URL || backing) return '';
+    backing = true;
+    try {
+      for (const f of await S().listFiles()) {
+        const h = f && f.hash;
+        if (!h || f.noBlob || tried.has(h) || readJ(LS_ORIG, {})[h] || !(h in readJ(LS_UPD, {}))) continue;
+        const d = await F.getDoc(docOf(F, uid, h));
+        if (!d.exists() || d.data().del) continue;
+        const blob = await S().getBlob(h);
+        if (!blob || (await S().hash(blob)) !== h) continue;
+        tried.add(h);
+        const r = await api('PUT', h, blob);
+        if (r.status === 200 || r.status === 201) { const o = readJ(LS_ORIG, {}); o[h] = 1; writeJ(LS_ORIG, o); }
+        else if (r.status === 507) return 'Cloud file space is full.';
+        else if (r.status === 429) return 'Upload limit reached. Try again later.';
+      }
+      return '';
+    } catch (e) { return 'Some files were not uploaded.'; }
+    finally { backing = false; }
+  }
 
   let state = 'idle', msg = 'Cloud library: sign in to sync', busy = false, lastRun = 0, db = null, fnsP = null;
 
@@ -104,11 +133,13 @@ function start() {
   const dropTomb = h => writeJ(LS_TOMB, readJ(LS_TOMB, []).filter(x => x !== h));
 
   async function delCloud(F, uid, h) {
+    if (FILES_URL) { const r = await api('DELETE', h); if (!r.ok) throw new Error('File delete failed'); }
     const cs = await F.getDocs(F.collection(db, 'users', uid, COL, h, SUB));
     const refs = [];
     cs.forEach(d => refs.push(d.ref));
     for (const r of refs) await F.deleteDoc(r);
-    await F.deleteDoc(docOf(F, uid, h));
+    await F.setDoc(docOf(F, uid, h), { del: Date.now() });
+    forget(h);
   }
 
   async function pushFile(F, uid, f, remoteMeta) {
@@ -164,6 +195,7 @@ function start() {
     if (busy) return;
     const uid = uidOf();
     if (!uid) { setStatus('signedout', 'Cloud library: sign in to sync'); return; }
+    if (!mine(uid)) { setStatus('error', "This device's library is linked to another account."); return; }
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { setStatus('offline', 'Cloud library: offline. It will sync when you are back online.'); return; }
     if (!manual && lastRun && Date.now() - lastRun < PULL_GAP) return;
     busy = true;
@@ -174,7 +206,7 @@ function start() {
       const S1 = S();
       const map = readJ(LS_UPD, {});
       for (const h of readJ(LS_TOMB, []).slice()) {
-        try { await delCloud(F, uid, h); dropTomb(h); } catch (e) {}
+        try { if (await S1.getFile(h)) { dropTomb(h); continue; } await delCloud(F, uid, h); dropTomb(h); } catch (e) {}
       }
       const snap = await F.getDocs(colOf(F, uid));
       const remote = new Map(), tomb = readJ(LS_TOMB, []);
@@ -182,7 +214,12 @@ function start() {
       const files = await S1.listFiles();
       for (const f of files) {
         if (!f || !f.hash) continue;
-        const r = remote.get(f.hash) || null;
+        let r = remote.get(f.hash) || null;
+        if (r && r.del) {
+          remote.delete(f.hash);
+          if ((Number(f.added) || 0) <= r.del) { await S1.delFile(f.hash, true); forget(f.hash); continue; }
+          r = null;
+        }
         if (decide({ upd: updOf(f) }, r ? { upd: Number(r.upd) || 0 } : null) !== 'push') continue;
         const out = await pushFile(F, uid, f, r);
         remote.delete(f.hash);
@@ -193,6 +230,7 @@ function start() {
       }
       for (const entry of remote) {
         const h = entry[0], meta = entry[1] || {};
+        if (meta.del) continue;
         const local = files.find(x => x && x.hash === h) || null;
         if (local && decide({ upd: updOf(local) }, { upd: Number(meta.upd) || 0 }) !== 'pull') continue;
         try {
@@ -206,7 +244,8 @@ function start() {
         }
       }
       writeJ(LS_BYTES, bytes);
-      if (stopped) setStatus('error', stopped);
+      const full = await backup(F, uid);
+      if (stopped || full) setStatus('error', stopped || full);
       else if (skipped) setStatus('idle', 'Cloud library: ' + skipped + ' file(s) too large to sync. ' + mb(bytes) + ' of text synced.');
       else setStatus('idle', 'Cloud library: synced. ' + mb(bytes) + ' of text.');
       try { if (typeof window.libRender === 'function') window.libRender(); } catch (e) {}
@@ -226,7 +265,7 @@ function start() {
       timer = setTimeout(async () => {
         try {
           const uid = uidOf();
-          if (!uid || busy || !window.ioliteStore) return;
+          if (!uid || !mine(uid) || busy || !window.ioliteStore) return;
           if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
           const F = await sdk();
           const map = readJ(LS_UPD, {});
@@ -235,6 +274,8 @@ function start() {
             if (!f || !f.hash) continue;
             const u = updOf(f);
             if (!u || u <= (Number(map[f.hash]) || 0)) continue;
+            const d = await F.getDoc(docOf(F, uid, f.hash));
+            if (d.exists() && d.data().del >= (Number(f.added) || 0)) continue;
             const out = await pushFile(F, uid, f, null);
             if (out.skipped) continue;
             bytes += out.bytes;
@@ -243,6 +284,8 @@ function start() {
             moved = true;
           }
           if (moved) { writeJ(LS_BYTES, bytes); setStatus('idle', 'Cloud library: synced. ' + mb(bytes) + ' of text.'); }
+          const full = await backup(F, uid);
+          if (full) setStatus('error', full);
         } catch (e) {}
       }, 3000);
     };
@@ -267,13 +310,27 @@ function start() {
     remove: async h => {
       try {
         if (!h) return;
-        addTomb(h);
         const uid = uidOf();
+        if (uid && !mine(uid)) return;
+        addTomb(h);
         if (!uid) return;
         const F = await sdk();
         await delCloud(F, uid, h);
         dropTomb(h);
       } catch (e) {}
+    },
+    fetchOriginal: async h => {
+      if (!FILES_URL || !uidOf() || !navigator.onLine) return false;
+      const f = await S().getFile(h);
+      if (!f || !f.noBlob) return false;
+      if (!(await S().canStore(f.size || 0))) throw new Error('Not enough device storage.');
+      const r = await api('GET', h);
+      if (!r.ok) return false;
+      const blob = await r.blob();
+      if ((await S().hash(blob)) !== h) throw new Error('Download was incomplete. Try again.');
+      await S().restoreBlob(h, blob);
+      try { await window.ioliteIngest.reimage(h); } catch (e) {}
+      return true;
     },
     status: () => ({ state, msg, at: lastRun, bytes: Number(readJ(LS_BYTES, 0)) || 0 })
   };
