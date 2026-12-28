@@ -1540,7 +1540,7 @@ body.lr-open{overflow:hidden}
       const forceTheory = type === 'theory' || type === 'essay';
       const course = (opts.course || '').trim().slice(0, 40);
       const srcUrl = (opts.srcUrl || '').trim();
-      const addToLib = async role => (await ioliteIngest.add(file, { course, srcUrl, role, onStatus: opts.onStatus, same: opts.same })).file;
+      const addToLib = async role => { const r = await ioliteIngest.add(file, { course, srcUrl, role, onStatus: opts.onStatus, same: opts.same }); if (!r.dup && !r.scan) (window.ioNewFiles || (window.ioNewFiles = new Set())).add(r.file.hash); return r.file; };
       const defName = opts.name || (opts.single && nameInput.value.trim()) || cleanName(file.name);
       const isImage = /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
       const ctxBase = { type, wantLib, wantQuiz, forceTheory, group: opts.group, defName, skipped: [], canLib: !isImage, addToLib };
@@ -2632,6 +2632,7 @@ body.lr-open{overflow:hidden}
         }).join('') : (fs.length ? '<div class="lib-empty fl-sub">No files in this filter.</div>' : '');
         const lost = new Map(); if (libTab !== 'notes') state.decks.forEach(d => { if (d.combo || d.isSample) return; const src = deckSourceLabel(d); if (src && !lost.has(src) && !fs.some(f => f.hash === d.sourceHash || f.name === src)) lost.set(src, d.id); });
         if (lost.size) { if (!tabFs.length) L.innerHTML = ''; L.insertAdjacentHTML('beforeend', [...lost].map(([n, id]) => '<div class="lib-row"><button type="button" class="lib-hit" style="flex:1 1 12rem" data-lrdeck="' + E(id) + '"><b>' + E(n) + '</b><span class="fl-sub">Original file not in Library. Tap to open its quiz.</span></button><span class="lib-role" style="cursor:default">QUIZ</span></div>').join('')); }
+        if (window.ioTagBars) window.ioTagBars();
         findApply();
         L.querySelectorAll('[data-fail]').forEach(n => { const f = fs.find(x => x.hash === n.dataset.fail), p = f && f.parts.find(x => x.st === 'error'); if (!p) { n.remove(); return; } n.textContent = p.err ? 'Summary failed: ' + String(p.err).slice(0, 120) : 'Summary failed. Tap Retry summary.'; });
         D.innerHTML = fs.map(f => '<div class="lib-row lib-compact"><b>' + E(f.name) + '</b><span class="lib-btns">' + sourceToggle(f) + '<button class="fl-b" type="button" data-open="' + E(f.hash) + '">Open</button></span></div>').join('');
@@ -3979,6 +3980,56 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     finally { busy = false; }
   }
 
+  // One-tap tag suggestion for files added in this session. File-level refs are 'f:<hash>'.
+  const info = new Map();
+  const fresh = () => window.ioNewFiles || (window.ioNewFiles = new Set());
+  const courseFor = f => f.course || localStorage.getItem('iolite_course_' + f.hash) || 'General';
+  async function suggest(hash) {
+    const s = info.get(hash) || {}; if (s.busy) return;
+    info.set(hash, { busy: true }); bars();
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const f = (await ioliteStore.listFiles()).find(x => x.hash === hash), pages = ((await ioliteStore.getText(hash)) || []).map(p => String(p || ''));
+      const text = pages.join('\n').trim().slice(0, 3500); if (!f || !text) throw new Error('No text to read in this file.');
+      const heads = pages.map(p => (p.trim().split('\n')[0] || '').slice(0, 80)).filter(Boolean).slice(0, 40).join('\n').slice(0, 1200);
+      const known = T().filter(t => t.course === courseFor(f)).map(t => t.name).slice(0, 40);
+      const raw = await gemGen({ kind: 'bulk', signal: ctl.signal, prompt: 'Suggest 3 to 5 concise, general academic topic tags for this study file. Reuse an existing tag when it means the same thing. Reply with only a JSON array of strings.\nExisting tags: ' + JSON.stringify(known) + '\nFile name: ' + f.name + '\nHeadings:\n' + heads + '\nStart of text:\n' + text });
+      const a = JSON.parse(raw), tags = [];
+      (Array.isArray(a) ? a : []).forEach(x => { const n = typeof x === 'string' ? x.trim().slice(0, 60) : ''; if (n && !tags.some(t => t.toLowerCase() === n.toLowerCase())) tags.push(n); });
+      if (!tags.length) throw new Error('No tags came back. Try again.');
+      info.set(hash, { tags: tags.slice(0, 5) });
+    } catch (e) { info.set(hash, { msg: e && e.name === 'AbortError' ? 'That took too long.' : (e && e.message) || 'Could not suggest tags.' }); }
+    finally { clearTimeout(timer); bars(); }
+  }
+  async function keep(hash) {
+    const f = (await ioliteStore.listFiles()).find(x => x.hash === hash), s = info.get(hash); if (!f || !s || !s.tags) return;
+    const course = courseFor(f), ref = 'f:' + hash;
+    s.tags.forEach(name => {
+      let t = T().find(x => x.course === course && x.name.toLowerCase() === name.toLowerCase());
+      if (!t) { t = { id: 't' + Date.now() + Math.random().toString(36).slice(2, 6), name, course, refs: [] }; T().push(t); }
+      if (!t.refs.includes(ref)) t.refs.push(ref);
+    });
+    save(); fresh().delete(hash); info.delete(hash); bars(); if (window.showToast) showToast('Tags saved. See Topics.', 'success');
+  }
+  function bars() {
+    const L = document.getElementById('lib-list'); if (!L) return;
+    L.querySelectorAll('.lib-tags').forEach(n => n.remove());
+    fresh().forEach(hash => {
+      const c = [...L.querySelectorAll('[data-sel]')].find(x => x.dataset.sel === hash); if (!c) return;
+      const s = info.get(hash) || {}, box = el('div'); box.className = 'lib-tags';
+      box.style.cssText = 'flex:1 1 100%;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center';
+      const btn = (label, fn, name) => { const b = el('button', label, fn); b.style.cssText = 'min-height:2rem;padding:.3rem .7rem;font-size:.75rem;border-radius:999px'; if (name) b.setAttribute('aria-label', name); box.append(b); return b; };
+      (s.tags || []).forEach((t, i) => btn(t + ' ×', () => { s.tags.splice(i, 1); if (!s.tags.length) info.delete(hash); bars(); }, 'Remove tag ' + t));
+      if (s.msg) { const m = el('span', s.msg); m.className = 'fl-sub'; m.setAttribute('role', 'status'); box.append(m); }
+      if (s.tags) btn('Save', () => keep(hash));
+      else btn(s.busy ? 'Suggesting…' : 'Suggest tags?', () => suggest(hash)).disabled = !!s.busy;
+      btn('×', () => { fresh().delete(hash); info.delete(hash); bars(); }, 'Dismiss tag suggestion');
+      box.onclick = e => e.stopPropagation();
+      c.closest('.lib-row').append(box);
+    });
+  }
+  window.ioTagBars = bars;
+
   async function draw() {
     if (!box) return;
     const files = await ioliteStore.listFiles(); if (!box) return;
@@ -3989,6 +4040,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       const rows = [], pages = {}, decks = {}; let answered = 0, right = 0, total = 0;
       t.refs.forEach(ref => {
         const [kind, id, n] = ref.split(':');
+        if (kind === 'f') { const f = files.find(x => x.hash === id); if (f) rows.push([f.name + ' · whole file', () => { box.remove(); box = null; libToggle(true); libOpenFile(id); }, [ref]]); return; }
         if (kind === 'p') { (pages[id] = pages[id] || []).push({ ref, n: +n }); return; }
         const d = state.decks.find(x => x.id === id), k = d ? d.questions.findIndex(q => String(q.id) === n) : -1;
         if (k < 0) return;

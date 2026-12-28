@@ -15,7 +15,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
 - `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore.
 - `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
-- `sw.js`: service worker; network-first app shell cache `iolite-s56`, cache-first fonts/Firebase SDK.
+- `sw.js`: service worker; network-first app shell cache `iolite-s57`, cache-first fonts/Firebase SDK.
 - `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`.
 - `data/manifest.json`, `data/wassce/`: published question-bank bundles (build output, do not edit by hand; edit `data-src/`).
 - `tests/smoke.spec.js`: Playwright smoke test for app shell and Library tab.
@@ -28,6 +28,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - `deck.gen`: `{ hash, target, next, done, units? }`; `units` holds topic prompt blocks (up to 5 topics each) for slide-like sources.
 - Library file: `{ hash, name, kind, role:'notes'|'exam', course, srcUrl, aliases, added, pages, parts:[{n,from,to,digest,st,at}], gen?, flagged? }`; blobs/text/images stay on device.
 - Topic sync doc `users/{uid}/meta/topics`: `{ topicsAt, topics, tagged }`; newer `topicsAt` wins; records about 900 KB or more stay local.
+- Topic `refs`: `p:hash:page`, `q:deckId:questionId`, `f:hash` (whole file).
 - Question bank bundle: `{ schemaVersion, exam, subject, topics:[{ topic, title, numeric, questions }] }`; questions can be MCQ or theory with `parts` and marking schemes.
 
 ## Hard Rules & Constraints
@@ -52,5 +53,6 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - *Done:* Library is one list with All/Slides/Quizzes chips (`#lib-tabs`); a SLIDES/QUIZ badge per row toggles `role` via `ioliteStore.setRole`.
 - *Done:* Library also lists deck sources with no saved file as QUIZ rows that open the deck.
 - *Done:* Library has a collapsible name search (`#lib-find`, `#lib-q`) that works with the filter chips; hidden rows are deselected.
+- *Done:* New uploads offer optional one-tap tag suggestion on their Library row (one Gemini call, review chips, Save).
 - *Next:* Verify Library filters and badge, imports, review, Home badges/cards, quiz generation and image flagging on a real browser at phone widths.
 - *Next:* Live Gemini, Firestore and cross-device sync checks are not yet done locally.
