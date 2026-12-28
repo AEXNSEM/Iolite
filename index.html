@@ -217,7 +217,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
  main{padding-left:1rem!important;padding-right:1rem!important}
  main section{padding:1rem;border-radius:1.1rem}
  main button{min-height:2.75rem}
- #bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:36;background:rgba(11,13,33,.94);backdrop-filter:blur(14px);border-top:1px solid #2b3160;padding:.35rem .5rem calc(.35rem + env(safe-area-inset-bottom))}
+ #bottom-nav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:36;background:rgba(11,13,33,.94);backdrop-filter:blur(14px);border-top:1px solid #2b3160;padding:.35rem .5rem calc(.35rem + env(safe-area-inset-bottom))}
  #bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.4rem 0;background:none;border:0;color:#8b93a7;font-size:.68rem;font-weight:600;border-radius:.8rem;cursor:pointer}
  #bottom-nav button.on{color:#c7d2fe;background:rgba(99,102,241,.16);box-shadow:0 0 16px rgba(99,102,241,.3)}
  #app-nav{display:flex!important;inset:auto 0 calc(4rem + env(safe-area-inset-bottom)) 0!important;width:auto!important;max-height:min(72vh,34rem);overflow-y:auto;border-right:0;border-top:1px solid #2b3160;border-radius:1.15rem 1.15rem 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.65);z-index:37!important;transform:translateY(110%)!important;visibility:hidden;pointer-events:none;transition:transform .25s ease,visibility .25s ease}
@@ -234,6 +234,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
  #app-nav .nav-item[data-nav="flash"]{order:3}
  #app-nav .nav-sec-m{display:block;order:4;padding:.5rem .75rem .15rem;font:700 .68rem 'Inter',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
  #app-nav .nav-item[data-nav="library"]{order:5}
+ #app-nav .nav-item[data-nav="tutor"]{order:5}
  #app-nav .nav-item[data-nav="import"]{order:6}
  #app-nav .nav-item[data-nav="report"]{order:7}
  #app-nav .nav-item[data-nav="qbank"]{order:8}
@@ -286,7 +287,7 @@ body.lr-open{overflow:hidden}
 
   <div id="lib-actionbar" class="hidden" role="region" aria-label="Library actions"></div>
 
-  <nav id="bottom-nav" aria-label="Primary"><button data-bn="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button data-bn="quiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><span>Quiz</span></button><button data-bn="flash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg><span>Cards</span></button><button data-bn="library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8-1 3 15-3.8 1z"/></svg><span>Library</span></button><button data-bn="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg><span>More</span></button></nav>
+  <nav id="bottom-nav" aria-label="Primary"><button data-bn="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button data-bn="quiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><span>Quiz</span></button><button data-bn="flash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg><span>Cards</span></button><button data-bn="library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8-1 3 15-3.8 1z"/></svg><span>Library</span></button><button data-bn="tutor"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8zM8 11h8M8 15h5"/></svg><span>Tutor</span></button><button data-bn="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg><span>More</span></button></nav>
     <div id="nav-backdrop" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:34"></div>
   <nav id="app-nav" aria-label="Main" class="flex fixed inset-y-0 left-0 w-60 flex-col bg-[#13161f] border-r border-borderSubtle" style="z-index:35">
     <div class="px-3 flex items-center gap-2 border-b border-borderSubtle shrink-0" style="height:81px;box-shadow:0 1px 0 rgba(129,140,248,.25);position:relative;z-index:1">
@@ -300,6 +301,7 @@ body.lr-open{overflow:hidden}
       <button class="nav-item" data-nav="flash"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg> <span>Flashcards</span></button>
       <div class="nav-sec-m">Sources</div>
       <button class="nav-item" data-nav="library"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8-1 3 15-3.8 1z"/></svg> <span>Library</span></button>
+      <button class="nav-item" data-nav="tutor"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8zM8 11h8M8 15h5"/></svg> <span>Tutor</span></button>
       <button class="nav-item" data-nav="qbank"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8 8h8M8 12h8M8 16h5"/></svg> <span>Question Bank</span></button>
       <button class="nav-item" data-nav="progress"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> <span>Progress</span></button>
       <button class="nav-item" data-nav="import"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg> <span>Import files</span></button>       <button class="nav-item" data-nav="report"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M9 4H5v17h14V4h-4M9 2h6v4H9zM8 12h8M8 16h6"/></svg> <span class="flex-1 text-left">Import report</span><span id="nav-report-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300"></span></button>
@@ -369,6 +371,16 @@ body.lr-open{overflow:hidden}
     <button id="home-continue" class="hidden w-full text-left p-4 rounded-2xl border border-accentIndigo/50 bg-accentIndigo/10 hover:bg-accentIndigo/20 text-white font-semibold transition cursor-pointer"></button>
     <div id="home-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
     <div id="home-decks" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+  </section>
+
+  <section id="tutor-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-3" style="max-width:48rem">
+    <div class="fl-top"><h2>Tutor</h2><span style="display:flex;gap:.4rem;margin-left:auto"><button type="button" id="tutor-chats-btn" class="fl-b" aria-expanded="false">Chats</button><button type="button" id="tutor-new" class="fl-b pri">New chat</button></span></div>
+    <div id="tutor-list" class="hidden"></div>
+    <div id="tutor-srcs" class="fl-gen" aria-label="Chat sources"></div>
+    <label style="display:inline-flex;align-items:center;gap:.35rem;font:500 .78rem/1.2 'Inter',system-ui,sans-serif;text-transform:none;color:#a5b4fc;cursor:pointer"><input type="checkbox" id="tutor-only" style="margin:0">Sources only</label>
+    <div id="tutor-thread" aria-live="polite"></div>
+    <p id="tutor-msg" class="fl-sub" role="status" aria-live="polite"></p>
+    <form id="tutor-form" class="ai-form"><input id="tutor-q" autocomplete="off" placeholder="Ask a question…" aria-label="Ask the tutor"><button type="submit" id="tutor-ask">Ask</button></form>
   </section>
 
   <section id="lib-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" style="max-width:48rem">
@@ -2025,15 +2037,15 @@ body.lr-open{overflow:hidden}
     $('nav-backdrop').onclick = () => setNav(false); window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.btnFx = async (b, fn, o = {}) => {   if (!b || b.classList.contains('is-busy')) return;   const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent.trim()), set = (c, s) => { b.classList.remove('is-busy', 'is-ok', 'is-err'); if (c) b.classList.add(c); b.textContent = s; b.setAttribute('aria-busy', c === 'is-busy'); };   set('is-busy', o.busy || 'Working…');   try { const r = await fn(); if (o.needs && !r) throw Object.assign(new Error('failed'), { quiet: true }); set('is-ok', o.ok || 'Done'); if (o.okToast) showToast(o.okToast, 'success'); return r; }   catch (e) { set('is-err', o.err || 'Failed'); if (!e || !e.quiet) showToast((e && e.message) || 'Something went wrong.', 'error'); }   finally { setTimeout(() => set('', t0), 1800); } }; window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.gemErr = async r => {   let e = {}; try { e = (await r.json()).error || {}; } catch (_) {}   const det = e.details || [], ri = det.find(x => /RetryInfo/.test(x['@type'] || '')), qf = det.find(x => /QuotaFailure/.test(x['@type'] || '')), v = ((qf && qf.violations) || [])[0] || {}, wait = ri && ri.retryDelay ? Math.ceil(parseFloat(ri.retryDelay)) : 0, m = e.message || '', err = new Error();   if (r.status === 429 || e.status === 'RESOURCE_EXHAUSTED') {     const daily = /PerDay/i.test(v.quotaId || ''), zero = /limit: 0/.test(m);     err.limit = true; err.cool = (daily || zero ? 3600 : (wait || 60)) * 1000;     err.message = 'Google’s usage limit was reached' + (zero ? ': this model has no free quota on your key. Pick another model in Settings, AI.' : daily ? ': the daily quota for this model is used up. Try another model or wait for it to reset.' : '. Try again in about ' + (wait || 60) + 's.');   } else err.message = r.status === 400 || r.status === 403 ? 'Google rejected the key or the model name.' : r.status === 404 ? 'That model was not found. Pick another in Settings, AI.' : 'Google returned an error (' + r.status + (m ? ': ' + m.slice(0, 120) : '') + ').';   return err; }; window.btnFx = async (b, fn, o = {}) => {   if (!b || b.classList.contains('is-busy')) return;   const t0 = b.dataset.t0 || (b.dataset.t0 = b.textContent.trim()), set = (c, s) => { b.classList.remove('is-busy', 'is-ok', 'is-err'); if (c) b.classList.add(c); b.textContent = s; b.setAttribute('aria-busy', c === 'is-busy'); };   set('is-busy', o.busy || 'Working…');   try { const r = await fn(); if (o.needs && !r) throw Object.assign(new Error('failed'), { quiet: true }); set('is-ok', o.ok || 'Done'); if (o.okToast) showToast(o.okToast, 'success'); return r; }   catch (e) { set('is-err', o.err || 'Failed'); if (!e || !e.quiet) showToast((e && e.message) || 'Something went wrong.', 'error'); }   finally { setTimeout(() => set('', t0), 1800); } };
     (function () { let v = null; try { v = localStorage.getItem('easc321_nav'); } catch (e) {} setNav(v === null ? window.innerWidth >= 1024 : (v === '1' && window.innerWidth >= 1024) || (v === '1' && false)); })();
     function renderNav() {
-      const onHome = !$('home-view').classList.contains('hidden'), onFlash = !$('flash-view').classList.contains('hidden'), onLib = !$('lib-view').classList.contains('hidden'), onQb = !$('qb-view').classList.contains('hidden');
-      document.querySelectorAll('#app-nav [data-nav]').forEach(b => b.classList.toggle('active', (b.dataset.nav === 'home' && onHome) || (b.dataset.nav === 'quiz' && !onHome && !onFlash && !onLib && !onQb) || (b.dataset.nav === 'flash' && onFlash) || (b.dataset.nav === 'library' && onLib) || (b.dataset.nav === 'qbank' && onQb)));
+      const onHome = !$('home-view').classList.contains('hidden'), onFlash = !$('flash-view').classList.contains('hidden'), onLib = !$('lib-view').classList.contains('hidden'), onQb = !$('qb-view').classList.contains('hidden'), onTutor = !$('tutor-view').classList.contains('hidden');
+      document.querySelectorAll('#app-nav [data-nav]').forEach(b => b.classList.toggle('active', (b.dataset.nav === 'home' && onHome) || (b.dataset.nav === 'quiz' && !onHome && !onFlash && !onLib && !onQb && !onTutor) || (b.dataset.nav === 'flash' && onFlash) || (b.dataset.nav === 'library' && onLib) || (b.dataset.nav === 'tutor' && onTutor) || (b.dataset.nav === 'qbank' && onQb)));
       $('nav-decks').innerHTML = state.decks.map(d => { const s = deckStats(d), pct = s.total ? Math.round(s.a / s.total * 100) : 0;
         return `<button data-deck="${escapeHtml(d.id)}" class="nav-item ${d.id === state.activeDeckId && !onHome ? 'active' : ''}" style="font-size:.8rem"><span class="truncate flex-1 text-left">${escapeHtml(d.name)}</span>${needsAttention(d) ? '<span title="Needs attention — see Import report" class="text-amber-300 text-xs">⚠</span>' : ''}<span class="text-[10px] text-slate-500">${pct}%</span></button>`; }).join('');
       const bad = state.decks.filter(needsAttention).length, bd = $('nav-report-badge');
       bd.textContent = bad || ''; bd.classList.toggle('hidden', !bad);
       const ab = $('lib-actionbar'); if (ab && !onLib) { ab.classList.add('hidden'); document.body.classList.remove('lib-actions'); }
     }
-    const NAV = { home: () => showHome(true), quiz: () => showHome(false), library: () => showLibrary(), qbank: () => showQBank(), progress: openDashboard, report: openReport, settings: openSettings, help: () => openM('help-modal'), import: () => openUploadModal(), flash: () => showFlash() };
+    const NAV = { home: () => showHome(true), quiz: () => showHome(false), library: () => showLibrary(), tutor: () => showTutor(), qbank: () => showQBank(), progress: openDashboard, report: openReport, settings: openSettings, help: () => openM('help-modal'), import: () => openUploadModal(), flash: () => showFlash() };
     document.querySelectorAll('#app-nav [data-nav]').forEach(b => b.onclick = () => { NAV[b.dataset.nav](); if (window.innerWidth < 1024) setNav(false); });
     $('nav-import-btn').onclick = openUploadModal; document.querySelectorAll('#app-nav .nav-item[data-nav]').forEach(b => { const l = b.querySelector('span').textContent.trim(); b.dataset.tip = l; b.setAttribute('aria-label', l); }); { const t = $('nav-close-btn'); t.title = 'Collapse / expand side panel'; t.setAttribute('aria-label', 'Toggle side panel'); t.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>'; }
     $('nav-decks').addEventListener('click', e => { const b = e.target.closest('[data-deck]'); if (!b) return; state.activeDeckId = b.dataset.deck; saveState(); $('flash-view').classList.contains('hidden') ? showHome(false) : showFlash(); renderAll(); if (window.innerWidth < 1024) setNav(false); });
@@ -2063,13 +2075,14 @@ body.lr-open{overflow:hidden}
     function showHome(on) {
       $('flash-view').classList.add('hidden');
       $('lib-view').classList.add('hidden');
+      $('tutor-view').classList.add('hidden');
       $('qb-view').classList.add('hidden');
       $('home-view').classList.toggle('hidden', !on);
       $('workspace').classList.toggle('hidden', on);
       if (on) renderHome();
       renderNav();
     }
-    window.showLibrary = () => { $('home-view').classList.add('hidden'); $('workspace').classList.add('hidden'); $('flash-view').classList.add('hidden'); $('qb-view').classList.add('hidden'); $('lib-view').classList.remove('hidden'); libRender(); renderNav(); };
+    window.showLibrary = () => { $('home-view').classList.add('hidden'); $('workspace').classList.add('hidden'); $('flash-view').classList.add('hidden'); $('tutor-view').classList.add('hidden'); $('qb-view').classList.add('hidden'); $('lib-view').classList.remove('hidden'); libRender(); renderNav(); };
     let qbHomeManifest = null, qbHomeState = 0;
     function loadHomeManifest() {
       if (qbHomeState) return;
@@ -2171,6 +2184,7 @@ body.lr-open{overflow:hidden}
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Escape') { ['dash-modal','help-modal','upload-modal','confirm-modal','key-modal','report-modal','settings-modal'].forEach(closeM); return; }
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (!document.getElementById('tutor-view').classList.contains('hidden') && e.key.toLowerCase() !== 'n') return;
       if (anyModalOpen()) return;
       const sc = { '?': () => openM('help-modal'), 'P': openDashboard, 'F': () => toggleClassMode(),
         'S': () => $('shuffle-btn').click(), 'G': () => $('toggle-nav-btn').click(), 'M': () => $('toggle-mode-btn').click(), 'R': () => $('retry-missed-btn').click(), 'H': () => showHome(true), 'I': openReport, 'N': () => setNav(!document.body.classList.contains('nav-open')) };
@@ -2292,7 +2306,7 @@ body.lr-open{overflow:hidden}
     // Iolite mobile nav, avatar and Gemini deck generation
     (function () {
       const $$ = (q, r = document) => [...r.querySelectorAll(q)];
-      const direct = ['home', 'quiz', 'flash', 'library'];
+      const direct = ['home', 'quiz', 'flash', 'library', 'tutor'];
       $$('#bottom-nav [data-bn]').forEach(b => b.onclick = () => {
         const k = b.dataset.bn;
         if (k === 'more') { setNav(!document.body.classList.contains('nav-open')); return; }
@@ -2425,7 +2439,7 @@ body.lr-open{overflow:hidden}
       B('fl-reset', () => { const f = F(); if (!f) return; f.cards.forEach(c => c.k = 0); f.t = Date.now(); saveState(); render(); });
       $('fl-card').onclick = flipIt;
       $('fl-gen').onclick = () => { const f = F(); f && f.cards.length ? askConfirm('Replace flashcards?', 'New cards replace this deck’s current set and clear its marks and stars.', gen) : gen(); };
-      window.showFlash = () => { $('home-view').classList.add('hidden'); $('workspace').classList.add('hidden'); $('lib-view').classList.add('hidden'); $('qb-view').classList.add('hidden'); V().classList.remove('hidden'); build(); render(); renderNav(); };
+      window.showFlash = () => { $('home-view').classList.add('hidden'); $('workspace').classList.add('hidden'); $('lib-view').classList.add('hidden'); $('tutor-view').classList.add('hidden'); $('qb-view').classList.add('hidden'); V().classList.remove('hidden'); build(); render(); renderNav(); };
       window.addEventListener('keydown', e => {
         if (V().classList.contains('hidden') || e.ctrlKey || e.metaKey || e.altKey || anyModalOpen()) return;
         const ae = document.activeElement, tag = ae.tagName; if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
@@ -2503,16 +2517,17 @@ body.lr-open{overflow:hidden}
       for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
       return String(h);
     }
-    async function ctx(query, max = 9000) {
-      if (!active.size) return '';
+    async function ctx(query, max = 9000, hashes) {
+      const picked = hashes || list();
+      if (!picked.length) return '';
       const budget = Number.isFinite(Number(max)) ? Math.max(0, Math.floor(Number(max))) : 9000;
-      const records = await ioliteStore.listFiles(), byHash = new Map(records.map(f => [f.hash, f])), files = list().map(h => byHash.get(h)).filter(Boolean);
+      const records = await ioliteStore.listFiles(), byHash = new Map(records.map(f => [f.hash, f])), files = picked.map(h => byHash.get(h)).filter(Boolean), cap = hashes ? Math.min(1500, Math.floor(budget * .5 / Math.max(1, files.length))) : 1500;
       const tokens = [...new Set(String(query || '').toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !PAGE_STOP.has(t)))];
       const digests = [], pages = [];
       for (const f of files) {
         const name = f.name || 'Untitled';
         const digest = String(await ioliteDigest.text(f.hash) || '').trim();
-        if (digest) digests.push(`=== ${name} ===\n` + digest.slice(0, 1500));
+        if (digest) digests.push(`=== ${name} ===\n` + digest.slice(0, cap));
         const pgs = await ioliteStore.getText(f.hash);
         (pgs || []).forEach((pg, i) => {
           const low = String(pg || '').toLowerCase();
@@ -2701,10 +2716,13 @@ body.lr-open{overflow:hidden}
       }
       function updateBar() {
         const bar = $('lib-actionbar'); if (!bar) return;
-        const sel = fsCache.filter(f => libSel.has(f.hash));
-        if ($('lib-view').classList.contains('hidden') || !sel.length) { bar.classList.add('hidden'); bar.innerHTML = ''; document.body.classList.remove('lib-actions'); return; }
-        const one = sel.length === 1;
-        bar.innerHTML = (one ? '<button type="button" class="fl-b" data-bar="open">Open</button><button type="button" class="fl-b" data-bar="quiz">Make quiz</button><button type="button" class="fl-b" data-bar="slides">Make slides</button>' : '<button type="button" class="fl-b" data-bar="quiz">Make quiz</button>') + '<button type="button" class="fl-b" data-bar="source">Use as source</button>' + (one ? '<button type="button" class="fl-b" data-bar="save">Download</button>' : '') + '<button type="button" class="fl-b" data-bar="delete">Delete</button>';
+        const ticked = fsCache.filter(f => libSel.has(f.hash));
+        const ids = ticked.length ? ticked.filter(f => !f.scan).map(f => f.hash) : fsCache.filter(f => !f.scan && ioliteSrc.has(f.hash)).map(f => f.hash);
+        if ($('lib-view').classList.contains('hidden') || (!ticked.length && !ids.length)) { bar.classList.add('hidden'); bar.innerHTML = ''; document.body.classList.remove('lib-actions'); return; }
+        const tb = ids.length ? '<button type="button" class="fl-b" data-bar="tutor">Ask in Tutor (' + ids.length + ') →</button>' : '';
+        if (!ticked.length) { bar.innerHTML = tb; bar.classList.remove('hidden'); document.body.classList.add('lib-actions'); return; }
+        const sel = ticked, one = sel.length === 1;
+        bar.innerHTML = tb + (one ? '<button type="button" class="fl-b" data-bar="open">Open</button><button type="button" class="fl-b" data-bar="quiz">Make quiz</button><button type="button" class="fl-b" data-bar="slides">Make slides</button>' : '<button type="button" class="fl-b" data-bar="quiz">Make quiz</button>') + '<button type="button" class="fl-b" data-bar="source">Use as source</button>' + (one ? '<button type="button" class="fl-b" data-bar="save">Download</button>' : '') + '<button type="button" class="fl-b" data-bar="delete">Delete</button>';
         bar.classList.remove('hidden'); document.body.classList.add('lib-actions');
       }
 window.libRender = render;
@@ -2752,7 +2770,13 @@ window.libRender = render;
       };
       $('lib-actionbar').onclick = async e => {
         const b = e.target.closest('[data-bar]'); if (!b) return;
-        const act = b.dataset.bar, sel = fsCache.filter(f => libSel.has(f.hash)); if (!sel.length) return;
+        const act = b.dataset.bar, sel = fsCache.filter(f => libSel.has(f.hash));
+        if (act === 'tutor') {
+          const ids = sel.length ? sel.filter(f => !f.scan).map(f => f.hash) : fsCache.filter(f => !f.scan && ioliteSrc.has(f.hash)).map(f => f.hash);
+          if (!ids.length || !window.ioliteTutor) return;
+          ioliteTutor.start({ hashes: ids }); showTutor(); return;
+        }
+        if (!sel.length) return;
         if (act === 'open') { if (sel.length === 1) { libToggle(true); libOpenFile(sel[0].hash); } return; }
         if (act === 'save') {
           const h = sel[0].hash;
@@ -2792,6 +2816,7 @@ window.libRender = render;
       };
       $('ld-files').onclick = e => { const src = e.target.closest('[data-source]'); if (src) { if (!src.disabled) ioliteSrc.set(src.dataset.source, !ioliteSrc.has(src.dataset.source)); return; } const op = e.target.closest('[data-open]'); if (op) libOpenFile(op.dataset.open); };
       ioliteSrc.onChange(() => { if (window.libRender) libRender(); });
+      ioliteSrc.onChange(updateBar);
     })();
 
     // Digest queue wiring (Step 2b)
@@ -3470,7 +3495,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM('deck-edit-modal')});
 
   /* ---------- Gemini tutor (replaces "copy for Claude") ---------- */
-  var KEY='iolite_gemini_key',MODEL='iolite_gemini_model',CACHE='iolite_ai_cache',chats={},busy={},errs={},cool=0;
+  var KEY='iolite_gemini_key',MODEL='iolite_gemini_model',CACHE='iolite_ai_cache',chats={},busy={},errs={},cool=0,tutorMap={};
   var SYS='Write plain text, no markdown headings. Use Unicode subscripts and superscripts for formulas (SiO₂, Fe²⁺, 10⁻³). Be concise, under 170 words. Structure: one line on the student\'s choice; why the correct option is right; one short line for each wrong option saying why it fails; one short memory tip. The supplied answer key can occasionally be wrong: if you are confident it is, say so clearly. If no key is supplied, say which option you think is correct and how sure you are.';
   function sysText(){var d=getActiveDeck(),n=d?String(d.group||d.name||'').replace(/["\n\r]/g,' ').trim().slice(0,80):'';return 'You are a friendly university tutor'+(n?' helping a student study '+n:'')+'. Be concise and clear.'}
   function hash(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)}
@@ -3482,6 +3507,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   }
   function ctxText(c){var q=c.q;return 'Question: '+q.question+'\n'+q.options.join('\n')+'\nAnswer key: '+(q.answer||'not available')+'\nStudent chose: '+(c.chosen||'(nothing yet)')+(q.answer&&c.chosen?(c.chosen===q.answer?' (correct)':' (wrong)'):'')+(q.explanation?'\nExplanation given: '+q.explanation:'')+(q.page?'\nSource page: '+q.page:'')}
   function fmt(t){var c=[];t=String(t).replace(/\(((?:[^()\n]|\([^()\n]*\))+?),\s*(?:pages?|p\.?)\s*#?\s*(\d+)\)/g,function(m,n,p){c.push('<button type="button" class="ai-link" data-cite-name="'+escapeHtml(n.trim())+'" data-page="'+p+'">'+escapeHtml(n.trim())+' · p. '+p+'</button>');return '\uE100'+(c.length-1)+'\uE101'});return formatMathText(t).replace(/\uE100(\d+)\uE101/g,function(m,i){return c[i]}).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
+  window.ioliteFmt=fmt;
   function autoOn(){return ls('iolite_ai_auto')==='1'}
   function call(hist){
     var key=ls(KEY)||'',model=ls(MODEL)||'gemini-flash-latest';
@@ -3506,6 +3532,22 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   function refresh(){var c=ctx();if(c)render(c)}
   window.ioliteWhy=function(){var c=ctx(),box=G('ai-panel');if(!c||!box)return;if(ls(KEY)&&!busy[c.key]&&!(chats[c.key]&&chats[c.key].length)){errs[c.key]='';send(c,null)}box.scrollIntoView({behavior:'smooth',block:'nearest'})};
   function srcToggle(){if(!(window.ioliteSrc&&ioliteSrc.count()>0))return '';return ' <label class="ai-src-l"><input type="checkbox" id="ai-src"'+(ls('iolite_ai_src')==='0'?'':' checked')+'> Use my sources ('+ioliteSrc.count()+')</label>'+(ls('iolite_ai_src')==='0'?'':' <label class="ai-src-l"><input type="checkbox" id="ai-only"'+(ls('iolite_ai_only')==='1'?' checked':'')+'> Sources only</label>')}
+  function continueTutor(c){
+    var hs=(ls('iolite_ai_src')!=='0'&&window.ioliteSrc&&ioliteSrc.list)?ioliteSrc.list():[];
+    var only=(ls('iolite_ai_only')==='1'&&hs.length>0);
+    var h=chats[c.key]||[],rec=tutorMap[c.key],len=h.length;
+    var makeNew=function(){
+      var msgs=h.map(function(m){return {role:m.role,text:m.text,show:m.show}});
+      if(!msgs.length)return;
+      if(msgs[0].role==='user'){var q=c.q,typed=msgs[0].show,lines=[q.question].concat(q.options||[]);lines.push('Your answer: '+(c.chosen||'(not answered)'));lines.push('Correct answer: '+(q.answer||'(not given)'));if(typed)lines.push('Your question: '+typed);msgs[0].show=lines.join('\n')}
+      var d=getActiveDeck();
+      var id=ioliteTutor.start({hashes:hs,only:only,title:c.q.question,context:(d&&(d.group||d.name))||'',msgs:msgs});
+      tutorMap[c.key]={id:id,len:len};
+      showTutor();
+    };
+    if(rec&&rec.len===len){ioliteTutor.open(rec.id).then(function(ok){if(ok)showTutor();else makeNew()},makeNew);return}
+    makeNew();
+  }
   function render(c){
     var box=G('ai-panel');if(!box)return;
     if(!(ls(KEY)||'')){
@@ -3514,10 +3556,12 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     var h=chats[c.key]||(chats[c.key]=[]),prev=G('ai-q'),val=prev?prev.value:'',had=prev&&document.activeElement===prev;
     var html='<div class="ai-card"><div class="ai-head">Gemini tutor'+srcToggle()+'</div>';
     h.forEach(function(m){var t=m.role==='user'?(m.show===undefined?m.text:m.show):m.text;if(t===null||t===undefined)return;html+='<div class="ai-msg'+(m.role==='user'?' me':'')+'">'+(m.role==='user'?esc(t):fmt(t))+'</div>'});
+    if(!busy[c.key]&&h.some(function(m){return m.role==='model'}))html+='<div class="ai-msg"><button type="button" class="ai-link" id="ai-cont">Continue in Tutor →</button></div>';
     if(!h.length&&!busy[c.key]&&!errs[c.key]&&!(autoOn()&&c.chosen&&Date.now()>=cool))html+='<div class="ai-msg"><button type="button" class="ai-link" id="ai-go">Explain this question</button>'+(Date.now()<cool?' (auto-explain paused after a rate limit)':'')+'</div>';if(busy[c.key])html+='<div class="ai-msg" style="color:#a5b4fc">Thinking\u2026</div>';
     if(errs[c.key])html+='<div class="ai-msg ai-err">'+esc(errs[c.key])+' <button type="button" class="ai-link" id="ai-retry">Retry</button></div>';
     html+='<form class="ai-form" id="ai-form"><input id="ai-q" autocomplete="off" placeholder="Ask about this question\u2026" aria-label="Ask Gemini"><button type="submit"'+(busy[c.key]?' disabled':'')+'>Ask</button></form></div>';
     box.innerHTML=html;var q=G('ai-q');q.value=val;if(had)q.focus();
+    var cont=G('ai-cont');if(cont)cont.onclick=function(){continueTutor(c)};
     var sc=G('ai-src');if(sc)sc.onchange=function(){ls('iolite_ai_src',sc.checked?'1':'0');refresh()};
     var so=G('ai-only');if(so)so.onchange=function(){ls('iolite_ai_only',so.checked?'1':'0');refresh()};
     G('ai-form').onsubmit=function(e){e.preventDefault();var t=q.value.trim();if(!t||busy[c.key])return;q.value='';send(c,t)};
@@ -4221,12 +4265,276 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   });
 })();
 </script>
+<script id="tutor-js">
+// Saved Tutor chats. Chats stay in IndexedDB only: never in state, localStorage, sync.js, libsync.js or libio.js. No images or file text are stored in a chat.
+(function () {
+  'use strict';
+  var KEY = 'iolite_gemini_key';
+  var cur = null, saved = false, busy = {}, errs = {}, gone = {}, chipSeq = 0, addOpen = false, fileList = null;
+  function G(id) { return document.getElementById(id); }
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function esc(t) { return escapeHtml(String(t == null ? '' : t)); }
+  function now() { return Date.now(); }
+  function newId() { return 'chat-' + now().toString(36) + '-' + Math.random().toString(36).slice(2, 7); }
+  function mkTitle(t) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, 60); }
+  function lsOnly() { return ls('iolite_ai_only') === '1'; }
+  function say(t) { var m = G('tutor-msg'); if (m) m.textContent = t || ''; }
+  function sayErr(e) { say((e && e.message) || String(e || 'Chat storage is unavailable.')); }
+  function listVisible() { var b = G('tutor-list'); return !!b && !b.classList.contains('hidden'); }
+  function draft(opt) {
+    opt = opt || {};
+    return { id: newId(), title: mkTitle(opt.title || ''), created: now(), updated: now(), hashes: [], only: opt.only !== undefined ? !!opt.only : lsOnly(), context: String(opt.context || ''), msgs: [] };
+  }
+  function cloneMsgs(a) {
+    return (a || []).map(function (m) { var o = { role: m.role === 'model' ? 'model' : 'user', text: String(m.text == null ? '' : m.text) }; if (m.show !== undefined) o.show = m.show; return o; });
+  }
+  function firstUser(c) { for (var i = 0; i < c.msgs.length; i++) if (c.msgs[i].role === 'user') return c.msgs[i]; return null; }
+  function lastUser(c) { for (var i = c.msgs.length - 1; i >= 0; i--) if (c.msgs[i].role === 'user') return c.msgs[i]; return null; }
+  function contents(c) {
+    var a = c.msgs, arr = a.length > 12 ? [a[0]].concat(a.slice(-12)) : a.slice();
+    if (arr.length > 1 && arr[0] === arr[1]) arr.shift();
+    var out = [];
+    arr.forEach(function (m) {
+      if (!m || (m.role !== 'user' && m.role !== 'model')) return;
+      var t = String(m.text == null ? '' : m.text); if (!t) return;
+      if (out.length && out[out.length - 1].role === m.role) out[out.length - 1].text += '\n\n' + t;
+      else out.push({ role: m.role, text: t });
+    });
+    return out.map(function (m) { return { role: m.role, parts: [{ text: m.text }] }; });
+  }
+  function sysFor(c, mat) {
+    var s = 'You are a concise, friendly university tutor. Give plain-text answers without markdown headings.';
+    if (c.context) s += ' This chat is about: ' + String(c.context).replace(/["\n\r]/g, ' ').trim().slice(0, 120) + '.';
+    if (c.only) s += ' Answer ONLY from the course material below and name each source as (File name, p#). The answer key and explanation in a quiz question are not sources. If the material does not cover something, say so and do not fill it from general knowledge.';
+    else if (mat) s += ' Use the course material below when it is relevant, and name the source as (File name, p#) when you rely on it. If the material does not cover the question, say so briefly and answer from general knowledge.';
+    if (mat) s += '\n\nCOURSE MATERIAL:\n' + mat;
+    return s;
+  }
+  function openSet() { try { NAV.settings(); var b = document.querySelector('#sp-list [data-sec="ai"]'); if (b) b.click(); } catch (e) {} }
+
+  function renderChips() {
+    var box = G('tutor-srcs'); if (!box || !cur) return;
+    var seq = ++chipSeq, c = cur, hs = c.hashes.slice();
+    Promise.all(hs.map(function (h) {
+      return ioliteStore.findByHash(h).then(function (f) { return { h: h, f: f || null }; }, function () { return { h: h, f: null }; });
+    })).then(function (rows) {
+      if (seq !== chipSeq || cur !== c) return;
+      var h = '<span class="fl-sub" style="flex:1 1 100%;white-space:normal;text-align:left">' + (rows.length ? 'Sources for this chat:' : 'No sources for this chat.') + '</span>';
+      rows.forEach(function (r) {
+        var name = r.f ? (r.f.name || 'Untitled') : 'Missing file';
+        h += '<span class="fl-b" style="display:inline-flex;align-items:center;gap:.3rem;cursor:default">' + esc(name) + '<button type="button" data-rm="' + esc(r.h) + '" aria-label="Remove ' + esc(name) + '" style="background:none;border:0;color:inherit;cursor:pointer;padding:0 .15rem;font-size:1rem;line-height:1">×</button></span>';
+      });
+      h += '<button type="button" class="fl-b" id="tutor-add-source">Add source</button>';
+      if (addOpen) {
+        var avail = (fileList || []).filter(function (f) { return !f.scan && c.hashes.indexOf(f.hash) < 0; });
+        h += '<div style="flex:1 1 100%;display:flex;flex-direction:column;gap:.25rem;max-height:12rem;overflow:auto">' + (avail.length ? avail.map(function (f) {
+          return '<button type="button" class="fl-b" data-add="' + esc(f.hash) + '" style="text-align:left">' + esc(f.name || 'Untitled') + '</button>';
+        }).join('') : '<span class="fl-sub">No other Library files.</span>') + '</div>';
+      }
+      box.innerHTML = h;
+      box.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { removeHash(b.dataset.rm); }; });
+      var as = G('tutor-add-source'); if (as) as.onclick = toggleAdd;
+      box.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { addHash(b.dataset.add); }; });
+    }, function (e) { sayErr(e); });
+  }
+  function toggleAdd() {
+    addOpen = !addOpen;
+    if (!addOpen) { renderChips(); return; }
+    ioliteStore.listFiles().then(function (fs) {
+      fileList = (fs || []).filter(function (f) { return !f.scan; });
+      renderChips();
+    }, function (e) { addOpen = false; sayErr(e); renderChips(); });
+  }
+  function addHash(h) { changeCur(function (c) { if (c.hashes.indexOf(h) < 0) c.hashes.push(h); }); }
+  function removeHash(h) { changeCur(function (c) { c.hashes = c.hashes.filter(function (x) { return x !== h; }); }); }
+  function changeCur(fn) {
+    if (!cur) return;
+    fn(cur);
+    if (saved) ioliteStore.putChat(cur).catch(sayErr);
+    render();
+  }
+
+  function render() {
+    if (!cur) return;
+    var onlyEl = G('tutor-only');
+    if (onlyEl) { onlyEl.checked = !!cur.only; onlyEl.disabled = !cur.hashes.length; }
+    var q = G('tutor-q'); if (q) q.placeholder = cur.hashes.length ? 'Ask about your sources…' : 'Ask a question…';
+    renderChips();
+    var th = G('tutor-thread'); if (!th) return;
+    var h = '';
+    if (cur.msgs.length) {
+      h += '<div class="ai-card">';
+      cur.msgs.forEach(function (m) {
+        if (m.role === 'user') {
+          var t = m.show === undefined ? m.text : m.show;
+          if (t === null || t === undefined) return;
+          h += '<div class="ai-msg me">' + esc(t).replace(/\n/g, '<br>') + '</div>';
+        } else if (m.role === 'model') {
+          h += '<div class="ai-msg">' + (window.ioliteFmt ? window.ioliteFmt(m.text) : esc(m.text)) + '</div>';
+        }
+      });
+      h += '</div>';
+    }
+    if (!(ls(KEY) || '')) h += '<div class="ai-card"><div class="ai-head">Gemini tutor</div>Add your free Gemini key to ask the tutor questions. <button type="button" class="ai-link" id="tutor-add-key">Add key</button></div>';
+    if (busy[cur.id]) h += '<div class="ai-card"><div class="ai-msg" style="color:#a5b4fc">Thinking…</div></div>';
+    if (errs[cur.id]) h += '<div class="ai-card"><div class="ai-msg ai-err">' + esc(errs[cur.id]) + ' <button type="button" class="ai-link" id="tutor-retry">Retry</button></div></div>';
+    th.innerHTML = h;
+    var ak = G('tutor-add-key'); if (ak) ak.onclick = openSet;
+    var rt = G('tutor-retry'); if (rt) rt.onclick = function () { retry(cur); };
+    var ask = G('tutor-ask'); if (ask) ask.disabled = !!busy[cur.id];
+  }
+
+  function run(c) {
+    var id = c.id, fu = firstUser(c), lu = lastUser(c);
+    var query = ((fu && fu.text) || '') + ' ' + ((lu && lu.text) || '');
+    var p = (window.ioliteSrc && ioliteSrc.ctx) ? Promise.resolve().then(function () { return ioliteSrc.ctx(query, 9000, c.hashes); }).catch(function () { return ''; }) : Promise.resolve('');
+    p.then(function (mat) {
+      mat = String(mat || '');
+      if (c.only && !mat) return 'Your sources don\u2019t cover this.';
+      return window.gemGen({ kind: 'explain', contents: contents(c), system: sysFor(c, mat), temp: .3, json: false });
+    }).then(function (reply) {
+      reply = String(reply == null ? '' : reply);
+      if (gone[id]) return;
+      c.msgs.push({ role: 'model', text: reply });
+      c.updated = now();
+      return ioliteStore.putChat(c).catch(sayErr);
+    }).catch(function (e) {
+      if (gone[id]) return;
+      errs[id] = (e && e.message) ? e.message : 'Could not reach Gemini.';
+    }).then(function () {
+      busy[id] = false;
+      if (cur && cur.id === id) render();
+      if (listVisible()) loadList();
+    });
+  }
+  function send(c, text) {
+    if (!c || busy[c.id]) return;
+    if (!(ls(KEY) || '')) { say('Add your Gemini key in Settings, AI to use the tutor.'); render(); return; }
+    var msg = String(text == null ? '' : text).trim();
+    if (msg) {
+      c.msgs.push({ role: 'user', text: msg });
+      if (!c.title) c.title = mkTitle(msg);
+    }
+    if (!saved) { saved = true; c.created = c.created || now(); }
+    c.updated = now(); errs[c.id] = ''; busy[c.id] = true;
+    render();
+    var id = c.id;
+    ioliteStore.putChat(c).then(function () { return run(c); }, function (e) {
+      busy[id] = false; errs[id] = (e && e.message) || 'Could not save the chat.'; sayErr(e);
+      if (cur && cur.id === id) render();
+    });
+  }
+  function retry(c) {
+    if (!c || busy[c.id]) return;
+    if (!(ls(KEY) || '')) { say('Add your Gemini key in Settings, AI to use the tutor.'); render(); return; }
+    errs[c.id] = ''; busy[c.id] = true; c.updated = now();
+    ioliteStore.putChat(c).catch(sayErr);
+    render();
+    run(c);
+  }
+
+  function loadList() {
+    var box = G('tutor-list'); if (!box) return;
+    ioliteStore.listChats().then(function (cs) {
+      if (!cs || !cs.length) { box.innerHTML = '<div class="fl-sub" style="text-align:left">No saved chats yet.</div>'; return; }
+      box.innerHTML = cs.map(function (c) {
+        var d = ''; try { d = new Date(c.updated || c.created || now()).toLocaleDateString(); } catch (e) {}
+        return '<div class="lib-row" style="display:flex;align-items:center;gap:.4rem"><button type="button" class="lib-main" data-chat="' + esc(c.id) + '" style="flex:1;text-align:left;background:none;border:0;color:inherit;padding:.25rem 0;cursor:pointer"><b style="display:block">' + esc(c.title || 'Untitled chat') + '</b><span class="fl-sub">' + esc(d) + '</span></button><button type="button" class="fl-b" data-delchat="' + esc(c.id) + '">Delete</button></div>';
+      }).join('');
+      box.querySelectorAll('[data-chat]').forEach(function (b) { b.onclick = function () { openChat(b.dataset.chat); }; });
+      box.querySelectorAll('[data-delchat]').forEach(function (b) { b.onclick = function () { delChat(b.dataset.delchat); }; });
+    }, function (e) { sayErr(e); box.innerHTML = '<div class="fl-sub ai-err" style="text-align:left">' + esc((e && e.message) || 'Could not load chats.') + '</div>'; });
+  }
+  function openChat(id) {
+    ioliteStore.getChat(id).then(function (c) {
+      if (!c) { say('That chat is not in storage.'); loadList(); return; }
+      cur = c; saved = true; addOpen = false; say('');
+      render();
+      if (listVisible()) loadList();
+    }, sayErr);
+  }
+  function open(id) {
+    return ioliteStore.getChat(id).then(function (c) {
+      if (!c) return false;
+      cur = c; saved = true; addOpen = false; say('');
+      return true;
+    }, function (e) { sayErr(e); return false; });
+  }
+  function delChat(id) {
+    askConfirm('Delete this chat?', 'This chat is removed from this device only.', function () {
+      gone[id] = true;
+      ioliteStore.delChat(id).then(function () {
+        delete errs[id];
+        if (cur && cur.id === id) { cur = draft(); saved = false; addOpen = false; }
+        render();
+        if (listVisible()) loadList();
+      }, function (e) { delete gone[id]; sayErr(e); });
+    });
+  }
+  function newChat() {
+    cur = draft(); saved = false; addOpen = false; say('');
+    var l = G('tutor-list'); if (l) l.classList.add('hidden');
+    var b = G('tutor-chats-btn'); if (b) b.setAttribute('aria-expanded', 'false');
+    render();
+  }
+  function toggleList() {
+    var box = G('tutor-list'); if (!box) return;
+    var show = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !show);
+    var b = G('tutor-chats-btn'); if (b) b.setAttribute('aria-expanded', show ? 'true' : 'false');
+    if (show) loadList();
+  }
+
+  function start(o) {
+    o = o || {};
+    var c = draft({ only: o.only, title: o.title, context: o.context });
+    if (o.hashes !== undefined) {
+      var seen = {};
+      c.hashes = [].concat(o.hashes || []).filter(function (h) { if (typeof h !== 'string' || !h || seen[h]) return false; seen[h] = 1; return true; });
+    }
+    c.msgs = cloneMsgs(o.msgs);
+    if (c.msgs.length) {
+      if (!c.title) { var fu = firstUser(c); c.title = mkTitle(fu ? (fu.show !== undefined && fu.show !== null ? fu.show : fu.text) : 'Chat'); }
+      saved = true; c.updated = now();
+      ioliteStore.putChat(c).catch(sayErr);
+    } else saved = false;
+    cur = c;
+    return c.id;
+  }
+  function showTutor() {
+    ['home-view', 'workspace', 'flash-view', 'lib-view', 'qb-view'].forEach(function (id) { var e = G(id); if (e) e.classList.add('hidden'); });
+    var v = G('tutor-view'); if (v) v.classList.remove('hidden');
+    if (typeof renderNav === 'function') renderNav();
+    if (!cur) { cur = draft(); saved = false; }
+    render();
+    if (listVisible()) loadList();
+  }
+
+  var form = G('tutor-form');
+  if (form) form.onsubmit = function (e) {
+    e.preventDefault();
+    if (!cur || busy[cur.id]) return;
+    var q = G('tutor-q'), t = q ? q.value.trim() : '';
+    if (!t) return;
+    if (!(ls(KEY) || '')) { say('Add your Gemini key in Settings, AI to use the tutor.'); render(); return; }
+    if (q) q.value = '';
+    say('');
+    send(cur, t);
+  };
+  var cb = G('tutor-chats-btn'); if (cb) cb.onclick = toggleList;
+  var nb = G('tutor-new'); if (nb) nb.onclick = newChat;
+  var onlyEl = G('tutor-only'); if (onlyEl) onlyEl.onchange = function () { changeCur(function (c) { c.only = onlyEl.checked; }); };
+
+  window.showTutor = showTutor;
+  window.ioliteTutor = { start: start, open: open };
+})();
+</script>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
 (function () {
   const open = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
   const click = q => { const e = document.querySelector(q); if (e) e.click(); };
-  const VIEWS = [['home', 'home-view', () => showHome(true)], ['quiz', 'workspace', () => showHome(false)], ['flash', 'flash-view', () => showFlash()], ['lib', 'lib-view', () => showLibrary()], ['qb', 'qb-view', () => showQBank()]];
+  const VIEWS = [['home', 'home-view', () => showHome(true)], ['quiz', 'workspace', () => showHome(false)], ['flash', 'flash-view', () => showFlash()], ['lib', 'lib-view', () => showLibrary()], ['tutor', 'tutor-view', () => showTutor()], ['qb', 'qb-view', () => showQBank()]];
   let trail = [], fromList = false, have = 0, pending = false;
   function layers() {
     const out = [], v = (VIEWS.find(x => open(x[1])) || [])[0];
@@ -4234,6 +4542,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     else if (v) { const i = trail.indexOf(v); if (i < 0) trail.push(v); else trail.length = i + 1; }
     trail.forEach((_, i) => out.push(() => VIEWS.find(x => x[0] === (trail[i - 1] || 'home'))[2]()));
     if (open('qb-view') && open('qb-bundle')) out.push(() => window.qbSubjects());
+    if (open('tutor-view') && open('tutor-list')) out.push(() => { const l = document.getElementById('tutor-list'); if (l) l.classList.add('hidden'); const b = document.getElementById('tutor-chats-btn'); if (b) b.setAttribute('aria-expanded', 'false'); });
     if (open('lib-drawer')) { out.push(() => libToggle(false)); if (fromList && open('ld-view')) out.push(() => click('#lv-back')); } else fromList = false;
     if (open('lr-overlay')) out.push(() => click('#lr-close'));
     if (open('ask-sheet')) out.push(() => click('#ask-close'));

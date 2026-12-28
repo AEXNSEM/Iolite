@@ -4,8 +4,8 @@
 Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages (single-page HTML/CSS/JS, service worker, IndexedDB, localStorage). Optional cloud sync uses Firebase Auth and Firestore. Optional AI uses the Gemini API with a user key kept in localStorage.
 
 ## File Map
-- `index.html`: app shell, styles, built-in EASC 321 deck, core quiz/Library UI and logic, unified import, review, reader, image flag controls.
-- `store.js`: IndexedDB library (`iolite_lib`): files, blobs, text pages, images; hashing, `putFile`, `patchFile`, `setRole`, `delImg`.
+- `index.html`: app shell, styles, built-in EASC 321 deck, core quiz/Library UI and logic, unified import, review, reader, image flag controls, Tutor view (`#tutor-view`, `tutor-js`).
+- `store.js`: IndexedDB library (`iolite_lib`, version 2): files, blobs, text pages, images and local-only `chats` (cap 50); hashing, `putFile`, `patchFile`, `setRole`, `delImg`, `listChats`, `putChat`, `delChat`.
 - `ingest.js`: turns PDF/PPTX/DOCX/TXT/MD files into text pages, 60-page parts and images; DOCX/PPTX tables; `window.ioliteIngest`.
 - `studygen.js`: "Make quiz" and "Make slides" from a Library file with Gemini; topic-based quizzes for slide-like sources.
 - `photoimport.js`: reads quiz/theory/slide photos and scanned PDFs with Gemini; review screen; `ioliteReview` and `iolitePhotoImport`.
@@ -15,7 +15,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
 - `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore, and backs up originals to the Cloudflare Worker `iolite-files` via `FILES_URL`. `worker/index.js`, `worker/wrangler.jsonc`: Worker `iolite-files` with R2 bucket `iolite-originals` and a quota Durable Object; do not commit `worker/.wrangler` or `iolite-r2.patch`.
 - `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
-- `sw.js`: service worker; network-first app shell cache `iolite-s64`, cache-first fonts/Firebase SDK.
+- `sw.js`: service worker; network-first app shell cache `iolite-s65`, cache-first fonts/Firebase SDK.
 - `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`.
 - `data/manifest.json`, `data/wassce/`: published question-bank bundles (build output, do not edit by hand; edit `data-src/`).
 - `tests/smoke.spec.js`: Playwright smoke test for app shell and Library tab.
@@ -27,6 +27,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - Question (MCQ): `{ id, question, options:["A. ...",...], answer:"A"-"D", explanation, page? }`; theory: `{ id, question, options:[], answer:"", modelAnswer, marks?, explanation? }`.
 - `deck.gen`: `{ hash, target, next, done, units? }`; `units` holds topic prompt blocks (up to 5 topics each) for slide-like sources.
 - Library file: `{ hash, name, kind, role:'notes'|'exam', course, srcUrl, aliases, added, pages, parts:[{n,from,to,digest,st,at}], gen?, flagged? }`; blobs/text/images stay on device.
+- Chat (IndexedDB `chats`, local only, never synced): `{ id, title, created, updated, hashes:[], only, context, msgs:[{role:'user'|'model', text, show?}] }`.
 - Topic sync doc `users/{uid}/meta/topics`: `{ topicsAt, topics, tagged }`; newer `topicsAt` wins; records about 900 KB or more stay local.
 - Topic `refs`: `p:hash:page`, `q:deckId:questionId`, `f:hash` (whole file).
 - Question bank bundle: `{ schemaVersion, exam, subject, topics:[{ topic, title, numeric, questions }] }`; questions can be MCQ or theory with `parts` and marking schemes.
@@ -51,9 +52,8 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - *Done:* Topic-based quiz generation for PPTX, generated slides and text-light PDFs; text-heavy PDFs keep content-based questions with page refs.
 - *Done:* Deck origin badges link to source; Home shows manifest subjects as Question Bank cards; Library reader can flag and remove flagged images.
 - *Done:* Library is one list, newest first, with All/Slides/Quizzes/Topics chips (`#lib-tabs`) and search (`#lib-find`) at far right matching file and topic names; a SLIDES/QUIZ badge per row toggles `role` via `ioliteStore.setRole`; deck sources with no saved file show as QUIZ rows that open the deck; hidden rows are deselected.
-- *Done:* New uploads offer optional one-tap tag suggestion on their Library row (one Gemini call, review chips, Save).
-- *Done:* Retry round: in Instant mode, finishing a deck replays missed MCQs until correct; picks live in `progress.loop = {at,pick}` so first answers are kept; wrong answers show a `Why?` button (`ioliteWhy`).
+- *Done:* New uploads offer optional one-tap tag suggestion on their Library row (one Gemini call, review chips, Save); retry round: in Instant mode finishing a deck replays missed MCQs until correct; picks live in `progress.loop = {at,pick}` so first answers are kept; wrong answers show a `Why?` button (`ioliteWhy`).
 - *Done:* Back button closes pop-ups and steps back through views (`#nav-history` script in `index.html`); Library search and Topics page refs open that page.
-- *Done:* Page badges on feedback and flashcards open the source page and show a short quote; tutor citations `(File, p#)` link to the page; `Sources only` toggle (`iolite_ai_only`) limits answers to the material (`#cite-js`).
+- *Done:* Tutor view with saved chats (IndexedDB `chats`, cap 50, local only), source chips, per-chat `Sources only`, Retry, and "Continue in Tutor →" from quiz answers; page badges open the source page with a short quote; tutor citations `(File, p#)` link to the page; `Sources only` toggle (`iolite_ai_only`) limits answers to the material (`#cite-js`).
 - *Done:* Each topic card has a `Practise (n)` button that builds or replaces that topic's `topic-practice-<topicId>` deck from the topic's MCQs (missed first, then new, then right); `rebuildCombos` keeps `topic` combo decks.
-- *Next:* On a real browser at phone widths, verify Library filters and badge, imports, review, Home badges/cards, quiz generation, image flagging, back history, citations and Sources only; live Gemini, Firestore and cross-device sync checks are not yet done locally.
+- *Next:* In a real browser verify: upgrade from a v1 library keeps all files; reload keeps chats; Back closes the chat list, then leaves Tutor; A–D keys do nothing to a hidden quiz; 360px layout has no overflow; also Library filters/badge, imports, review, Home badges/cards, quiz generation, image flagging, citations and Sources only; live Gemini, Firestore and cross-device sync checks are not yet done locally.

@@ -5,10 +5,11 @@
           srcUrl = optional https link to the original (Drive, OneDrive, Dropbox, school site); aliases = other hashes of the same file (re-saved or re-exported copies)
    blobs: { hash, blob }
    text:  { hash, pages: [string] }   raw text, one string per slide/page
-   imgs:  { id, blob, size, file, slide, w, h, added }   id = 'i_' + first 16 hex of SHA-256 of the ORIGINAL image bytes (see imgId) */
+   imgs:  { id, blob, size, file, slide, w, h, added }   id = 'i_' + first 16 hex of SHA-256 of the ORIGINAL image bytes (see imgId)
+   chats: { id, title, created, updated, hashes: [], only, context, msgs: [{ role, text, show? }] }   local only, cap 50 newest */
 (function () {
   'use strict';
-  const DB = 'iolite_lib', VER = 1, MAX_FILE = 60 * 1024 * 1024, WARN = .75, HIGH = .9, FULL = .97;
+  const DB = 'iolite_lib', VER = 2, MAX_FILE = 60 * 1024 * 1024, WARN = .75, HIGH = .9, FULL = .97;
   let dbp = null, told = 0, persisted = false;
   const urls = new Map();
   const nope = () => new Error('Library storage is unavailable in this browser.');
@@ -18,7 +19,7 @@
     dbp = new Promise((res, rej) => {
       if (!window.indexedDB) return rej(nope());
       let r; try { r = indexedDB.open(DB, VER); } catch (e) { return rej(nope()); }
-      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('files', { keyPath: 'hash' }); d.createObjectStore('blobs', { keyPath: 'hash' }); d.createObjectStore('text', { keyPath: 'hash' }); d.createObjectStore('imgs', { keyPath: 'id' }); };
+      r.onupgradeneeded = () => { const d = r.result; [['files','hash'],['blobs','hash'],['text','hash'],['imgs','id'],['chats','id']].forEach(([n, k]) => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: k }); }); };
       r.onsuccess = () => { const d = r.result; d.onversionchange = () => { d.close(); dbp = null; }; res(d); };
       r.onerror = () => rej(nope());
       r.onblocked = () => rej(new Error('Close other Iolite tabs, then try again.'));
@@ -123,6 +124,14 @@
       t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(fail(t.error));
     }));
   }
+  const listChats = () => open().then(d => rq(d.transaction('chats').objectStore('chats').getAll())).then(a => a.sort((x, y) => (y.updated || 0) - (x.updated || 0)));
+  const getChat = id => one('chats', id).then(r => r || null);
+  const putChat = chat => tx(['chats'], 'readwrite', t => {
+    const s = t.objectStore('chats'); s.put(chat);
+    s.getAll().onsuccess = e => { const a = (e.target.result || []).slice().sort((x, y) => (y.updated || 0) - (x.updated || 0)); a.slice(50).forEach(c => { if (c.id !== chat.id) s.delete(c.id); }); };
+    return chat;
+  });
+  const delChat = id => tx(['chats'], 'readwrite', t => { t.objectStore('chats').delete(id); });
   const getText = h => one('text', h).then(r => r ? r.pages : null);
   const getBlob = h => one('blobs', h).then(r => r ? r.blob : null);
   const listFiles = course => open().then(d => rq(d.transaction('files').objectStore('files').getAll())).then(a => a.map(f => (f.role = normRole(f.role), f)).filter(f => course == null || f.course === course).sort((x, y) => y.added - x.added));
@@ -170,5 +179,5 @@
     return { ok: !!(f && f.srcUrl === 'https://example.com/x' && f.aliases[0] === 'alias-test' && viaAlias && viaAlias.hash === h && sim && sim.hash === h && t && t[0] === 'hello' && b && b.size === 5 && u && gone), usage: await usage() };
   }
 
-  window.ioliteStore = { MAX_FILE, hash, imgId, usage, usageDetail, level, canStore, putFile, patchFile, getFile, slimFile, restoreBlob, listFiles, getText, getBlob, delFile, findByHash, findSimilar, addAlias, setSrc, setRole, putImg, getImg, hasImg, imgURL, delImg, selfTest };
+  window.ioliteStore = { MAX_FILE, hash, imgId, usage, usageDetail, level, canStore, putFile, patchFile, getFile, slimFile, restoreBlob, listFiles, listChats, getChat, putChat, delChat, getText, getBlob, delFile, findByHash, findSimilar, addAlias, setSrc, setRole, putImg, getImg, hasImg, imgURL, delImg, selfTest };
 })();

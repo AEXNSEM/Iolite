@@ -160,7 +160,7 @@
   }
 
   function showQBank() {
-    ['home-view', 'workspace', 'flash-view', 'lib-view'].forEach(function (id) {
+    ['home-view', 'workspace', 'flash-view', 'lib-view', 'tutor-view'].forEach(function (id) {
       var e = $(id);
       if (e) e.classList.add('hidden');
     });
