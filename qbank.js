@@ -808,6 +808,7 @@
   }
 
   window.showQBank = showQBank;
+  window.qbSubjects = renderSubjects;
   window.ioliteQB = {
     isManifest: isManifest,
     isBundle: isBundle,

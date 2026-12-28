@@ -2644,7 +2644,7 @@ body.lr-open{overflow:hidden}
           const pages = []; let whole = false, quiz = false;
           (t.refs || []).forEach(ref => { const [kind, id, n] = ref.split(':'); if (kind === 'q') { if (id === deck || (hash && deckHash(id) === hash)) quiz = true; } else if (hash && id === hash) { if (kind === 'f') whole = true; else pages.push(+n); } });
           const why = [pages.length ? 'p. ' + pages.sort((a, b) => a - b).slice(0, 8).join(', ') + (pages.length > 8 ? '…' : '') : '', whole ? 'whole file' : '', quiz ? 'quiz questions' : ''].filter(Boolean).join(' · ');
-          return why ? t.name + ': ' + why : '';
+          return why ? { name: t.name, hash, pages: pages.slice(0, 8), rest: [pages.length > 8 ? '…' : '', whole ? 'whole file' : '', quiz ? 'quiz questions' : ''].filter(Boolean).join(' · ') } : '';
         };
         const rows = [...L.querySelectorAll('.lib-row')].map(r => ({ r, c: r.querySelector('[data-sel]'), d: r.querySelector('[data-lrdeck]') }));
         let shown = 0;
@@ -2655,7 +2655,7 @@ body.lr-open{overflow:hidden}
           r.style.display = hit ? '' : 'none';
           if (!hit) { if (c) { c.checked = false; libSel.delete(c.dataset.sel); } return; }
           shown++;
-          if (why.length) { const s = document.createElement('span'); s.className = 'fl-sub lib-why'; s.style.display = 'block'; s.textContent = why.slice(0, 3).join(' | '); (d || r.querySelector('.lib-main') || r).append(s); }
+          if (why.length) { const s = document.createElement('span'); s.className = 'fl-sub lib-why'; s.style.display = 'block'; why.slice(0, 3).forEach((w, i) => { s.append((i ? ' | ' : '') + w.name + ': '); w.pages.forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.dataset.jump = w.hash + ':' + n; b.textContent = 'p. ' + n; b.style.cssText = 'text-decoration:underline;padding:.25rem .35rem;cursor:pointer'; s.append(b); }); if (w.rest) s.append((w.pages.length ? ' · ' : '') + w.rest); }); (d || r.querySelector('.lib-main') || r).append(s); }
         });
         const chips = active.filter(t => libTopic || rows.some(x => linked(t, x.c && x.c.dataset.sel, x.d && x.d.dataset.lrdeck))).slice(0, 5);
         $('lib-q-tags').replaceChildren(...chips.map(t => {
@@ -2728,6 +2728,7 @@ window.libRender = render;
       $('lib-q-x').onclick = () => { findOpen(false); $('lib-find').focus(); };
       $('lib-tabs').onclick = e => { const b = e.target.closest('[data-libtab]'); if (!b) return; libTab = b.dataset.libtab; libSel.clear(); render(); };
       $('lib-list').onclick = async e => {
+        const jp = e.target.closest('[data-jump]'); if (jp) { const [h, p] = jp.dataset.jump.split(':'); libToggle(true); libOpenPage(h, +p); return; }
         const ck = e.target.closest('[data-sel]'); if (ck) { const h = ck.dataset.sel; if (ck.checked) libSel.add(h); else libSel.delete(h); updateBar(); return; }
         const mv = e.target.closest('[data-move]'); if (mv) { const h = mv.dataset.move; try { await ioliteStore.setRole(h, mv.dataset.to === 'exam' ? 'exam' : 'notes'); libSel.delete(h); } catch (x) { $('lib-msg').textContent = x.message; } render(); return; }
         const lr = e.target.closest('[data-lrdeck]'); if (lr) { state.activeDeckId = lr.dataset.lrdeck; saveState(); showHome(false); renderAll(); return; }
@@ -4105,7 +4106,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       });
       for (const h in pages) {
         const f = files.find(x => x.hash === h); if (!f) continue;
-        rows.push([f.name + ' · p. ' + pages[h].map(x => x.n).sort((a, b) => a - b).join(', '), () => { box.remove(); box = null; libToggle(true); libOpenFile(h); }, pages[h].map(x => x.ref)]);
+        rows.push([f.name + ' · p. ' + pages[h].map(x => x.n).sort((a, b) => a - b).join(', '), () => { box.remove(); box = null; libToggle(true); window.libOpenPage(h, Math.min(...pages[h].map(x => +x.n))); }, pages[h].map(x => x.ref)]);
       }
       for (const id in decks) rows.push([decks[id].d.name + ' · ' + decks[id].refs.length + ' questions', () => { box.remove(); box = null; state.activeDeckId = id; saveState(); renderAll(); showHome(false); }, decks[id].refs]);
       if (!rows.length) return;
@@ -4138,6 +4139,57 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
 
   const lib = document.getElementById('lib-list');
   if (lib) { const b = el('button', 'Topics', show); b.type = 'button'; b.classList.add('fl-b'); document.getElementById('lib-tabs').insertBefore(b, document.getElementById('lib-find')); }
+})();
+</script>
+<script id="nav-history">
+// Back button: one history entry per open view or pop-up.
+(function () {
+  const open = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+  const click = q => { const e = document.querySelector(q); if (e) e.click(); };
+  const VIEWS = [['home', 'home-view', () => showHome(true)], ['quiz', 'workspace', () => showHome(false)], ['flash', 'flash-view', () => showFlash()], ['lib', 'lib-view', () => showLibrary()], ['qb', 'qb-view', () => showQBank()]];
+  let trail = [], fromList = false, have = 0, pending = false;
+  function layers() {
+    const out = [], v = (VIEWS.find(x => open(x[1])) || [])[0];
+    if (v === 'home') trail = [];
+    else if (v) { const i = trail.indexOf(v); if (i < 0) trail.push(v); else trail.length = i + 1; }
+    trail.forEach((_, i) => out.push(() => VIEWS.find(x => x[0] === (trail[i - 1] || 'home'))[2]()));
+    if (open('qb-view') && open('qb-bundle')) out.push(() => window.qbSubjects());
+    if (open('lib-drawer')) { out.push(() => libToggle(false)); if (fromList && open('ld-view')) out.push(() => click('#lv-back')); } else fromList = false;
+    if (open('lr-overlay')) out.push(() => click('#lr-close'));
+    if (open('ask-sheet')) out.push(() => click('#ask-close'));
+    const np = document.getElementById('navigator-panel');
+    if (np && open('navigator-panel') && open('workspace') && getComputedStyle(np).position === 'fixed') out.push(() => click('#nav-sheet-close'));
+    if (document.body.classList.contains('nav-open') && window.innerWidth < 1024) out.push(() => setNav(false));
+    ['upload-modal', 'dash-modal', 'help-modal', 'key-modal', 'report-modal', 'settings-modal', 'deck-edit-modal'].forEach(id => { if (open(id)) out.push(() => closeM(id)); });
+    if (open('qi-pick')) out.push(() => click('#qp-close'));
+    if (document.querySelector('[role="dialog"][aria-label="Topics"]')) out.push(() => { const b = document.querySelector('[role="dialog"][aria-label="Topics"] button'); if (b) b.click(); });
+    const rv = document.querySelector('[role="dialog"][aria-label="Review imported questions"]');
+    if (rv) out.push(() => { if (confirm('Discard this import?')) { const b = [...rv.querySelectorAll('button')].find(x => x.textContent === 'Cancel'); if (b) b.click(); } });
+    ['lv-zm', 'qi-zm'].forEach(id => { if (document.getElementById(id)) out.push(() => click('#' + id)); });
+    if (open('confirm-modal')) out.push(() => click('#confirm-cancel-btn'));
+    return out;
+  }
+  function sync() {
+    if (pending) return;
+    const want = layers().length;
+    while (have < want) history.pushState({ io: ++have }, '');
+    if (want < have) { pending = true; const d = want - have; have = want; history.go(d); }
+  }
+  window.addEventListener('popstate', e => {
+    const target = (e.state && e.state.io) || 0;
+    if (pending) pending = false;
+    else {
+      for (let L = layers(); L.length > target;) { L[L.length - 1](); const next = layers(); if (next.length >= L.length) break; L = next; }
+    }
+    have = target; sync();
+  });
+  window.addEventListener('load', () => {
+    history.scrollRestoration = 'manual';
+    have = (history.state && history.state.io) || 0;
+    document.addEventListener('click', e => { if (e.target.closest('#lib-btn, #ld-files [data-open]')) fromList = true; }, true);
+    new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    sync();
+  });
 })();
 </script>
 </body>
