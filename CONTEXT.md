@@ -15,7 +15,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
 - `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore.
 - `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
-- `sw.js`: service worker; network-first app shell cache `iolite-s53`, cache-first fonts/Firebase SDK.
+- `sw.js`: service worker; network-first app shell cache `iolite-s54`, cache-first fonts/Firebase SDK.
 - `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`.
 - `data/manifest.json`, `data/wassce/`: published question-bank bundles (build output, do not edit by hand; edit `data-src/`).
 - `tests/smoke.spec.js`: Playwright smoke test for app shell and Library tab.
@@ -49,5 +49,6 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - *Done:* Unified import modal handles files/pasted text/photos with type and destination; question imports go through review before saving.
 - *Done:* Topic-based quiz generation for PPTX, generated slides and text-light PDFs; text-heavy PDFs keep content-based questions with page refs.
 - *Done:* Deck origin badges link to source; Home shows manifest subjects as Question Bank cards; Library reader can flag and remove flagged images.
-- *Next:* Verify imports, review, Home badges/cards, quiz generation and image flagging on a real browser at phone widths.
+- *Done:* Library is one list with All/Slides/Quizzes chips (`#lib-tabs`); a SLIDES/QUIZ badge per row toggles `role` via `ioliteStore.setRole`.
+- *Next:* Verify Library filters and badge, imports, review, Home badges/cards, quiz generation and image flagging on a real browser at phone widths.
 - *Next:* Live Gemini, Firestore and cross-device sync checks are not yet done locally.
