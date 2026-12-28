@@ -15,7 +15,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
 - `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore.
 - `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
-- `sw.js`: service worker; network-first app shell cache `iolite-s62`, cache-first fonts/Firebase SDK.
+- `sw.js`: service worker; network-first app shell cache `iolite-s63`, cache-first fonts/Firebase SDK.
 - `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`.
 - `data/manifest.json`, `data/wassce/`: published question-bank bundles (build output, do not edit by hand; edit `data-src/`).
 - `tests/smoke.spec.js`: Playwright smoke test for app shell and Library tab.
@@ -55,5 +55,5 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - *Done:* Retry round: in Instant mode, finishing a deck replays missed MCQs until correct; picks live in `progress.loop = {at,pick}` so first answers are kept; wrong answers show a `Why?` button (`ioliteWhy`).
 - *Done:* Back button closes pop-ups and steps back through views (`#nav-history` script in `index.html`); Library search and Topics page refs open that page.
 - *Done:* Page badges on feedback and flashcards open the source page and show a short quote; tutor citations `(File, p#)` link to the page; `Sources only` toggle (`iolite_ai_only`) limits answers to the material (`#cite-js`).
-- *Done:* Each topic card has a `Practise (n)` button that builds or replaces the `topic-practice` deck from the topic's MCQs (missed first, then new, then right); `rebuildCombos` keeps `topic` combo decks.
+- *Done:* Each topic card has a `Practise (n)` button that builds or replaces that topic's `topic-practice-<topicId>` deck from the topic's MCQs (missed first, then new, then right); `rebuildCombos` keeps `topic` combo decks.
 - *Next:* On a real browser at phone widths, verify Library filters and badge, imports, review, Home badges/cards, quiz generation, image flagging, back history, citations and Sources only; live Gemini, Firestore and cross-device sync checks are not yet done locally.

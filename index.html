@@ -1243,7 +1243,7 @@ body.lr-open{overflow:hidden}
         return;
       }
       fb.className = 'rounded-xl p-4 border text-sm leading-relaxed bg-slate-500/10 border-slate-500/30 text-slate-200';
-      fb.innerHTML = '<div class="font-bold mb-1">Model answer</div><div class="text-slate-200 text-sm whitespace-pre-line">' + formatMathText(q.modelAnswer || 'No model answer provided.') + '</div><div class="flex flex-wrap gap-2 mt-3"><button type="button" id="th-miss" class="px-4 py-2 rounded-lg border border-red-500/40 bg-red-500/15 text-red-300 text-sm font-semibold cursor-pointer">Missed</button><button type="button" id="th-part" class="px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 text-sm font-semibold cursor-pointer">Partly</button><button type="button" id="th-got" class="px-4 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-sm font-semibold cursor-pointer">Got it</button></div>';
+      fb.innerHTML = '<div class="font-bold mb-1">Model answer</div><div class="text-slate-200 text-sm whitespace-pre-line">' + formatMathText(q.modelAnswer || 'No model answer provided.') + '</div>' + ioliteCite(q) + '<div class="flex flex-wrap gap-2 mt-3"><button type="button" id="th-miss" class="px-4 py-2 rounded-lg border border-red-500/40 bg-red-500/15 text-red-300 text-sm font-semibold cursor-pointer">Missed</button><button type="button" id="th-part" class="px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 text-sm font-semibold cursor-pointer">Partly</button><button type="button" id="th-got" class="px-4 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-sm font-semibold cursor-pointer">Got it</button></div>';
       const mark = v => { prog.fc[idx] = v; fcShown = ''; if (prog.currentIdx < prog.order.length - 1) prog.currentIdx++; saveState(); renderQuiz(); };
       document.getElementById('th-miss').onclick = () => mark('a');
       document.getElementById('th-part').onclick = () => mark('p');
@@ -4104,11 +4104,14 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     });
     return out.sort((a, b) => a.rank - b.rank);
   }
+  function dropPractice(t) {
+    state.decks = state.decks.filter(d => { const hit = d.combo && d.topic === t.id; if (hit) delete state.progress[d.id]; return !hit; });
+  }
   function practise(t, list) {
-    const id = 'topic-practice';
+    const id = 'topic-practice-' + t.id;
     const deck = { id, name: 'Practise: ' + t.name, isSample: false, combo: true, topic: t.id, subtitle: 'Missed first, then new',
       questions: list.map((x, i) => Object.assign({}, x.q, { id: i + 1, from: x.d.name, src: x.d.id, si: x.si, ...(x.q.hash || !x.d.sourceHash ? {} : { hash: x.d.sourceHash }) })) };
-    state.decks = state.decks.filter(d => d.id !== id).concat(deck);
+    dropPractice(t); state.decks.push(deck);
     state.progress[id] = { currentIdx: 0, answers: {}, streak: 0, mode: 'instant', missedOnly: false, order: list.map((_, i) => i), finished: false };
     state.activeDeckId = id; box.remove(); box = null; libToggle(false); saveState(); renderAll(); showHome(false);
   }
@@ -4142,12 +4145,12 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       card.style.cssText = 'border:1px solid #2b3160;border-radius:.8rem;padding:.75rem;margin-top:.6rem';
       card.append(el('summary', t.course + ' · ' + t.name + (total ? ' — ' + answered + '/' + total + ' answered, ' + right + ' right' : '')));
       if (list2.length) card.append(el('button', 'Practise (' + list2.length + ')', () => practise(t, list2)));
-      card.append(el('button', 'Rename', () => { const v = (prompt('New name', t.name) || '').trim(); if (v) { t.name = v; save(); draw(); } }));
+      card.append(el('button', 'Rename', () => { const v = (prompt('New name', t.name) || '').trim(); if (v) { t.name = v; state.decks.forEach(d => { if (d.combo && d.topic === t.id) d.name = 'Practise: ' + v; }); save(); renderAll(); draw(); } }));
       card.append(el('button', 'Merge into…', () => {
         const v = (prompt('Merge into which topic? Type its name.') || '').trim().toLowerCase();
         const to = T().find(x => x !== t && x.course === t.course && x.name.toLowerCase() === v);
         if (!to) return note('No topic with that name in ' + t.course + '.');
-        to.refs = [...new Set(to.refs.concat(t.refs))]; state.topics = T().filter(x => x !== t); save(); draw();
+        to.refs = [...new Set(to.refs.concat(t.refs))]; state.topics = T().filter(x => x !== t); dropPractice(t); save(); renderAll(); draw();
       }));
       rows.forEach(([label, go, refs]) => {
         const r = el('div'), a = el('button', label, go); r.style.cssText = 'display:flex;gap:.4rem;margin-top:.4rem'; a.style.cssText = 'flex:1;text-align:left';
@@ -4191,7 +4194,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     if (p && h) {
       const id = 'cite-' + (++seq), a = (q.options || []).find(o => q.answer && o.startsWith(q.answer + '.')) || '';
       out += '<button type="button" data-cite="' + escapeHtml(h) + '" data-page="' + p + '" class="mt-2 px-3 py-1 rounded-full border border-accentIndigo text-slate-100 text-xs cursor-pointer">' + (d.gen ? 'Source' : 'Question') + ' · p. ' + p + '</button><div id="' + id + '" class="text-xs text-slate-400 mt-1"></div>';
-      fill(id, h, p, q.question + ' ' + a);
+      fill(id, h, p, q.question + ' ' + (a || q.modelAnswer || ''));
     } else if (text && d.gen) out += '<div class="text-xs text-slate-400 mt-1">' + (d.gen.units ? 'General knowledge' : 'No page cited') + '</div>';
     return out;
   };
