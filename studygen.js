@@ -76,7 +76,7 @@
         if (!q || !q.question || !Array.isArray(q.options) || q.options.length !== 4 || !L.includes(a) || deck.questions.length >= target) return;
         const w = words(q.question); if (seen.some(s => same(s, w))) return; seen.push(w);
         const pg = topical ? 0 : +q.page, ref = pg ? ' (' + f.name + ' · p. ' + pg + ')' : '';
-        deck.questions.push({ id: deck.questions.length + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: a, explanation: String(q.explanation || '').trim() + ref, ...(pg ? { page: pg } : {}) });
+        deck.questions.push({ id: deck.questions.length + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: a, explanation: String(q.explanation || '').trim() + ref, ...(pg ? { page: pg, hash } : {}) });
       });
       deck.gen.next = n + 1;
       const i = state.decks.findIndex(d => d.id === id);

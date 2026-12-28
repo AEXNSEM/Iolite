@@ -49,6 +49,7 @@
       marks: +(q && q.marks) || 0,
       explanation: (q && q.explanation) || '',
       why: (q && q.why) || null,
+      page: +(q && q.page) || 0,
       unverified: !!(q && q.unverified) || (isMcq && m === 'slides' && !!letter(q.answer))
     };
   }
@@ -67,7 +68,8 @@
             ? 'Copy every theory or essay question in these pages/photos exactly, in order. Reply with only a JSON array of {"num":1,"question":"","modelAnswer":"","marks":0}. modelAnswer is the marking scheme or model answer only if the page shows it, otherwise "". Include the printed mark total in marks when shown. Never invent answers.'
             : 'Copy every question in these pages/photos exactly, in order. For a multiple-choice question use {"num":1,"question":"","options":["","","",""],"answer":""} where answer is A to D only if marked. For a theory or essay question use {"num":2,"question":"","modelAnswer":"","marks":0}, with modelAnswer only if the page shows it. Include marks when shown. Reply with only a JSON array. Never guess.';
       if (cancelled) return;
-      const got = await ai([{ text: prompt }, ...pics]);
+      const paged = files.length === 1 && /\.pdf$/i.test(files[0].name) ? ' Add "page" to each object: the 1-based page of this PDF where the question appears.' : '';
+      const got = await ai([{ text: prompt + paged }, ...pics]);
       if (cancelled) return;
       got.forEach(q => {
         if (!q || !q.question) return;
@@ -163,8 +165,8 @@
 
   function prepared() {
     return items.filter(ready).map((q, i) => {
-      if (hasOptions(q)) return { id: i + 1, question: q.question.trim(), options: q.options.map((o, k) => L[k] + '. ' + o.trim()), answer: q.answer, explanation: q.unverified ? 'Answer suggested by AI, unverified.' : (q.explanation || ''), ...(q.why ? { why: q.why } : {}), ...(q.unverified ? { unverified: true } : {}) };
-      return { id: i + 1, question: q.question.trim(), options: [], answer: '', modelAnswer: (q.modelAnswer || '').trim(), ...(q.marks ? { marks: q.marks } : {}), ...(q.explanation ? { explanation: q.explanation } : {}) };
+      if (hasOptions(q)) return { id: i + 1, question: q.question.trim(), options: q.options.map((o, k) => L[k] + '. ' + o.trim()), answer: q.answer, explanation: q.unverified ? 'Answer suggested by AI, unverified.' : (q.explanation || ''), ...(q.why ? { why: q.why } : {}), ...(q.unverified ? { unverified: true } : {}), ...(q.page ? { page: q.page } : {}) };
+      return { id: i + 1, question: q.question.trim(), options: [], answer: '', modelAnswer: (q.modelAnswer || '').trim(), ...(q.marks ? { marks: q.marks } : {}), ...(q.explanation ? { explanation: q.explanation } : {}), ...(q.page ? { page: q.page } : {}) };
     });
   }
 

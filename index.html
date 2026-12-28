@@ -1198,7 +1198,7 @@ body.lr-open{overflow:hidden}
         }`;
         feedbackBox.innerHTML = `
           <div class="font-bold mb-1">${!q.answer ? 'No answer key for this question — not graded' : isRight ? '✓ Correct!' : `✗ Incorrect — Correct answer is ${q.answer}`}</div>
-          ${q.explanation ? `<div class="text-slate-300 text-xs sm:text-sm">${formatMathText(q.explanation)}</div>` : ''}
+          ${ioliteCite(q)}
           ${q.why ? Object.entries(q.why).map(([k, v]) => `<div class="text-xs sm:text-sm text-slate-300 mt-1"><b>${escapeHtml(k)}</b> — ${formatMathText(String(v))}</div>`).join('') : ''}
           ${q.answer && userAnswer !== q.answer ? '<button type="button" onclick="ioliteWhy()" class="mt-2 px-4 py-2 rounded-lg border border-accentIndigo bg-accentIndigo/20 text-slate-100 text-sm font-semibold cursor-pointer">Why?</button>' : ''}
           <div id="ai-panel"></div>
@@ -1268,7 +1268,7 @@ body.lr-open{overflow:hidden}
       }
       oc.innerHTML = '';
       fb.className = 'rounded-xl p-4 border text-sm leading-relaxed bg-slate-500/10 border-slate-500/30 text-slate-200';
-      fb.innerHTML = '<div class="font-bold mb-1">' + (q.answer ? 'Answer: ' + q.answer + (ao ? '. ' + formatMathText(ao.t) : '') : 'No answer key for this card') + '</div>' + (q.explanation ? '<div class="text-slate-300 text-xs sm:text-sm">' + formatMathText(q.explanation) + '</div>' : '') + '<div class="flex gap-2 mt-3"><button type="button" id="fc-again" class="px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 text-sm font-semibold cursor-pointer">Again</button><button type="button" id="fc-got" class="px-4 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-sm font-semibold cursor-pointer">Got it</button></div>';
+      fb.innerHTML = '<div class="font-bold mb-1">' + (q.answer ? 'Answer: ' + q.answer + (ao ? '. ' + formatMathText(ao.t) : '') : 'No answer key for this card') + '</div>' + ioliteCite(q) + '<div class="flex gap-2 mt-3"><button type="button" id="fc-again" class="px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-300 text-sm font-semibold cursor-pointer">Again</button><button type="button" id="fc-got" class="px-4 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 text-sm font-semibold cursor-pointer">Got it</button></div>';
       const mark = v => { prog.fc[idx] = v; fcShown = ''; if (prog.currentIdx < prog.order.length - 1) prog.currentIdx++; saveState(); renderQuiz(); };
       document.getElementById('fc-again').onclick = () => mark('a');
       document.getElementById('fc-got').onclick = () => mark('k');
@@ -1520,6 +1520,7 @@ body.lr-open{overflow:hidden}
         d.report = { file: file.name, skipped: ctx.skipped || [], maxN, at: Date.now() }; d.group = (ctx.group || '').trim();
         if (ing) { d.sourceHash = ing.hash; d.sourceFile = ing.name || file.name; }
         else try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { d.sourceHash = fh; d.sourceFile = file.name; if (ctx.type !== 'diagram') await ioliteStore.patchFile(fh, m => { m.role = 'exam'; }); } } catch (e) {}
+        if (d.sourceHash) d.questions.forEach(q => { if (q.page) q.hash = d.sourceHash; });
         rebuildCombos(); saveState(); renderAll();
       } else if (ing && window.libRender) libRender();
       return { name: file.name, count: qs.length, graded, missing, skipped: ctx.skipped || [], maxN, theory, source: !!ing || !!ctx.libSaved };
@@ -3465,10 +3466,10 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   function cset(k,v){try{var o=JSON.parse(ls(CACHE)||'{}'),ks=Object.keys(o);if(ks.length>400)delete o[ks[0]];o[k]=v;ls(CACHE,JSON.stringify(o))}catch(e){}}
   function ctx(){
     var d=getActiveDeck();if(!d)return null;var p=getDeckProgress(d.id),qi=p.order[p.currentIdx],q=d.questions[qi];if(!q)return null;
-    var ch=(p.loop?(p.loop.at===qi?p.loop.pick:''):p.answers[qi])||'',useSrc=ls('iolite_ai_src')!=='0'&&window.ioliteSrc&&ioliteSrc.count();return {q:q,chosen:ch,key:d.id+'|'+q.id+'|'+qi+'|'+ch,ck:hash(q.question+q.options.join('|'))+'|'+(q.answer||'')+'|'+ch+(useSrc?'|s'+ioliteSrc.sig():'')};
+    var ch=(p.loop?(p.loop.at===qi?p.loop.pick:''):p.answers[qi])||'',useSrc=ls('iolite_ai_src')!=='0'&&window.ioliteSrc&&ioliteSrc.count();return {q:q,chosen:ch,key:d.id+'|'+q.id+'|'+qi+'|'+ch,ck:hash(q.question+q.options.join('|'))+'|'+(q.answer||'')+'|'+ch+(useSrc?'|s'+ioliteSrc.sig()+(ls('iolite_ai_only')==='1'?'|only':''):'')};
   }
   function ctxText(c){var q=c.q;return 'Question: '+q.question+'\n'+q.options.join('\n')+'\nAnswer key: '+(q.answer||'not available')+'\nStudent chose: '+(c.chosen||'(nothing yet)')+(q.answer&&c.chosen?(c.chosen===q.answer?' (correct)':' (wrong)'):'')+(q.explanation?'\nExplanation given: '+q.explanation:'')+(q.page?'\nSource page: '+q.page:'')}
-  function fmt(t){return formatMathText(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
+  function fmt(t){var c=[];t=String(t).replace(/\(((?:[^()\n]|\([^()\n]*\))+?),\s*(?:pages?|p\.?)\s*#?\s*(\d+)\)/g,function(m,n,p){c.push('<button type="button" class="ai-link" data-cite-name="'+escapeHtml(n.trim())+'" data-page="'+p+'">'+escapeHtml(n.trim())+' · p. '+p+'</button>');return '\uE100'+(c.length-1)+'\uE101'});return formatMathText(t).replace(/\uE100(\d+)\uE101/g,function(m,i){return c[i]}).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')}
   function autoOn(){return ls('iolite_ai_auto')==='1'}
   function call(hist){
     var key=ls(KEY)||'',model=ls(MODEL)||'gemini-flash-latest';
@@ -3476,7 +3477,8 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     var query=String((hist[0]&&hist[0].text)||'')+' '+String((hist[hist.length-1]&&hist[hist.length-1].text)||'');
     var mat=useSrc&&window.ioliteSrc?Promise.resolve(ioliteSrc.ctx(query)).catch(function(){return ''}):Promise.resolve('');
     return mat.then(function(m){
-      var sys=sysText()+(m?' Use the course material below when it is relevant, and name the source as (File name, p#) when you rely on it. If the material does not cover the question, say so briefly and answer from general knowledge.\n\nCOURSE MATERIAL:\n'+m:'');
+      var only=useSrc&&ls('iolite_ai_only')==='1';if(only&&!m)return 'Your sources don’t cover this.';
+      var sys=sysText()+(only?' Answer ONLY from the course material below and name each source as (File name, p#). The answer key and explanation in the question are not sources. If the material does not cover something, say "Your sources don’t cover this" for that part and do not fill it from general knowledge.\n\nCOURSE MATERIAL:\n'+m:m?' Use the course material below when it is relevant, and name the source as (File name, p#) when you rely on it. If the material does not cover the question, say so briefly and answer from general knowledge.\n\nCOURSE MATERIAL:\n'+m:'');
       return window.gemGen({kind:'explain',contents:hist.map(function(m){return {role:m.role,parts:[{text:m.text}]}}),system:sys,temp:.3,json:false});
     });
   }
@@ -3491,7 +3493,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   }
   function refresh(){var c=ctx();if(c)render(c)}
   window.ioliteWhy=function(){var c=ctx(),box=G('ai-panel');if(!c||!box)return;if(ls(KEY)&&!busy[c.key]&&!(chats[c.key]&&chats[c.key].length)){errs[c.key]='';send(c,null)}box.scrollIntoView({behavior:'smooth',block:'nearest'})};
-  function srcToggle(){if(!(window.ioliteSrc&&ioliteSrc.count()>0))return '';return ' <label class="ai-src-l"><input type="checkbox" id="ai-src"'+(ls('iolite_ai_src')==='0'?'':' checked')+'> Use my sources ('+ioliteSrc.count()+')</label>'}
+  function srcToggle(){if(!(window.ioliteSrc&&ioliteSrc.count()>0))return '';return ' <label class="ai-src-l"><input type="checkbox" id="ai-src"'+(ls('iolite_ai_src')==='0'?'':' checked')+'> Use my sources ('+ioliteSrc.count()+')</label>'+(ls('iolite_ai_src')==='0'?'':' <label class="ai-src-l"><input type="checkbox" id="ai-only"'+(ls('iolite_ai_only')==='1'?' checked':'')+'> Sources only</label>')}
   function render(c){
     var box=G('ai-panel');if(!box)return;
     if(!(ls(KEY)||'')){
@@ -3505,6 +3507,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     html+='<form class="ai-form" id="ai-form"><input id="ai-q" autocomplete="off" placeholder="Ask about this question\u2026" aria-label="Ask Gemini"><button type="submit"'+(busy[c.key]?' disabled':'')+'>Ask</button></form></div>';
     box.innerHTML=html;var q=G('ai-q');q.value=val;if(had)q.focus();
     var sc=G('ai-src');if(sc)sc.onchange=function(){ls('iolite_ai_src',sc.checked?'1':'0');refresh()};
+    var so=G('ai-only');if(so)so.onchange=function(){ls('iolite_ai_only',so.checked?'1':'0');refresh()};
     G('ai-form').onsubmit=function(e){e.preventDefault();var t=q.value.trim();if(!t||busy[c.key])return;q.value='';send(c,t)};
     var go=G('ai-go');if(go)go.onclick=function(){send(c,null)};var rt=G('ai-retry');if(rt)rt.onclick=function(){errs[c.key]='';var last=chats[c.key]&&chats[c.key][chats[c.key].length-1];if(last&&last.role==='user'){chats[c.key].pop();send(c,last.show===undefined?last.text:last.show)}else send(c,null)};
   }
@@ -4139,6 +4142,42 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
 
   const lib = document.getElementById('lib-list');
   if (lib) { const b = el('button', 'Topics', show); b.type = 'button'; b.classList.add('fl-b'); document.getElementById('lib-tabs').insertBefore(b, document.getElementById('lib-find')); }
+})();
+</script>
+<script id="cite-js">
+(function () {
+  'use strict';
+  const words = s => new Set(String(s).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3));
+  async function fill(id, h, p, query) {
+    try {
+      const pages = await ioliteStore.getText(h), want = words(query);
+      let best = '', top = 0;
+      String((pages && pages[p - 1]) || '').split(/\n|(?<=[.!?])\s+/).forEach(line => { let n = 0; words(line).forEach(w => { if (want.has(w)) n++; }); if (n > top) { top = n; best = line.trim(); } });
+      const el = document.getElementById(id);
+      if (el && best) el.textContent = '“' + best.slice(0, 200) + (best.length > 200 ? '…' : '') + '”';
+    } catch (e) { console.warn('Could not read the cited page.', e); }
+  }
+  let seq = 0;
+  window.ioliteCite = q => {
+    const d = getActiveDeck() || {}, p = +q.page || 0, h = q.hash || d.sourceHash;
+    const text = String(q.explanation || '').replace(p ? /\s*\((?:[^()]|\([^()]*\))*· p\. \d+\)$/ : /$^/, '');
+    let out = text ? '<div class="text-slate-300 text-xs sm:text-sm">' + formatMathText(text) + '</div>' : '';
+    if (p && h) {
+      const id = 'cite-' + (++seq), a = (q.options || []).find(o => q.answer && o.startsWith(q.answer + '.')) || '';
+      out += '<button type="button" data-cite="' + escapeHtml(h) + '" data-page="' + p + '" class="mt-2 px-3 py-1 rounded-full border border-accentIndigo text-slate-100 text-xs cursor-pointer">' + (d.gen ? 'Source' : 'Question') + ' · p. ' + p + '</button><div id="' + id + '" class="text-xs text-slate-400 mt-1"></div>';
+      fill(id, h, p, q.question + ' ' + a);
+    } else if (text && d.gen) out += '<div class="text-xs text-slate-400 mt-1">' + (d.gen.units ? 'General knowledge' : 'No page cited') + '</div>';
+    return out;
+  };
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-cite],[data-cite-name]'); if (!b) return;
+    try {
+      const files = await ioliteStore.listFiles(), name = (b.dataset.citeName || '').toLowerCase();
+      const f = files.find(x => name ? String(x.name).toLowerCase() === name : x.hash === b.dataset.cite);
+      if (!f) { showToast('That file is not in the Library on this device.', 'error'); return; }
+      libToggle(true); libOpenPage(f.hash, +b.dataset.page);
+    } catch (x) { console.warn('Could not open the citation.', x); }
+  });
 })();
 </script>
 <script id="nav-history">
