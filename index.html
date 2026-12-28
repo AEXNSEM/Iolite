@@ -3425,7 +3425,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     var groups={},changed=false;
     state.decks.forEach(function(d){if(!d.combo&&d.group)(groups[d.group]=groups[d.group]||[]).push(d)});
     state.decks=state.decks.filter(function(d){
-      if(!d.combo)return true;var g=groups[d.group],keep=g&&g.length>=2;
+      if(!d.combo||d.topic)return true;var g=groups[d.group],keep=g&&g.length>=2;
       if(!keep){changed=true;try{delete state.progress[d.id]}catch(e){}}return keep});
     Object.keys(groups).forEach(function(g){
       var mem=groups[g];if(mem.length<2)return;
@@ -3440,7 +3440,7 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     if(changed)try{saveState()}catch(e){}
     return changed;
   };
-  window.syncComboAnswers=function(){(state.decks||[]).forEach(function(c){if(!c.combo||!c.questions.length||!c.questions[0].src)return;var p=getDeckProgress(c.id),a={};c.questions.forEach(function(q,j){var m=state.progress[q.src];if(m&&m.answers&&m.answers[q.si]!==undefined)a[j]=m.answers[q.si]});p.answers=a})};window.clearComboMembers=function(d){if(d&&d.combo)d.questions.forEach(function(q){var m=q.src&&state.progress[q.src];if(m&&m.answers)delete m.answers[q.si]})};var ra2=renderAll;renderAll=function(){try{rebuildCombos();syncComboAnswers()}catch(e){}return ra2.apply(this,arguments)};
+  window.syncComboAnswers=function(){(state.decks||[]).forEach(function(c){if(!c.combo||c.topic||!c.questions.length||!c.questions[0].src)return;var p=getDeckProgress(c.id),a={};c.questions.forEach(function(q,j){var m=state.progress[q.src];if(m&&m.answers&&m.answers[q.si]!==undefined)a[j]=m.answers[q.si]});p.answers=a})};window.clearComboMembers=function(d){if(d&&d.combo&&!d.topic)d.questions.forEach(function(q){var m=q.src&&state.progress[q.src];if(m&&m.answers)delete m.answers[q.si]})};var ra2=renderAll;renderAll=function(){try{rebuildCombos();syncComboAnswers()}catch(e){}return ra2.apply(this,arguments)};
 
   /* ---------- rename / group modal ---------- */
   var editing=null;
@@ -4089,6 +4089,30 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   }
   window.ioTagBars = bars;
 
+  // MCQs behind a topic's refs: missed first, then new, then right
+  function picks(t) {
+    const want = new Set(t.refs), out = [];
+    state.decks.forEach(d => {
+      if (d.combo) return;
+      const ans = (state.progress[d.id] || {}).answers || {};
+      d.questions.forEach((q, si) => {
+        const h = q.hash || d.sourceHash;
+        if (!q.answer || !q.options || !q.options.length) return;
+        if (!want.has('q:' + d.id + ':' + q.id) && !(h && (want.has('f:' + h) || (q.page && want.has('p:' + h + ':' + q.page))))) return;
+        out.push({ q, d, si, rank: !ans[si] ? 1 : ans[si] === q.answer ? 2 : 0 });
+      });
+    });
+    return out.sort((a, b) => a.rank - b.rank);
+  }
+  function practise(t, list) {
+    const id = 'topic-practice';
+    const deck = { id, name: 'Practise: ' + t.name, isSample: false, combo: true, topic: t.id, subtitle: 'Missed first, then new',
+      questions: list.map((x, i) => Object.assign({}, x.q, { id: i + 1, from: x.d.name, src: x.d.id, si: x.si, ...(x.q.hash || !x.d.sourceHash ? {} : { hash: x.d.sourceHash }) })) };
+    state.decks = state.decks.filter(d => d.id !== id).concat(deck);
+    state.progress[id] = { currentIdx: 0, answers: {}, streak: 0, mode: 'instant', missedOnly: false, order: list.map((_, i) => i), finished: false };
+    state.activeDeckId = id; box.remove(); box = null; libToggle(false); saveState(); renderAll(); showHome(false);
+  }
+
   async function draw() {
     if (!box) return;
     const files = await ioliteStore.listFiles(); if (!box) return;
@@ -4111,11 +4135,13 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
         const f = files.find(x => x.hash === h); if (!f) continue;
         rows.push([f.name + ' · p. ' + pages[h].map(x => x.n).sort((a, b) => a - b).join(', '), () => { box.remove(); box = null; libToggle(true); window.libOpenPage(h, Math.min(...pages[h].map(x => +x.n))); }, pages[h].map(x => x.ref)]);
       }
-      for (const id in decks) rows.push([decks[id].d.name + ' · ' + decks[id].refs.length + ' questions', () => { box.remove(); box = null; state.activeDeckId = id; saveState(); renderAll(); showHome(false); }, decks[id].refs]);
-      if (!rows.length) return;
+      for (const id in decks) rows.push([decks[id].d.name + ' · ' + decks[id].refs.length + ' questions', () => { box.remove(); box = null; libToggle(false); state.activeDeckId = id; saveState(); renderAll(); showHome(false); }, decks[id].refs]);
+      const list2 = picks(t);
+      if (!rows.length && !list2.length) return;
       const card = el('details'); card.dataset.id = t.id; card.open = open.has(t.id);
       card.style.cssText = 'border:1px solid #2b3160;border-radius:.8rem;padding:.75rem;margin-top:.6rem';
       card.append(el('summary', t.course + ' · ' + t.name + (total ? ' — ' + answered + '/' + total + ' answered, ' + right + ' right' : '')));
+      if (list2.length) card.append(el('button', 'Practise (' + list2.length + ')', () => practise(t, list2)));
       card.append(el('button', 'Rename', () => { const v = (prompt('New name', t.name) || '').trim(); if (v) { t.name = v; save(); draw(); } }));
       card.append(el('button', 'Merge into…', () => {
         const v = (prompt('Merge into which topic? Type its name.') || '').trim().toLowerCase();
