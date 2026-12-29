@@ -4262,7 +4262,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   const el = (tag, text, fn) => { const n = document.createElement(tag); n.textContent = text || ''; if (fn) { n.type = 'button'; n.className = 'fl-b'; n.onclick = fn; } return n; };
   const note = t => { const n = box && box.querySelector('[role=status]'); if (n) n.textContent = t; };
 
-  async function tag() {
+  async function tag(auto) {
     if (busy) return; busy = true;
     try {
       const files = await ioliteStore.listFiles(), groups = {};
@@ -4270,7 +4270,8 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       const courseOf = f => {
         if (f.course) return f.course;
         const k = 'iolite_course_' + f.hash; let c = localStorage.getItem(k);
-        if (c === null) { c = (prompt('Course for "' + f.name + '"? (e.g. EASC 321)') || '').trim(); if (c) localStorage.setItem(k, c); }
+        if (!c && codeIn(f.name)) return codeIn(f.name);
+        if (c === null && auto !== true) { c = (prompt('Course for "' + f.name + '"? (e.g. EASC 321)') || '').trim(); if (c) localStorage.setItem(k, c); }
         return c || 'General';
       };
       const courses = {};
@@ -4395,7 +4396,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       card.open = true; draw().then(() => {
         const c = box && box.querySelector('details[data-id="' + CSS.escape(t.id) + '"]'); if (!c) return;
         for (let n = c; n && n !== box; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
-        c.scrollIntoView({ block: 'center', behavior: 'smooth' }); c.style.boxShadow = '0 0 0 2px rgb(var(--ac,99 102 241)), 0 0 18px rgb(var(--ac,99 102 241))'; setTimeout(() => { c.style.boxShadow = ''; }, 2500);
+        const k = c.closest('[data-card]') || c; k.scrollIntoView({ block: 'center', behavior: 'smooth' }); k.style.boxShadow = '0 0 0 2px rgb(var(--ac,99 102 241)), 0 0 18px rgb(var(--ac,99 102 241))'; setTimeout(() => { k.style.boxShadow = ''; }, 2500);
       });
     });
     const preview = () => {
@@ -4431,61 +4432,81 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     const top = a => a.sort((x, y) => y[0] - x[0]).slice(0, 3).map(x => x[1]).join(', ');
     return { expect: top(hit), missed: top(miss) };
   };
+  const codeIn = v => { const m = String(v || '').match(/(?:^|[^A-Za-z])([A-Z]{3,4})[ _-]?(\d{3})(?!\d)/); return m ? m[1] + ' ' + m[2] : ''; };
+  const cleanUnit = v => String(v || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/(^|[^A-Za-z])[A-Z]{3,4}[ _-]?\d{3}(?!\d)/g, '$1').replace(/[_-]+/g, ' ').replace(/^\s*(?:(?:lecture|lec|week|unit|chapter|topic)\s*)?\d*[\s.:)]*/i, '').trim();
+  const words = v => String(v).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3);
+  const deckOf = r => state.decks.find(x => x.id === r.split(':')[1]);
+  const hashOf = r => r[0] === 'q' ? (deckOf(r) || {}).sourceHash : r.split(':')[1];
+  const uniq = a => [...new Set(a)];
+  // Folds weak and quiz-only topics into the closest card of the same course, for display only
+  function cardsFor(files) {
+    const file = h => files.find(f => f.hash === h);
+    const all = T().map(t => {
+      const src = uniq(t.refs.map(hashOf)).map(file).filter(Boolean), slides = t.refs.some(r => r[0] !== 'q' && (file(r.split(':')[1]) || { role: 'exam' }).role !== 'exam');
+      const course = t.course !== 'General' ? t.course : src.map(f => codeIn(f.name)).find(Boolean) || t.refs.map(r => codeIn((r[0] === 'q' && deckOf(r) || {}).name)).find(Boolean) || 'General';
+      return { t, src, course, strong: slides && (t.refs.some(r => r[0] === 'f') || t.refs.filter(r => r[0] === 'p').length > 1), members: [t] };
+    }).filter(c => c.t.refs.some(r => r[0] === 'q' ? deckOf(r) : file(r.split(':')[1])));
+    const hosts = all.filter(c => c.strong || !all.some(x => x.course === c.course && x.strong)), loose = [];
+    all.filter(c => !hosts.includes(c)).forEach(c => {
+      let best = null, top = 0;
+      hosts.filter(h => h.course === c.course).forEach(h => { const n = h.src.filter(f => c.src.includes(f)).length * 3 + words(h.t.name).filter(w => words(c.t.name).includes(w)).length * 5; if (n > top) { top = n; best = h; } });
+      if (best) best.members.push(c.t); else loose.push(c);
+    });
+    // Slide files nobody has tagged yet still get a card, named from the file
+    files.filter(f => f.role !== 'exam' && !T().some(t => t.refs.some(r => hashOf(r) === f.hash))).forEach(f => {
+      const t = { id: 'auto:' + f.hash, name: cleanUnit(f.name) || f.name, course: courseFor(f) !== 'General' ? courseFor(f) : codeIn(f.name) || 'General', refs: ['f:' + f.hash], auto: true };
+      hosts.push({ t, src: [f], course: t.course, members: [t] });
+    });
+    return { hosts, loose };
+  }
+  function topicCard(c, files, open) {
+    const t = c.t, refs = uniq(c.members.flatMap(m => m.refs)), all = Object.assign({}, t, { refs }), list = picks(all);
+    const card = el('div'); card.dataset.card = t.id; card.style.cssText = 'min-width:0;overflow-wrap:anywhere;border:1px solid rgb(var(--c-border));background:rgb(var(--c-card));border-radius:.9rem;padding:.8rem;display:flex;flex-direction:column;gap:.4rem';
+    const title = el('div', t.name); title.style.cssText = 'font-weight:600';
+    const n = k => refs.filter(r => r[0] === k).length, count = (v, w) => v ? v + ' ' + w + (v > 1 ? 's' : '') : '';
+    const sub = el('div', [c.course, count(n('p'), 'page'), count(n('f'), 'file'), count(list.length, 'MCQ')].filter(Boolean).join(' · ')); sub.className = 'fl-sub';
+    card.append(title, sub);
+    if (list.length) { const b = el('button', 'Practise (' + list.length + ')', () => practise(all, list)); b.style.alignSelf = 'flex-start'; card.append(b); }
+    const more = el('details'); more.dataset.id = t.id; more.open = open.has(t.id); more.append(el('summary', t.auto ? 'Sources' : 'Sources and edit'));
+    const line = (label, go, mine) => {
+      const r = el('div'), a = el('button', label, go); r.style.cssText = 'display:flex;gap:.4rem;margin-top:.4rem'; a.style.cssText = 'flex:1;min-width:0;text-align:left';
+      r.append(a); if (!t.auto) r.append(el('button', 'Unlink', () => { c.members.forEach(m => { m.refs = m.refs.filter(x => !mine.includes(x)); }); save(); draw(); })); more.append(r);
+    };
+    const by = {}; refs.forEach(r => { const [k, id] = r.split(':'); (by[k + ':' + id] = by[k + ':' + id] || []).push(r); });
+    Object.keys(by).forEach(key => {
+      const [k, id] = key.split(':'), mine = by[key], f = files.find(x => x.hash === id), d = state.decks.find(x => x.id === id), pages = mine.map(r => +r.split(':')[2]).sort((a, b) => a - b);
+      if (k === 'f' && f) line(f.name + ' · whole file', () => { box.remove(); box = null; libToggle(true); libOpenFile(id); }, mine);
+      if (k === 'p' && f) line(f.name + ' · p. ' + pages.join(', '), () => { box.remove(); box = null; libToggle(true); window.libOpenPage(id, pages[0], pages); }, mine);
+      if (k === 'q' && d) line(d.name + ' · ' + mine.length + ' questions', () => { box.remove(); box = null; libToggle(false); state.activeDeckId = id; saveState(); renderAll(); showHome(false); }, mine);
+    });
+    if (c.members.length > 1) more.append(el('p', 'Includes: ' + c.members.slice(1).map(m => m.name).join(', ')));
+    if (!t.auto) {
+      more.append(el('button', 'Rename', () => { const v = (prompt('New name', t.name) || '').trim(); if (v) { t.name = v; state.decks.forEach(d => { if (d.combo && d.topic === t.id) d.name = 'Practise: ' + v; }); save(); renderAll(); draw(); } }));
+      more.append(el('button', 'Merge…', () => mergePicker(t, more)));
+    }
+    card.append(more); return card;
+  }
   async function draw() {
     if (!box) return;
     const files = await ioliteStore.listFiles(); if (!box) return;
     const list = box.querySelector('[data-list]');
     const open = new Set(restore ? restore.open : [...list.querySelectorAll('details[open]')].map(d => d.dataset.id));
     list.textContent = '';
-    const themes = new Map();
-    const fold = (id, label) => { const d = el('details'); d.dataset.id = id; d.open = open.has(id); d.style.marginTop = '.9rem'; d.append(el('summary', label)); return d; };
-    const quizOnly = fold('_quiz', ''), single = fold('_single', '');
-    T().slice().sort((a, b) => (a.course + a.name).localeCompare(b.course + b.name)).forEach(t => {
-      const rows = [], pages = {}, decks = {}; let answered = 0, right = 0, total = 0;
-      t.refs.forEach(ref => {
-        const [kind, id, n] = ref.split(':');
-        if (kind === 'f') { const f = files.find(x => x.hash === id); if (f) rows.push([f.name + ' · whole file', () => { box.remove(); box = null; libToggle(true); libOpenFile(id); }, [ref]]); return; }
-        if (kind === 'p') { (pages[id] = pages[id] || []).push({ ref, n: +n }); return; }
-        const d = state.decks.find(x => x.id === id), k = d ? d.questions.findIndex(q => String(q.id) === n) : -1;
-        if (k < 0) return;
-        (decks[id] = decks[id] || { d, refs: [] }).refs.push(ref); total++;
-        const a = ((state.progress[id] || {}).answers || {})[k];
-        if (a) { answered++; if (a === d.questions[k].answer) right++; }
-      });
-      for (const h in pages) {
-        const f = files.find(x => x.hash === h); if (!f) continue;
-        rows.push([f.name + ' · p. ' + pages[h].map(x => x.n).sort((a, b) => a - b).join(', '), () => { box.remove(); box = null; libToggle(true); window.libOpenPage(h, Math.min(...pages[h].map(x => +x.n)), pages[h].map(x => x.n)); }, pages[h].map(x => x.ref)]);
-      }
-      for (const id in decks) rows.push([decks[id].d.name + ' · ' + decks[id].refs.length + ' questions', () => { box.remove(); box = null; libToggle(false); state.activeDeckId = id; saveState(); renderAll(); showHome(false); }, decks[id].refs]);
-      const list2 = picks(t);
-      if (!rows.length && !list2.length) return;
-      const card = el('details'); card.dataset.id = t.id; card.open = open.has(t.id);
-      card.style.cssText = 'border:1px solid #2b3160;border-radius:.8rem;padding:.75rem;margin-top:.6rem';
-      card.append(el('summary', t.course + ' · ' + t.name + (total ? ' — ' + answered + '/' + total + ' answered, ' + right + ' right' : '')));
-      if (list2.length) card.append(el('button', 'Practise (' + list2.length + ')', () => practise(t, list2)));
-      card.append(el('button', 'Rename', () => { const v = (prompt('New name', t.name) || '').trim(); if (v) { t.name = v; state.decks.forEach(d => { if (d.combo && d.topic === t.id) d.name = 'Practise: ' + v; }); save(); renderAll(); draw(); } }));
-      card.append(el('button', 'Merge…', () => mergePicker(t, card)));
-      rows.forEach(([label, go, refs]) => {
-        const r = el('div'), a = el('button', label, go); r.style.cssText = 'display:flex;gap:.4rem;margin-top:.4rem'; a.style.cssText = 'flex:1;text-align:left';
-        r.append(a, el('button', 'Unlink', () => { t.refs = t.refs.filter(x => !refs.includes(x)); save(); draw(); })); card.append(r);
-      });
-      const src = [...new Set(t.refs.filter(r => r[0] !== 'q').map(r => r.split(':')[1]))].map(h => files.find(f => f.hash === h)).filter(Boolean);
-      if (src.length > 1) card.firstChild.after(el('p', 'Shared by: ' + src.map(f => f.name).join(', ')));
-      if (!src.some(f => f.role !== 'exam')) quizOnly.append(card);
-      else if (!t.refs.some(r => r[0] === 'f') && Object.values(pages).reduce((n, x) => n + x.length, 0) < 2) single.append(card);
-      else {
-        const key = t.course + ' · ' + (t.theme || 'Not grouped yet');
-        if (!themes.has(key)) themes.set(key, fold('th:' + key, ''));
-        themes.get(key).append(card);
-      }
+    const { hosts, loose } = cardsFor(files), units = new Map();
+    hosts.forEach(c => {
+      const deck = c.t.refs.map(r => r[0] === 'q' && deckOf(r)).find(Boolean);
+      const unit = c.t.theme || (c.src[0] && cleanUnit(c.src[0].name)) || (deck && cleanUnit(deck.name)) || 'General concepts', key = (c.course + ' · ' + unit).toLowerCase();
+      if (!units.has(key)) units.set(key, { label: c.course + ' · ' + unit, cards: [] });
+      units.get(key).cards.push(c);
     });
-    const name = (d, label) => { d.firstChild.textContent = label + ' (' + (d.children.length - 1) + ')'; if (d.children.length > 1) list.append(d); };
-    [...themes.keys()].sort().forEach(k => name(themes.get(k), k));
-    name(single, 'Single mentions'); name(quizOnly, 'From quizzes only');
+    const grid = cards => { const g = el('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:.6rem;align-items:start'; cards.sort((a, b) => a.t.name.localeCompare(b.t.name)).forEach(c => g.append(topicCard(c, files, open))); return g; };
+    [...units.keys()].sort().forEach(k => { const h = el('p', units.get(k).label); h.className = 'fl-sub'; h.style.cssText = 'margin:1rem 0 .4rem;font-weight:600;overflow-wrap:anywhere'; list.append(h, grid(units.get(k).cards)); });
+    if (loose.length) { const d = el('details'); d.dataset.id = '_un'; d.open = open.has('_un'); d.style.marginTop = '1.2rem'; const sm = el('summary', 'Unsorted (' + loose.length + ')'); sm.className = 'fl-sub'; d.append(sm, grid(loose)); list.append(d); }
+    if (!hosts.length && !loose.length) list.append(el('p', 'No topics yet. Add slides, or tap Tag new items.'));
     if (restore) { box.scrollTop = restore.top; restore = null; }
   }
 
-  let back = null, restore = null;
+  let back = null, restore = null, autoRan = false;
   window.ioTopicsBack = () => back && state.activeDeckId === back.deck ? () => {
     const r = back; back = null; showLibrary();
     const q = document.getElementById('lib-q'); if (r.q) { document.getElementById('lib-q-row').classList.remove('hidden'); q.value = r.q; q.dispatchEvent(new Event('input')); }
@@ -4494,12 +4515,13 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   function show() {
     if (box) box.remove();
     box = el('div'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Topics');
-    box.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto;background:#0b0d21;color:#e2e8f0;padding:0 1rem calc(1rem + env(safe-area-inset-bottom));text-transform:none';
+    box.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto;background:rgb(var(--c-base));color:#e2e8f0;padding:0 1rem calc(1rem + env(safe-area-inset-bottom));text-transform:none';
     const status = el('p'), list = el('div'); status.setAttribute('role', 'status'); list.dataset.list = '1';
-    const head = el('div'); head.style.cssText = 'position:sticky;top:0;z-index:1;background:#0b0d21;padding:calc(1rem + env(safe-area-inset-top)) 0 .5rem';
-    head.append(el('button', 'Close', () => { box.remove(); box = null; }), el('button', 'Tag new items', tag));
+    const head = el('div'); head.style.cssText = 'position:sticky;top:0;z-index:1;background:rgb(var(--c-base));padding:calc(1rem + env(safe-area-inset-top)) 0 .5rem';
+    head.append(el('button', 'Close', () => { box.remove(); box = null; }), el('button', 'Tag new items', () => tag()));
     box.append(head, status, list);
     document.body.append(box); draw();
+    if (!restore && !autoRan && localStorage.getItem('iolite_gemini_key')) { autoRan = true; tag(true); }
   }
 
   const lib = document.getElementById('lib-list');
