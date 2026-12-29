@@ -252,7 +252,7 @@
       return Object.assign({}, q, { modelAnswer: ma, options: [], answer: '' });
     });
     const deck = { id: 'gen-' + Date.now(), name: out.name || 'Photo quiz', isSample: false, origin: mode === 'slides' ? 'slides' : 'uploaded', questions: items2, ...(theory ? { type: 'theory' } : {}) };
-    state.decks.push(deck); state.activeDeckId = deck.id; saveState(); renderAll();
+    state.decks.push(deck); state.activeDeckId = deck.id; saveState(); renderAll(); if (window.ioAutoGroup) ioAutoGroup(deck);
     showToast(items2.length + ' questions saved to the Quiz tab.', 'success');
   }
 

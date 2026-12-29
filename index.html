@@ -1549,6 +1549,7 @@ body.lr-open{overflow:hidden}
         if (ing) { d.sourceHash = ing.hash; d.sourceFile = ing.name || file.name; }
         else try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { d.sourceHash = fh; d.sourceFile = file.name; if (ctx.type !== 'diagram') await ioliteStore.patchFile(fh, m => { m.role = 'exam'; }); } } catch (e) {}
         if (d.sourceHash) d.questions.forEach(q => { if (q.page) q.hash = d.sourceHash; });
+        await ioAutoGroup(d);
         await attachFigures(d);
         rebuildCombos(); saveState(); renderAll();
       } else if (ing && window.libRender) libRender();
@@ -2151,8 +2152,11 @@ body.lr-open{overflow:hidden}
       }).join('');
       return h;
     }
-    function openGroups() { try { const a = JSON.parse(localStorage.getItem('iolite_home_open') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-    $('home-decks').addEventListener('toggle', e => { const g = e.target.dataset.group; if (g === undefined) return; const a = openGroups().filter(x => x !== g); if (e.target.open) a.push(g); try { localStorage.setItem('iolite_home_open', JSON.stringify(a)); } catch (err) {} }, true);
+    let homeGroup = null;
+    function goGroup(g) { homeGroup = g; renderHome(); window.scrollTo(0, 0); }
+    $('home-decks').addEventListener('click', e => { if (e.target.closest('[data-golib]')) return document.querySelector('#app-nav [data-nav="library"]').click(); if (e.target.closest('[data-group-back]')) return goGroup(null); const g = e.target.closest('[data-group-open]'); if (g && !e.target.closest('[data-deck]')) goGroup(g.dataset.groupOpen); });
+    $('home-decks').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-group-open]')) { e.preventDefault(); e.stopPropagation(); goGroup(e.target.dataset.groupOpen); } });
+    document.addEventListener('click', e => { if (e.target.closest('[data-nav="home"],#home-btn')) homeGroup = null; }, true);
     function concepts(decks) { const c = window.ioConcepts ? ioConcepts(decks) : {}; return (c.expect ? `<div class="text-[11px] text-slate-400">What to expect: ${escapeHtml(c.expect)}</div>` : '') + (c.missed ? `<div class="text-[11px] text-amber-300">Missed concepts: ${escapeHtml(c.missed)}</div>` : ''); }
     function renderHome() {
       let tQ = 0, tA = 0, tG = 0, tC = 0;
@@ -2179,18 +2183,23 @@ body.lr-open{overflow:hidden}
       };
       const groups = {}, loose = [];
       real.forEach(d => { if (d.group) (groups[d.group] = groups[d.group] || []).push(d); else loose.push(d); });
-      let html = '';
+      if (homeGroup !== null && !groups[homeGroup]) homeGroup = null;
+      const sum = list => list.map(deckStats).reduce((x, y) => ({ total: x.total + y.total, a: x.a + y.a, g: x.g + y.g, c: x.c + y.c }), { total: 0, a: 0, g: 0, c: 0 });
+      const studyAll = g => { const c = state.decks.find(d => d.combo && !d.topic && d.group === g); return c ? `<button data-deck="${escapeHtml(c.id)}" class="self-start text-xs font-semibold px-3 py-2 rounded-xl border border-accentIndigo/50 bg-accentIndigo/10 text-white hover:bg-accentIndigo/20 cursor-pointer">Study all together</button>` : ''; };
+      const linkCls = 'text-xs font-semibold text-accentHover cursor-pointer';
+      let html = homeGroup === null ? `<div class="col-span-full flex justify-end"><button type="button" data-golib class="${linkCls}">Library →</button></div>` : '';
       Object.keys(groups).sort((x, y) => x.localeCompare(y)).forEach(g => {
-        const combo = state.decks.find(d => d.combo && d.group === g), m = groups[g];
-        const t = m.map(deckStats).reduce((x, y) => ({ total: x.total + y.total, a: x.a + y.a, g: x.g + y.g, c: x.c + y.c }), { total: 0, a: 0, g: 0, c: 0 });
-        html += `<details data-group="${escapeHtml(g)}"${openGroups().includes(g) ? ' open' : ''} class="col-span-full rounded-2xl border border-borderSubtle bg-bgCard"><summary class="p-4 cursor-pointer flex flex-col gap-2"><div class="flex items-center justify-between gap-3"><div class="min-w-0"><h3 class="grp-title truncate">${escapeHtml(g)}</h3><div class="text-xs text-slate-400">${m.length} deck${m.length > 1 ? 's' : ''} · ${t.total} questions · ${t.a} answered · accuracy ${t.g ? Math.round(t.c / t.g * 100) + '%' : '—'}</div></div>${combo ? `<button data-deck="${escapeHtml(combo.id)}" class="shrink-0 text-xs font-semibold px-3 py-2 rounded-xl border border-accentIndigo/50 bg-accentIndigo/10 text-white hover:bg-accentIndigo/20 cursor-pointer">Study all together</button>` : ''}</div><div class="h-1.5 bg-bgElevated rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400" style="width:${t.total ? Math.round(t.a / t.total * 100) : 0}%"></div></div>${concepts(m)}</summary><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3 pt-0">${m.map(card).join('')}</div></details>`;
+        const m = groups[g], t = sum(m);
+        if (homeGroup === null) html += `<div data-group-open="${escapeHtml(g)}" role="button" tabindex="0" class="p-4 rounded-2xl border border-borderSubtle bg-bgCard hover:border-accentIndigo cursor-pointer flex flex-col gap-2"><h3 class="grp-title truncate">${escapeHtml(g)} ›</h3><div class="text-xs text-slate-400">${m.length} deck${m.length > 1 ? 's' : ''} · ${t.total} questions · ${t.a} answered · accuracy ${t.g ? Math.round(t.c / t.g * 100) + '%' : '—'}</div><div class="h-1.5 bg-bgElevated rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400" style="width:${t.total ? Math.round(t.a / t.total * 100) : 0}%"></div></div>${concepts(m)}${studyAll(g)}</div>`;
+        else if (g === homeGroup) html = `<div class="col-span-full flex flex-col gap-2"><button type="button" data-group-back class="self-start ${linkCls}">← Home</button><h3 class="grp-title">${escapeHtml(g)}</h3>${concepts(m)}${studyAll(g)}</div>` + m.map(card).join('');
       });
-      if (loose.length) { if (Object.keys(groups).length) html += '<div class="col-span-full pt-3"><h3 class="grp-title">Other decks</h3></div>'; html += loose.map(card).join(''); }
+      if (homeGroup === null && loose.length) { if (Object.keys(groups).length) html += '<div class="col-span-full pt-3"><h3 class="grp-title">Other decks</h3></div>'; html += loose.map(card).join(''); }
       const stat = (v, l) => `<div class="bg-bgCard border border-borderSubtle rounded-xl p-3 text-center"><div class="text-xl font-bold text-white">${v}</div><div class="text-[11px] text-slate-400">${l}</div></div>`;
-      $('home-stats').innerHTML = stat(real.length, 'Decks') + stat(tQ, 'Questions') + stat(tA, 'Answered') + stat((tG ? Math.round(tC / tG * 100) : 0) + '%', 'Accuracy');
+      const all = sum(real);
+      $('home-stats').innerHTML = stat(real.length, 'Decks') + stat(all.total, 'Questions') + stat(all.a, 'Answered') + stat((all.g ? Math.round(all.c / all.g * 100) : 0) + '%', 'Accuracy');
       $('home-decks').innerHTML = html;
-      const qbHtml = qbHomeHtml();
-      if (qbHtml) $('home-decks').insertAdjacentHTML('beforeend', qbHtml); else if (!qbHomeManifest) loadHomeManifest();
+      const qbHtml = homeGroup === null ? qbHomeHtml() : '';
+      if (qbHtml) $('home-decks').insertAdjacentHTML('beforeend', qbHtml); else if (homeGroup === null && !qbHomeManifest) loadHomeManifest();
       const d = getActiveDeck(), cb = $('home-continue');
       if (d) { const s = deckStats(d); cb.classList.toggle('hidden', !s.a); cb.textContent = `Continue: ${d.name} — question ${Math.min(s.p.currentIdx + 1, s.total)} of ${s.total}`; }
     }
@@ -2403,7 +2412,7 @@ body.lr-open{overflow:hidden}
           const qs = theory ? (Array.isArray(arr) ? arr : []).filter(q => q && q.question && q.modelAnswer).map((q, i) => ({ id: i + 1, question: String(q.question).trim(), options: [], answer: '', modelAnswer: String(q.modelAnswer).trim() })) : (Array.isArray(arr) ? arr : []).filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && L.includes(String(q.answer || '').trim().toUpperCase()[0] || '?')).map((q, i) => ({ id: i + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: String(q.answer).trim().toUpperCase()[0], explanation: String(q.explanation || '').trim() }));
           if (!qs.length) throw new Error('Gemini did not return usable questions. Try again or use a shorter text.');
           const deck = { id: 'gen-' + Date.now(), name: ($('gen-title').value.trim() || 'Generated quiz'), isSample: false, origin: 'uploaded', questions: qs, ...(theory ? { type: 'theory' } : {}) };
-          state.decks.push(deck); state.activeDeckId = deck.id; saveState(); renderAll(); closeM('settings-modal'); showHome(true);
+          state.decks.push(deck); state.activeDeckId = deck.id; saveState(); renderAll(); closeM('settings-modal'); showHome(true); ioAutoGroup(deck);
           showToast(qs.length + ' questions added' + (text.length > 40000 ? ' (only the first 40,000 characters were used)' : '') + '. Check the answers.', 'success'); msg('', true);
         } catch (x) { msg(x.name === 'AbortError' ? 'That took too long. Try fewer questions or shorter text.' : (x.message && !/JSON|Unexpected/.test(x.message) ? x.message : 'Could not read Gemini’s reply. Try again.')); }
         finally { clearTimeout(timer); btn.disabled = false; }
@@ -2689,7 +2698,7 @@ body.lr-open{overflow:hidden}
           const arr = JSON.parse(raw), qs = (Array.isArray(arr) ? arr : []).filter(q => q && q.question && Array.isArray(q.options) && q.options.length === 4 && L.includes(String(q.answer || '').trim().toUpperCase()[0] || '?')).map((q, i) => ({ id: i + 1, question: String(q.question).trim(), options: q.options.map((o, k) => L[k] + '. ' + String(o).replace(/^[A-Da-d][.)]\s*/, '').trim()), answer: String(q.answer).trim().toUpperCase()[0], explanation: String(q.explanation || '').trim() }));
           if (!qs.length) throw new Error('Gemini did not return usable questions. Try again.');
           const deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' quiz', isSample: false, origin: (f.kind === 'pptx' || f.kind === 'gen') ? 'slides' : 'uploaded', questions: qs, sourceHash: f.hash, sourceFile: f.name };
-          state.decks.unshift(deck); state.activeDeckId = deck.id; saveState(); renderAll(); if (window.libRender) libRender();
+          state.decks.unshift(deck); state.activeDeckId = deck.id; saveState(); renderAll(); if (window.libRender) libRender(); ioAutoGroup(deck);
           showToast(qs.length + ' questions added. Check the answers.', 'success');
         } catch (e) { showToast((e && e.name === 'AbortError') ? 'That took too long. Try fewer questions.' : ((e && e.message) || 'Could not make quiz.'), 'error'); }
         finally { clearTimeout(timer); if (btn) { btn.disabled = false; btn.textContent = old; } }
@@ -3438,7 +3447,7 @@ html:is([data-theme="graphite"],[data-theme="moss"],[data-theme="dusk"],[data-th
 </style>
 <style id="ui-fix">.pr-14{padding-right:3.5rem}@media(min-width:640px){#deck-tools{position:relative}#tools-more-btn{display:inline-flex!important;order:99}#deck-tools #reset-deck-btn{margin-left:auto!important}#deck-tools:not(.show-more) #delete-deck-btn{display:none}#deck-tools.show-more #delete-deck-btn{position:absolute;top:calc(100% + .35rem);right:0;z-index:25;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45)}}</style>
 <style id="theme-css">
-.grp-title{font-family:var(--font-heading);font-size:1.35rem;color:#fff;margin:0}details[data-group] .grp-title::before{content:'▸ '}details[data-group][open] .grp-title::before{content:'▾ '}
+.grp-title{font-family:var(--font-heading);font-size:1.35rem;color:#fff;margin:0}
 .stg-row{display:flex;gap:.5rem;align-items:center}.stg-row .stg-file{flex:1;min-width:0;font-size:.7rem;color:#8b93a7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38%}
 .ai-card{margin-top:.8rem;border:1px solid rgba(129,140,248,.35);background:rgba(99,102,241,.08);border-radius:.9rem;padding:.8rem .9rem;color:#e2e8f0;font-size:.85rem;line-height:1.55}
 .ai-head{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:#a5b4fc;font-weight:700;margin-bottom:.4rem}
@@ -3557,6 +3566,17 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
   }
 
   /* ---------- combined "study all together" decks ---------- */
+  // New decks join the one group matching their course or name
+  window.ioAutoGroup=async function(deck){
+    if(!deck||deck.group)return;
+    var files=[];try{files=await ioliteStore.listFiles()}catch(e){}
+    var norm=function(v){return ' '+String(v||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' '},tight=function(v){return norm(v).replace(/ /g,'')};
+    var courseOf=function(d){var f=files.find(function(x){return x.hash===d.sourceHash});return tight(d.course||(f&&f.course))};
+    var mine=courseOf(deck),text=norm(deck.name+' '+(deck.sourceFile||'')),found={};
+    state.decks.forEach(function(d){if(d===deck||d.combo||d.hidden||!d.group)return;if((mine&&(mine===tight(d.group)||mine===courseOf(d)))||(tight(d.group).length>2&&text.indexOf(norm(d.group))>=0))found[d.group]=1});
+    var g=Object.keys(found);if(g.length!==1||deck.group)return;
+    deck.group=g[0];saveState();renderAll();
+  };
   window.rebuildCombos=function(){
     var groups={},changed=false;
     state.decks.forEach(function(d){if(!d.combo&&!d.hidden&&d.group)(groups[d.group]=groups[d.group]||[]).push(d)});
@@ -4682,6 +4702,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     if (open('ask-sheet')) out.push(() => click('#ask-close'));
     const np = document.getElementById('navigator-panel');
     if (np && open('navigator-panel') && open('workspace') && getComputedStyle(np).position === 'fixed') out.push(() => click('#nav-sheet-close'));
+    if (open('home-view') && document.querySelector('#home-decks [data-group-back]')) out.push(() => click('#home-decks [data-group-back]'));
     if (open('lib-view') && document.body.classList.contains('lib-selecting')) out.push(() => click('#lib-actionbar [data-bar="cancel"]'));
     if (document.body.classList.contains('nav-open') && window.innerWidth < 1024) out.push(() => setNav(false));
     ['upload-modal', 'dash-modal', 'help-modal', 'key-modal', 'report-modal', 'settings-modal', 'deck-edit-modal'].forEach(id => { if (open(id)) out.push(() => closeM(id)); });

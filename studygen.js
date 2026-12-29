@@ -80,7 +80,7 @@
       });
       deck.gen.next = n + 1;
       const i = state.decks.findIndex(d => d.id === id);
-      if (i >= 0) state.decks[i] = deck; else if (deck.questions.length) state.decks.push(deck);
+      if (i >= 0) state.decks[i] = deck; else if (deck.questions.length) { state.decks.push(deck); if (window.ioAutoGroup) ioAutoGroup(deck); }
       saveState(); renderAll();
     }
     if (!deck.questions.length) throw new Error('No usable questions came back.');
