@@ -31,7 +31,7 @@
       if (d.length < 20) throw new Error('Gemini returned an empty summary.');
       ds.push(d);
     }
-    await st.patchFile(h, m => { const x = m.parts[i]; if (x) { x.digest = ds.join('\n'); x.st = 'done'; x.v = DV; x.at = Date.now(); delete x.err; } });
+    await st.patchFile(h, m => { const x = m.parts[i]; if (x) { x.digest = ds.join('\n'); x.st = 'done'; x.v = DV; x.at = Date.now(); delete x.err; delete x.tries; delete x.retryAt; } });
   }
   async function pump() {
     if (busy) return; busy = true; let did = false;
@@ -47,7 +47,7 @@
         catch (e) {
           const m = (e && e.message) || 'failed', key = /Gemini key/i.test(m);
           const net = !key && ((e && e.name === 'TypeError') || /Could not reach Gemini|NetworkError|Failed to fetch/i.test(m));
-          if (!net) try { await S().patchFile(h, x => { const y = x.parts[i]; if (y && !key) { y.st = 'error'; y.err = m.slice(0, 160); } }); } catch (e2) {}
+          if (!net) try { await S().patchFile(h, x => { const y = x.parts[i]; if (y && !key) { y.st = 'error'; y.err = m.slice(0, 160); const cool = (e && e.cool) || 30000; y.tries = (y.tries || 0) + 1; y.retryAt = y.tries <= 3 && cool < 600000 && !/rejected|not found|no free quota/i.test(m) ? Date.now() + cool : 0; } }); } catch (e2) {}
           emit({ msg: key ? 'Add a Gemini key in Settings to summarize files.' : net ? 'Summary paused: ' + m : 'Summary stopped: ' + m });
           if (key || ++fails >= 2) { q = []; return; }
         }
@@ -61,9 +61,14 @@
     pump();
   }
   async function retry(h) {
-    await S().patchFile(h, m => m.parts.forEach(p => { if (p.st === 'error') { p.st = 'pending'; delete p.err; } }));
+    await S().patchFile(h, m => m.parts.forEach(p => { if (p.st === 'error') { p.st = 'pending'; delete p.err; delete p.tries; delete p.retryAt; } }));
     fails = 0; enqueue(h);
   }
   const text = async h => { const f = await S().getFile(h); return f ? f.parts.filter(p => p.st === 'done' && p.digest).map(p => '[' + f.name + ' · ' + p.n + ' · pages ' + p.from + '-' + p.to + ']\n' + p.digest).join('\n\n') : ''; };
+  const due = p => p.st === 'error' && p.retryAt && p.retryAt <= Date.now();
+  setInterval(async () => {
+    if (busy || !navigator.onLine) return;
+    try { for (const f of await S().listFiles()) if (f.parts.some(due)) { await S().patchFile(f.hash, m => m.parts.forEach(p => { if (due(p)) { p.st = 'pending'; delete p.err; delete p.retryAt; } })); fails = 0; enqueue(f.hash); } } catch (e) {}
+  }, 15000);
   window.ioliteDigest = { DV, enqueue, resume, retry, text, onChange: f => ls.push(f) };
 })();

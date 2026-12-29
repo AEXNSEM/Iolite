@@ -4,21 +4,20 @@
 Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages (single-page HTML/CSS/JS, service worker, IndexedDB, localStorage). Optional cloud sync uses Firebase Auth and Firestore. Optional AI uses the Gemini API with a user key kept in localStorage.
 
 ## File Map
-- `index.html`: app shell, styles, built-in EASC 321 deck, core quiz/Library UI and logic, unified import, review, reader, image flag controls, Tutor view (`#tutor-view`, `tutor-js`).
+- `index.html`: app shell, styles, built-in EASC 321 deck, core quiz/Library UI and logic, unified import (auto-quiz via `looksExam`, scanned AI prompt, `attachFigures`), review, reader ("Get brief overview" `#lv-brief`), image flag controls, Library "Extract questions" action, Tutor view (`#tutor-view`, `tutor-js`).
 - `store.js`: IndexedDB library (`iolite_lib`, version 2): files, blobs, text pages, images and local-only `chats` (cap 50); hashing, `putFile`, `patchFile`, `setRole`, `delImg`, `listChats`, `putChat`, `delChat`.
 - `ingest.js`: turns PDF/PPTX/DOCX/TXT/MD files into text pages, 60-page parts and images; DOCX/PPTX tables; `window.ioliteIngest`.
 - `studygen.js`: "Make quiz" and "Make slides" from a Library file with Gemini; topic-based quizzes for slide-like sources.
 - `photoimport.js`: reads quiz/theory/slide photos and scanned PDFs with Gemini; review screen; `ioliteReview` and `iolitePhotoImport`.
 - `qbank.js`: Question Bank view; reads `data/manifest.json`, lazy-loads bundles; local progress in `iolite_qb`.
-- `digest.js`: Gemini part summaries cached in `files[hash].parts[i].digest`; `window.ioliteDigest`.
+- `digest.js`: Gemini part summaries cached in `files[hash].parts[i].digest`; `window.ioliteDigest`; failed parts retry with backoff (`tries`, `retryAt`, max 3) and a 15 s auto-retry poll.
 - `learn.js`: "Learn more" text panel: Wikipedia summary with IndexedDB cache, Scholar link, optional AI explain.
 - `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
 - `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore, and backs up originals to the Cloudflare Worker `iolite-files` via `FILES_URL`. `worker/index.js`, `worker/wrangler.jsonc`: Worker `iolite-files` with R2 bucket `iolite-originals` and a quota Durable Object; do not commit `worker/.wrangler` or `iolite-r2.patch`.
 - `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
-- `sw.js`: service worker; network-first app shell cache `iolite-s65`, cache-first fonts/Firebase SDK.
+- `sw.js`: service worker; network-first app shell cache `iolite-s66`, cache-first fonts/Firebase SDK.
 - `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`.
-- `data/manifest.json`, `data/wassce/`: published question-bank bundles (build output, do not edit by hand; edit `data-src/`).
-- `tests/smoke.spec.js`: Playwright smoke test for app shell and Library tab.
+- `data/manifest.json`, `data/wassce/`: published question-bank bundles (build output, do not edit by hand; edit `data-src/`). `tests/smoke.spec.js`: Playwright smoke test for app shell and Library tab.
 
 ## Core Data Shapes
 - `state` (localStorage `easc321_studio_v1`): `{ decks, activeDeckId, progress, topics, tagged, topicsAt }`.
@@ -26,7 +25,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - Deck: `{ id, name, isSample, origin, subtitle, group, combo, sig, course, sourceHash, sourceFile, gen, questions }`; `origin` is `uploaded` or `slides`; combo decks use `combo:true`.
 - Question (MCQ): `{ id, question, options:["A. ...",...], answer:"A"-"D", explanation, page? }`; theory: `{ id, question, options:[], answer:"", modelAnswer, marks?, explanation? }`.
 - `deck.gen`: `{ hash, target, next, done, units? }`; `units` holds topic prompt blocks (up to 5 topics each) for slide-like sources.
-- Library file: `{ hash, name, kind, role:'notes'|'exam', course, srcUrl, aliases, added, pages, parts:[{n,from,to,digest,st,at}], gen?, flagged? }`; blobs/text/images stay on device.
+- Library file: `{ hash, name, kind, role:'notes'|'exam', course, srcUrl, aliases, added, pages, parts:[{n,from,to,digest,st,at,err?,tries?,retryAt?}], gen?, flagged? }`; blobs/text/images stay on device.
 - Chat (IndexedDB `chats`, local only, never synced): `{ id, title, created, updated, hashes:[], only, context, msgs:[{role:'user'|'model', text, show?}] }`.
 - Topic sync doc `users/{uid}/meta/topics`: `{ topicsAt, topics, tagged }`; newer `topicsAt` wins; records about 900 KB or more stay local.
 - Topic `refs`: `p:hash:page`, `q:deckId:questionId`, `f:hash` (whole file).
@@ -56,4 +55,5 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - *Done:* Back button closes pop-ups and steps back through views (`#nav-history` script in `index.html`); Library search and Topics page refs open that page.
 - *Done:* Tutor view with saved chats (IndexedDB `chats`, cap 50, local only), source chips, per-chat `Sources only`, Retry, and "Continue in Tutor →" from quiz answers; page badges open the source page with a short quote; tutor citations `(File, p#)` link to the page; `Sources only` toggle (`iolite_ai_only`) limits answers to the material (`#cite-js`).
 - *Done:* Each topic card has a `Practise (n)` button that builds or replaces that topic's `topic-practice-<topicId>` deck from the topic's MCQs (missed first, then new, then right); `rebuildCombos` keeps `topic` combo decks.
-- *Next:* In a real browser verify: upgrade from a v1 library keeps all files; reload keeps chats; Back closes the chat list, then leaves Tutor; A–D keys do nothing to a hidden quiz; 360px layout has no overflow; also Library filters/badge, imports, review, Home badges/cards, quiz generation, image flagging, citations and Sources only; live Gemini, Firestore and cross-device sync checks are not yet done locally.
+- *Done:* Summaries start only from "Get brief overview"/Retry, not on upload or library open; auto-retry poll backs off; quiz import auto-saves exam files with questions (`looksExam`), scanned files ask before AI read; Home origin labels are "Slides"/"Quiz"; Library rows show compact stats; "Extract questions" builds a quiz from a file; Topics modal header is sticky; `attachFigures` links figure-ref questions to one page image.
+- *Next:* In a real browser verify: upgrade from a v1 library keeps all files; reload keeps chats; Back closes the chat list, then leaves Tutor; A–D keys do nothing to a hidden quiz; 360px layout has no overflow; also brief overview/auto-retry, Extract questions, auto-quiz import, figure attach, Library filters/badge, imports, review, Home badges/cards, quiz generation, image flagging, citations and Sources only; live Gemini, Firestore and cross-device sync checks are not yet done locally.

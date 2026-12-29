@@ -747,6 +747,7 @@ body.lr-open{overflow:hidden}
           <div id="lm-links"><a id="lm-scholar" href="https://scholar.google.com/scholar" target="_blank" rel="noopener noreferrer">Search Google Scholar</a><a id="lm-wsearch" class="hidden" href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Search Wikipedia</a></div>
         </div>
       </section>
+      <button type="button" id="lv-brief" class="fl-b hidden">Get brief overview</button>
       <details id="lv-dg" class="hidden"><summary>Summary of this part</summary><div id="lv-dgt"></div></details>
     </div>
   </aside>
@@ -1508,6 +1509,21 @@ body.lr-open{overflow:hidden}
       }));
     }
 
+    async function attachFigures(deck) {
+      try {
+        const f = deck.sourceHash && await ioliteStore.getFile(deck.sourceHash); if (!f || !Object.keys(f.pageImgs || {}).length) return;
+        const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), pages = ((await ioliteStore.getText(f.hash)) || []).map(norm);
+        const refers = /\b(?:figure|fig\.?)\s*\d|\b(?:diagram|figure|image|photo(?:graph)?|map|section|sketch)\s+(?:below|above|shown)\b|\b(?:the|this|following)\s+(?:diagram|figure|image|photo(?:graph)?|map|sketch)\b/i;
+        deck.questions.forEach(q => {
+          if (q.imgId || !refers.test(q.question)) return;
+          let p = +q.page || 0; const key = norm(q.question).slice(0, 40);
+          if (!p && key.length >= 20) { const hits = pages.map((t, i) => t.includes(key) ? i + 1 : 0).filter(Boolean); if (hits.length === 1) p = hits[0]; }
+          const ids = ((f.pageImgs || {})[p] || []).filter(id => !(f.flagged || []).includes(id));
+          if (ids.length === 1) { q.imgId = ids[0]; q.page = p; q.hash = f.hash; }
+        });
+      } catch (e) { console.warn('Could not attach figures.', e); }
+    }
+
     async function saveReviewed(file, res, ctx) {
       if (!res || !res.items || !res.items.length) return null;
       let qs = res.items;
@@ -1533,6 +1549,7 @@ body.lr-open{overflow:hidden}
         if (ing) { d.sourceHash = ing.hash; d.sourceFile = ing.name || file.name; }
         else try { const fh = await ioliteStore.hash(file); if (fh && await ioliteStore.getFile(fh)) { d.sourceHash = fh; d.sourceFile = file.name; if (ctx.type !== 'diagram') await ioliteStore.patchFile(fh, m => { m.role = 'exam'; }); } } catch (e) {}
         if (d.sourceHash) d.questions.forEach(q => { if (q.page) q.hash = d.sourceHash; });
+        await attachFigures(d);
         rebuildCombos(); saveState(); renderAll();
       } else if (ing && window.libRender) libRender();
       return { name: file.name, count: qs.length, graded, missing, skipped: ctx.skipped || [], maxN, theory, source: !!ing || !!ctx.libSaved };
@@ -1551,6 +1568,12 @@ body.lr-open{overflow:hidden}
       }, reviewOpts || {});
       await window.ioliteReview.open(o);
       return out;
+    }
+
+    function looksExam(qs, text) {
+      const ask = /\?|\bmarks?\b|^\s*(?:\([a-z]\)\s*)?(?:explain|describe|discuss|define|state|list|compare|contrast|outline|distinguish|calculate|determine|draw|sketch|label|name|give|identify|write|what|why|how|with the aid)\b/i;
+      const n = qs.filter(q => q.marks || q.modelAnswer || ask.test(q.question)).length, body = String(text).split(/^\s*(?:marking\s*(?:scheme|guide)|answer\s*key|model\s*answers?|solutions)\b/im)[0];
+      return n >= 2 && n >= 0.6 * qs.length && body.length / n <= 2500;
     }
 
     async function handleFileUpload(file, opts = {}) {
@@ -1589,7 +1612,7 @@ body.lr-open{overflow:hidden}
         }
         const ext = file.name.split('.').pop().toLowerCase();
         let questions = [];
-        let keyFound = 0, skipped = [], theory = false, scanned = false;
+        let keyFound = 0, skipped = [], theory = false, scanned = false, docText = '';
 
         if (ext === 'json') {
           const text = await file.text();
@@ -1618,7 +1641,7 @@ body.lr-open{overflow:hidden}
           keyFound = questions.length;
           }
         } else if (ext === 'docx' || ext === 'pptx') {
-          const srcText = await officeText(await file.arrayBuffer(), ext);
+          const srcText = await officeText(await file.arrayBuffer(), ext); docText = srcText;
           if (forceTheory) { questions = parseTheoryText(srcText, true); theory = true; }
           else {
             const parsed = parseMCQText(srcText);
@@ -1637,7 +1660,7 @@ body.lr-open{overflow:hidden}
             tc.items.forEach(it => { const y = Math.round(it.transform[5]); const h = it.height || (cur && cur.h) || 10; if (cur && Math.abs(cur.y - y) <= Math.max(2, 0.6 * Math.max(h, cur.h))) { const small = it.height && h < 0.85 * cur.h && /^[\d+\-−]+$/.test(it.str.trim()), dy = y - cur.y; cur.t += small && dy > 1 ? shift(it.str, DOC_SUP) : small && dy < -0.5 ? shift(it.str, DOC_SUB) : it.str; if (h > cur.h) { cur.h = h; cur.y = y; } } else if (it.str.trim()) { cur = { y, h, t: it.str }; lns.push(cur); } else if (cur) cur.t += it.str; });
             pages.push(lns.map(l => l.t));
           }
-          fullText = stripRepeats(pages).map(pg => pg.join('\n')).join('\n');
+          fullText = stripRepeats(pages).map(pg => pg.join('\n')).join('\n'); docText = fullText;
           if (fullText.replace(/\s/g, '').length < 20 * pdf.numPages) scanned = true;
           else if (forceTheory) { questions = parseTheoryText(fullText, true); theory = true; }
           else {
@@ -1648,7 +1671,7 @@ body.lr-open{overflow:hidden}
             if (!questions.length && (type === 'auto' || isDiagram)) { questions = parseTheoryText(fullText); theory = questions.length > 0; }
           }
         } else {
-          const text = await file.text();
+          const text = await file.text(); docText = text;
           if (forceTheory) { questions = parseTheoryText(text, true); theory = true; }
           else {
             const parsed = parseMCQText(text);
@@ -1660,13 +1683,15 @@ body.lr-open{overflow:hidden}
         }
 
         if (scanned) {
-          if (!wantQuiz) {
+          const askAI = !wantQuiz && type === 'auto' && !!localStorage.getItem('iolite_gemini_key') && confirm('"' + file.name + '" has no selectable text (scanned pages or diagrams). Read it with AI to look for questions?');
+          if (!wantQuiz && !askAI) {
             if (!libSaved && wantLib) { try { await addToLib(forceTheory || type === 'mcq' ? 'exam' : 'notes'); libSaved = true; if (window.libRender) libRender(); } catch (e) { return { name: file.name, error: (e && e.message) || 'Could not add to Library.' }; } }
             return { name: file.name, source: libSaved };
           }
           const mode = forceTheory ? 'theory' : type === 'mcq' ? 'quiz' : 'auto';
-          const out = await runReview(file, null, Object.assign({}, ctxBase, { wantLib, wantQuiz, canLib: true, ing: ingFirst, libSaved, skipped: [] }), { files: [file], mode, title: 'Scanned PDF: review before saving — ' + file.name, name: defName });
+          const out = await runReview(file, null, Object.assign({}, ctxBase, { wantLib, wantQuiz: true, canLib: true, ing: ingFirst, libSaved, skipped: [] }), { files: [file], mode, title: 'Scanned PDF: review before saving — ' + file.name, name: defName });
           if (out) return out;
+          if (askAI && !libSaved) { await addToLib('notes'); libSaved = true; if (window.libRender) libRender(); }
           return libSaved ? { name: file.name, source: true } : { name: file.name, cancelled: true };
         }
         if (!questions.length) {
@@ -1678,12 +1703,15 @@ body.lr-open{overflow:hidden}
           if (!libSaved) { await addToLib('notes'); libSaved = true; if (window.libRender) libRender(); }
           return { name: file.name, source: true };
         }
-        if (!wantQuiz) {
+        let autoQuiz = !wantQuiz && type === 'auto' && /^(pdf|docx|txt|md)$/.test(ext) && (theory ? looksExam(questions, docText) : questions.length >= 3);
+        if (autoQuiz) { const fh = await ioliteStore.hash(file); if (state.decks.some(d => d.sourceHash === fh)) autoQuiz = false; }
+        if (!wantQuiz && !autoQuiz) {
           if (!libSaved) { try { await addToLib(forceTheory || type === 'mcq' ? 'exam' : 'notes'); libSaved = true; if (window.libRender) libRender(); } catch (e) { return { name: file.name, error: (e && e.message) || 'Could not add to Library.' }; } }
           return { name: file.name, source: libSaved };
         }
-        const out = await runReview(file, toReviewItems(questions), Object.assign({}, ctxBase, { wantLib, wantQuiz, canLib: true, ing: ingFirst, libSaved, skipped }), { mode: theory || forceTheory ? 'theory' : 'quiz' });
+        const out = await runReview(file, toReviewItems(questions), Object.assign({}, ctxBase, { wantLib, wantQuiz: wantQuiz || autoQuiz, canLib: true, ing: ingFirst, libSaved, skipped }), { mode: theory || forceTheory ? 'theory' : 'quiz' });
         if (out) return out;
+        if (autoQuiz && !libSaved) { await addToLib('exam'); libSaved = true; if (window.libRender) libRender(); }
         return libSaved ? { name: file.name, source: true } : { name: file.name, cancelled: true };
       } catch (err) { return { name: file.name, error: err.message }; }
     }
@@ -1713,7 +1741,6 @@ body.lr-open{overflow:hidden}
       st.className = 'text-xs rounded-xl p-3 border leading-relaxed ' + (problem ? 'bg-amber-500/10 border-amber-500/40 text-amber-200' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200');
       st.innerHTML = lines.join('<br>');
       const ok = done.filter(r => r.count && !r.error).length, src = done.filter(r => r.source && !r.error).length;
-      if (src) { try { ioliteDigest.resume(); } catch (e) {} }
       if (done.some(r => r.source && !r.error) && window.libRender) window.libRender();
       if (opts.pasted && done.some(r => !r.error && (r.count || r.source))) document.getElementById('raw-paste-input').value = '';
       if (ok || src) { showToast(ok ? `Loaded ${ok} deck(s)` : 'Added to Library', 'success'); if (!problem) closeUploadModal(); }
@@ -2118,7 +2145,7 @@ body.lr-open{overflow:hidden}
       const card = d => {
         const s = deckStats(d); tQ += s.total; tA += s.a; tG += s.g; tC += s.c;
         const pct = s.total ? Math.round(s.a / s.total * 100) : 0, acc = s.g ? Math.round(s.c / s.g * 100) + '%' : '—';
-        const originLabel = d.origin === 'slides' ? 'From Slides' : 'Uploaded';
+        const originLabel = d.origin === 'slides' ? 'Slides' : 'Quiz';
         const pq = (d.questions || []).find(q => q && q.page), srcPage = Math.max(1, +(d.page || (pq && pq.page) || 1));
         const badgeCls = 'self-start text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full border border-borderSubtle bg-bgElevated text-slate-300';
         const badge = d.sourceHash
@@ -2621,7 +2648,6 @@ body.lr-open{overflow:hidden}
     // Library manager (Step 2a). Interim modal UI; Step 3 turns it into the side drawer.
     (function () {
       const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
-      const dg = f => { if (f.scan || !f.parts.length) return ''; const d = f.parts.filter(p => p.st === 'done').length, n = f.parts.length, e = f.parts.some(p => p.st === 'error'); return d === n ? 'summarized' : e ? 'summary failed' : 'summaries ' + d + '/' + n; };
       let fsCache = [], libTab = 'all', libSel = new Set(), sgBusy = new Set();
       const readPages = h => { try { const o = JSON.parse(localStorage.getItem('iolite_read_pages') || '{}'), a = o && o[h]; return Array.isArray(a) ? a : []; } catch (e) { return []; } };
       function linkedDecks(f) { return state.decks.filter(d => !d.combo && (d.sourceHash === f.hash || (!d.sourceHash && deckSourceLabel(d) === f.name))); }
@@ -2691,20 +2717,20 @@ body.lr-open{overflow:hidden}
         let linkChanged = false;
         state.decks.forEach(d => { if (d.combo || d.sourceHash) return; const src = deckSourceLabel(d); if (!src) return; const m = fs.find(f => f.name === src); if (m) { d.sourceHash = m.hash; d.sourceFile = m.name; linkChanged = true; } });
         if (linkChanged) { try { saveState(); } catch (e) {} }
-        let hid = {}; try { hid = JSON.parse(localStorage.getItem('iolite_lib_remote_upd') || '{}') || {}; } catch (e) { hid = {}; }
         const tabFs = fs.filter(f => libTab === 'all' || (f.role === 'exam') === (libTab === 'exam'));
         [...libSel].forEach(h => { if (!tabFs.some(f => f.hash === h)) libSel.delete(h); });
         document.querySelectorAll('#lib-tabs [data-libtab]').forEach(b => { const on = b.dataset.libtab === libTab; b.classList.toggle('pri', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
         L.innerHTML = tabFs.length ? tabFs.map(f => {
           const st = fileStats(f);
-          const meta = '<span class="fl-sub" style="display:block">Pages read: ' + st.read + ' / ' + f.pages + ' · Linked quiz decks: ' + st.links.length + ' · Score: ' + st.score + ' · Weak: ' + st.weak + '</span>';
-          return '<div class="lib-row"><input type="checkbox" class="lib-check" data-sel="' + E(f.hash) + '"' + (libSel.has(f.hash) ? ' checked' : '') + ' aria-label="Select ' + E(f.name) + '"><div class="lib-main"><div class="lib-title"><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><b>' + E(f.name) + '</b></button><button type="button" class="lib-role" data-move="' + E(f.hash) + '" data-to="' + (f.role === 'exam' ? 'notes' : 'exam') + '" aria-label="Category: ' + (f.role === 'exam' ? 'Quiz. Change to Slides' : 'Slides. Change to Quiz') + '">' + (f.role === 'exam' ? 'QUIZ' : 'SLIDES') + '</button></div><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><span class="fl-sub">' + [(f.kind === 'gen' ? 'GENERATED' : f.kind.toUpperCase()), f.pages + (f.kind === 'pdf' ? ' pages' : f.kind === 'pptx' || f.kind === 'gen' ? ' slides' : ' sections'), f.parts.length > 1 ? f.parts.length + ' parts' : '', Object.keys(f.pageImgs || {}).length ? 'images on ' + Object.keys(f.pageImgs).length + ' pages' : '', f.scan ? 'scanned, no text' : '', dg(f), f.course, f.noBlob ? 'original removed' : '', f.noBlob && hid[f.hash] ? 'synced text only' : ''].filter(Boolean).map(E).join(' · ') + '</span>' + meta + (f.parts.some(p => p.st === 'error') ? '<span class="fl-sub lib-fail" data-fail="' + E(f.hash) + '"></span>' : '') + '</button></div>' + (ioliteSrc.has(f.hash) ? '<button type="button" class="lib-chip" data-source="' + E(f.hash) + '" aria-pressed="true">source on</button>' : '') + '</div>';
+          const stats = [st.read && f.pages > 1 ? 'Read ' + st.read + '/' + f.pages : '', st.links.length ? st.links.length + (st.links.length > 1 ? ' quizzes' : ' quiz') : '', st.score !== '—' ? 'Score ' + st.score : '', st.weak ? st.weak + ' to review' : ''].filter(Boolean).join(' · ');
+          const meta = stats ? '<span class="fl-sub" style="display:block">' + stats + '</span>' : '';
+          return '<div class="lib-row"><input type="checkbox" class="lib-check" data-sel="' + E(f.hash) + '"' + (libSel.has(f.hash) ? ' checked' : '') + ' aria-label="Select ' + E(f.name) + '"><div class="lib-main"><div class="lib-title"><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><b>' + E(f.name) + '</b></button><button type="button" class="lib-role" data-move="' + E(f.hash) + '" data-to="' + (f.role === 'exam' ? 'notes' : 'exam') + '" aria-label="Category: ' + (f.role === 'exam' ? 'Quiz. Change to Slides' : 'Slides. Change to Quiz') + '">' + (f.role === 'exam' ? 'QUIZ' : 'SLIDES') + '</button></div><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><span class="fl-sub">' + [(f.kind === 'gen' ? 'GENERATED' : f.kind.toUpperCase()), f.kind === 'pdf' || f.kind === 'pptx' || f.kind === 'gen' ? f.pages + (f.kind === 'pdf' ? ' pages' : ' slides') : '', f.scan ? 'scanned, no text' : '', f.course].filter(Boolean).map(E).join(' · ') + '</span>' + meta + (f.parts.some(p => p.st === 'error') ? '<span class="fl-sub lib-fail" data-fail="' + E(f.hash) + '"></span>' : '') + '</button></div>' + (ioliteSrc.has(f.hash) ? '<button type="button" class="lib-chip" data-source="' + E(f.hash) + '" aria-pressed="true">source on</button>' : '') + '</div>';
         }).join('') : (fs.length ? '<div class="lib-empty fl-sub">No files in this filter.</div>' : '');
         const lost = new Map(); if (libTab !== 'notes') state.decks.forEach(d => { if (d.combo || d.isSample) return; const src = deckSourceLabel(d); if (src && !lost.has(src) && !fs.some(f => f.hash === d.sourceHash || f.name === src)) lost.set(src, d.id); });
         if (lost.size) { if (!tabFs.length) L.innerHTML = ''; L.insertAdjacentHTML('beforeend', [...lost].map(([n, id]) => '<div class="lib-row"><button type="button" class="lib-hit" style="flex:1 1 12rem" data-lrdeck="' + E(id) + '"><b>' + E(n) + '</b><span class="fl-sub">Original file not in Library. Tap to open its quiz.</span></button><span class="lib-role" style="cursor:default">QUIZ</span></div>').join('')); }
         if (window.ioTagBars) window.ioTagBars();
         findApply();
-        L.querySelectorAll('[data-fail]').forEach(n => { const f = fs.find(x => x.hash === n.dataset.fail), p = f && f.parts.find(x => x.st === 'error'); if (!p) { n.remove(); return; } n.textContent = p.err ? 'Summary failed: ' + String(p.err).slice(0, 120) : 'Summary failed. Tap Retry summary.'; });
+        L.querySelectorAll('[data-fail]').forEach(n => { const f = fs.find(x => x.hash === n.dataset.fail), p = f && f.parts.find(x => x.st === 'error'); if (!p) { n.remove(); return; } n.textContent = p.retryAt ? 'Summary delayed. It will retry automatically.' : /daily quota/i.test(p.err || '') ? 'Daily AI limit reached. Try again later.' : 'Summary failed. Open the file to retry.'; });
         D.innerHTML = fs.map(f => '<div class="lib-row lib-compact"><b>' + E(f.name) + '</b><span class="lib-btns">' + sourceToggle(f) + '<button class="fl-b" type="button" data-open="' + E(f.hash) + '">Open</button></span></div>').join('');
         updateBar();
         $('lib-courses').innerHTML = [...new Set(fs.map(f => f.course).filter(Boolean))].map(c => '<option value="' + E(c) + '">').join('');
@@ -2722,7 +2748,7 @@ body.lr-open{overflow:hidden}
         const tb = ids.length ? '<button type="button" class="fl-b" data-bar="tutor">Ask in Tutor (' + ids.length + ') →</button>' : '';
         if (!ticked.length) { bar.innerHTML = tb; bar.classList.remove('hidden'); document.body.classList.add('lib-actions'); return; }
         const sel = ticked, one = sel.length === 1;
-        bar.innerHTML = tb + (one ? '<button type="button" class="fl-b" data-bar="open">Open</button><button type="button" class="fl-b" data-bar="quiz">Make quiz</button><button type="button" class="fl-b" data-bar="slides">Make slides</button>' : '<button type="button" class="fl-b" data-bar="quiz">Make quiz</button>') + '<button type="button" class="fl-b" data-bar="source">Use as source</button>' + (one ? '<button type="button" class="fl-b" data-bar="save">Download</button>' : '') + '<button type="button" class="fl-b" data-bar="delete">Delete</button>';
+        bar.innerHTML = tb + (one ? '<button type="button" class="fl-b" data-bar="open">Open</button><button type="button" class="fl-b" data-bar="quiz">Make quiz</button><button type="button" class="fl-b" data-bar="extract">Extract questions</button><button type="button" class="fl-b" data-bar="slides">Make slides</button>' : '<button type="button" class="fl-b" data-bar="quiz">Make quiz</button>') + '<button type="button" class="fl-b" data-bar="source">Use as source</button>' + (one ? '<button type="button" class="fl-b" data-bar="save">Download</button>' : '') + '<button type="button" class="fl-b" data-bar="delete">Delete</button>';
         bar.classList.remove('hidden'); document.body.classList.add('lib-actions');
       }
 window.libRender = render;
@@ -2794,6 +2820,18 @@ window.libRender = render;
           askConfirm('Remove ' + (sel.length === 1 ? 'file' : sel.length + ' files') + ' from library?', 'The file' + (sel.length === 1 ? ', its' : 's, their') + ' text and images are deleted from this device only. While you are signed in, the synced copy is removed from the cloud too.', async () => { try { for (const f of sel) { await ioliteStore.delFile(f.hash); if (window.ioliteLibSync) ioliteLibSync.remove(f.hash); } } catch (x) { $('lib-msg').textContent = x.message; } sel.forEach(f => libSel.delete(f.hash)); render(); });
           return;
         }
+        if (act === 'extract') {
+          if (sel.length !== 1) return; const f = sel[0];
+          try {
+            const text = ((await ioliteStore.getText(f.hash)) || []).join('\n');
+            let qs = parseMCQText(text).questions, theory = false; if (!qs.length) { qs = parseTheoryText(text); theory = true; }
+            if (f.scan || !qs.length) { $('lib-msg').textContent = 'No written questions found. Use Make quiz for AI questions.'; return; }
+            if (state.decks.some(d => !d.combo && d.sourceHash === f.hash) && !confirm('This file already has a quiz. Make another?')) return;
+            const saved = await runReview({ name: f.name }, toReviewItems(qs), { type: 'auto', wantLib: false, wantQuiz: true, forceTheory: false, group: '', defName: cleanName(f.name), skipped: [], canLib: false, ing: { hash: f.hash, name: f.name }, libSaved: true }, { mode: theory ? 'theory' : 'quiz' });
+            if (saved) { await ioliteStore.setRole(f.hash, 'exam'); $('lib-msg').textContent = 'Quiz saved to Home.'; render(); }
+          } catch (x) { $('lib-msg').textContent = x.message; }
+          return;
+        }
         const sg = window.ioliteStudyGen; if (!sg) { $('lib-msg').textContent = 'Question generator is not loaded. Reload the page.'; return; }
         const say = t => { $('lib-msg').textContent = t || ''; };
         if (act === 'slides') {
@@ -2822,7 +2860,6 @@ window.libRender = render;
     // Digest queue wiring (Step 2b)
     (function () {
       ioliteDigest.onChange(s => { if ($('lib-drawer').classList.contains('hidden')) return; if (s && s.msg) $('lib-msg').textContent = s.msg; if (window.libRender) libRender(); });
-      setTimeout(() => { try { if (localStorage.getItem('iolite_gemini_key')) ioliteDigest.resume(); } catch (e) {} }, 4000);
     })();
 
     // Library drawer (Step 3a): file viewer. Side-by-side at 1400px and up, overlay below.
@@ -3124,6 +3161,15 @@ window.libRender = render;
           draw();
         } catch (e) { paint(); $('lv-txt').classList.remove('hidden'); $('lv-cv').classList.add('hidden'); $('lv-zoom').classList.add('hidden'); $('lv-ref').classList.add('hidden'); $('lv-txt').textContent = e.message; }
       };
+      let bz = null;
+      const brief = () => {
+        if (!cur) return; const ps = cur.parts || [], p = ps.find(x => pg >= x.from && pg <= x.to), b = $('lv-brief'), done = !!(p && p.digest), bad = !!p && p.st === 'error';
+        const wait = bad && !!p.retryAt, busy = !!p && p.st === 'pending' && (bz === hash || !!p.tries);
+        b.classList.toggle('hidden', !p || p.st === 'done' || !!cur.scan); b.disabled = busy || wait; b.textContent = busy ? 'Summarising…' : wait ? 'Will retry automatically' : bad ? 'Retry overview' : 'Get brief overview';
+        $('lv-dg').classList.toggle('hidden', !done); $('lv-dgt').textContent = done ? p.digest : '';
+      };
+      $('lv-brief').onclick = () => { if (!localStorage.getItem('iolite_gemini_key')) { showToast('Save your Gemini key in Settings > AI first.', 'info'); return; } bz = hash; brief(); ioliteDigest.retry(hash); };
+      ioliteDigest.onChange(async s => { if (s && /paused|stopped|Add a Gemini/.test(s.msg || '')) bz = null; const h = hash; if (!cur || !h) return; const f = await ioliteStore.getFile(h); if (!f || h !== hash) return; cur.parts = f.parts; brief(); });
       window.libOpenPage = (h, p) => { openPg = Math.max(1, +p || 1); return window.libOpenFile(h); };
       async function draw() {
         if (!cur) return; const my = ++dr, n = cur.pages; pg = Math.max(1, Math.min(n, pg));
@@ -3133,7 +3179,7 @@ window.libRender = render;
         $('lv-pos').textContent = pg + ' / ' + n; $('lv-go').value = pg; $('lv-go').max = n; $('lv-prev').disabled = pg <= 1; $('lv-next').disabled = pg >= n;
         const ps = cur.parts || [], part = ps.find(p => pg >= p.from && pg <= p.to);
         $('lv-parts').innerHTML = ps.length > 1 ? ps.map(p => '<button type="button" class="fl-b' + (p === part ? ' pri' : '') + '" data-pg="' + p.from + '">' + E(p.n) + ' · ' + p.from + '–' + p.to + '</button>').join('') : '';
-        $('lv-dg').classList.toggle('hidden', !(part && part.digest)); $('lv-dgt').textContent = (part && part.digest) || '';
+        brief();
         paint();
         if (cur.kind === 'pdf') {
           if (!cur.noBlob && !pages) { const t = await ioliteStore.getText(hash); if (my !== dr) return; pages = t || []; }
@@ -4219,9 +4265,11 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   function show() {
     if (box) box.remove();
     box = el('div'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Topics');
-    box.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto;background:#0b0d21;color:#e2e8f0;padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));text-transform:none';
+    box.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto;background:#0b0d21;color:#e2e8f0;padding:0 1rem calc(1rem + env(safe-area-inset-bottom));text-transform:none';
     const status = el('p'), list = el('div'); status.setAttribute('role', 'status'); list.dataset.list = '1';
-    box.append(el('button', 'Close', () => { box.remove(); box = null; }), el('button', 'Tag new items', tag), status, list);
+    const head = el('div'); head.style.cssText = 'position:sticky;top:0;z-index:1;background:#0b0d21;padding:calc(1rem + env(safe-area-inset-top)) 0 .5rem';
+    head.append(el('button', 'Close', () => { box.remove(); box = null; }), el('button', 'Tag new items', tag));
+    box.append(head, status, list);
     document.body.append(box); draw();
   }
 
