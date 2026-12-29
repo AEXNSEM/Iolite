@@ -376,16 +376,19 @@ body.lr-open{overflow:hidden}
   <section id="tutor-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-3" style="max-width:48rem">
     <div class="fl-top"><button type="button" id="tutor-chats-btn" class="fl-b" aria-expanded="false" aria-label="Chat history">☰</button><h2>Tutor</h2><span style="display:flex;gap:.4rem;margin-left:auto"><button type="button" id="tutor-new" class="fl-b pri">New chat</button></span></div>
     <div id="tutor-list" class="hidden"></div>
-    <div id="tutor-srcs" class="fl-gen" aria-label="Chat sources"></div>
-    <label style="display:inline-flex;align-items:center;gap:.35rem;font:500 .78rem/1.2 'Inter',system-ui,sans-serif;text-transform:none;color:#a5b4fc;cursor:pointer"><input type="checkbox" id="tutor-only" style="margin:0">Sources only</label>
     <div id="tutor-thread" aria-live="polite"></div>
     <p id="tutor-msg" class="fl-sub" role="status" aria-live="polite"></p>
-    <form id="tutor-form" class="ai-form"><button type="button" id="tutor-plus" aria-label="Attach" aria-expanded="false">+</button><div id="tutor-att" class="hidden"><button type="button" data-att="lib">From Iolite Library</button><button type="button" data-att="up">Upload from device</button></div><input id="tutor-q" autocomplete="off" placeholder="Ask a question…" aria-label="Ask the tutor"><button type="submit" id="tutor-ask">Ask</button></form>
+    <form id="tutor-form" class="ai-form">
+    <div id="tutor-srcs" class="fl-gen" aria-label="Chat sources"></div>
+    <label style="display:inline-flex;align-items:center;gap:.35rem;font:500 .78rem/1.2 'Inter',system-ui,sans-serif;text-transform:none;color:#a5b4fc;cursor:pointer"><input type="checkbox" id="tutor-only" style="margin:0">Sources only</label><button type="button" id="tutor-plus" aria-label="Attach" aria-expanded="false">+</button><div id="tutor-att" class="hidden"><button type="button" data-att="lib">From Iolite Library</button><button type="button" data-att="up">Upload from device</button></div><input id="tutor-q" autocomplete="off" placeholder="Ask a question…" aria-label="Ask the tutor"><button type="submit" id="tutor-ask">Ask</button></form>
   </section>
 
   <section id="lib-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" style="max-width:48rem">
-    <h3>Library</h3>
     <div data-src-meter></div>
+    <div id="lib-head"><h3>Library</h3>
+    <div id="lib-tabs" class="lib-tabs" role="group" aria-label="Filter library files"><button type="button" class="fl-b pri" data-libtab="all" aria-pressed="true">All</button><button type="button" class="fl-b" data-libtab="notes" aria-pressed="false">Slides</button><button type="button" class="fl-b" data-libtab="exam" aria-pressed="false">Quizzes</button><button type="button" id="lib-find" class="fl-b" aria-label="Search library" aria-expanded="false" aria-controls="lib-q-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button type="button" id="lib-select" class="fl-b" aria-pressed="false">Select</button></div>
+    <div id="lib-q-row" class="hidden"><input id="lib-q" type="text" enterkeyhint="search" placeholder="Search files, topics or text" aria-label="Search files, topics or text" autocomplete="off"><button type="button" id="lib-q-x" class="fl-b" aria-label="Close search">×</button></div>
+    </div>
     <details id="lib-fold"><summary>Import options</summary><div class="fl-gen" style="margin-bottom:.6rem">
       <input id="lib-course" class="fl-b" style="cursor:text;min-width:9rem" maxlength="40" placeholder="Course (optional)" list="lib-courses" aria-label="Course">
       <datalist id="lib-courses"></datalist>
@@ -393,8 +396,6 @@ body.lr-open{overflow:hidden}
     </div>
     <div class="fl-gen"><button id="lib-add" class="fl-b pri" type="button">+ Import</button><input id="lib-file" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md" class="hidden"></div>
     </details><span id="lib-msg" class="fl-sub" role="status" aria-live="polite"></span>
-    <div id="lib-tabs" class="lib-tabs" role="group" aria-label="Filter library files"><button type="button" class="fl-b pri" data-libtab="all" aria-pressed="true">All</button><button type="button" class="fl-b" data-libtab="notes" aria-pressed="false">Slides</button><button type="button" class="fl-b" data-libtab="exam" aria-pressed="false">Quizzes</button><button type="button" id="lib-find" class="fl-b" aria-label="Search library" aria-expanded="false" aria-controls="lib-q-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button type="button" id="lib-select" class="fl-b" aria-pressed="false">Select</button></div>
-    <div id="lib-q-row" class="hidden"><input id="lib-q" type="text" enterkeyhint="search" placeholder="Search files, topics or text" aria-label="Search files, topics or text" autocomplete="off"><button type="button" id="lib-q-x" class="fl-b" aria-label="Close search">×</button></div>
     <div id="lib-q-tags" style="display:flex;flex-wrap:wrap;gap:.4rem"></div>
     <div id="lib-list" style="margin-top:.9rem"></div>
     <p id="lib-q-none" class="fl-sub hidden" role="status">No matches.</p>
@@ -2493,7 +2494,7 @@ body.lr-open{overflow:hidden}
       const cur = () => { const f = F(); return f ? f.cards[ord[pos]] : null; };
       function render() {
         const d = D(), f = F(), has = !!(f && f.cards.length), s = $('fl-src').querySelector('option[value="s"]');
-        $('fl-deck').textContent = d ? d.name : ''; $('fl-empty').classList.toggle('hidden', has); $('fl-stage').classList.toggle('hidden', !has);
+        $('fl-deck').textContent = d ? ioTitle(d.name) : ''; $('fl-empty').classList.toggle('hidden', has); $('fl-stage').classList.toggle('hidden', !has);
         s.disabled = !(window.ioliteSrc && ioliteSrc.count()); s.title = s.disabled ? 'Turn on a source in Library' : ''; if (s.disabled && $('fl-src').value === 's') $('fl-src').value = 'q';
         if (!has) return;
         const c = cur(), n = ord.length;
@@ -2592,6 +2593,7 @@ body.lr-open{overflow:hidden}
       const label = n ? `Active sources: ${n} files · ~${Math.round(detail.chars / 4)} tokens of ~10k${detail.trimmed ? ' · trimmed to fit' : ''}` : 'No sources on';
       const width = Math.min(100, detail.chars / 40000 * 100).toFixed(1);
       elements.forEach(el => {
+        el.style.display = n ? '' : 'none';
         el.style.fontFamily = "'Inter',system-ui,sans-serif"; el.style.textTransform = 'none';
         el.innerHTML = `<span style="display:block;font:500 .72rem/1.35 'Inter',system-ui,sans-serif;text-transform:none">${label}</span><span aria-hidden="true" style="display:block;height:3px;margin-top:.25rem;border-radius:4px;background:rgba(148,163,184,.2);overflow:hidden"><span style="display:block;height:100%;width:${width}%;background:#a5b4fc"></span></span>`;
       });
@@ -2829,7 +2831,7 @@ body.lr-open{overflow:hidden}
         L.innerHTML = tabFs.length ? tabFs.map(f => {
           const st = fileStats(f);
           const meta = st.links.length ? ' · ' + st.links.length + (st.links.length > 1 ? ' quizzes' : ' quiz') : '';
-          return '<div class="lib-row"><input type="checkbox" class="lib-check" data-sel="' + E(f.hash) + '"' + (libSel.has(f.hash) ? ' checked' : '') + ' aria-label="Select ' + E(f.name) + '"><div class="lib-main"><div class="lib-title"><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><b>' + E(f.name.replace(/(\s*\(\d+\))?_\d{6}_\d{6}(?=\.\w+$|$)/, '')) + '</b></button><button type="button" class="lib-role" data-move="' + E(f.hash) + '" data-to="' + (f.role === 'exam' ? 'notes' : 'exam') + '" aria-label="Category: ' + (f.role === 'exam' ? 'Quiz. Change to Slides' : 'Slides. Change to Quiz') + '">' + (f.role === 'exam' ? 'QUIZ' : 'SLIDES') + '</button></div><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><span class="fl-sub">' + [(f.kind === 'gen' ? 'GENERATED' : f.kind.toUpperCase()), f.kind === 'pdf' || f.kind === 'pptx' || f.kind === 'gen' ? (st.read && f.pages > 1 ? st.read + '/' : '') + f.pages + (f.kind === 'pdf' ? ' pages' : ' slides') : '', f.scan ? 'scanned, no text' : '', f.course].filter(Boolean).map(E).join(' · ') + meta + '</span></button></div>' + (ioliteSrc.has(f.hash) ? '<button type="button" class="lib-chip" data-source="' + E(f.hash) + '" aria-pressed="true">source on</button>' : '') + '</div>';
+          return '<div class="lib-row"><input type="checkbox" class="lib-check" data-sel="' + E(f.hash) + '"' + (libSel.has(f.hash) ? ' checked' : '') + ' aria-label="Select ' + E(f.name) + '"><div class="lib-main"><div class="lib-title"><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><b>' + E(ioTitle(f.name)) + '</b></button><button type="button" class="lib-role" data-move="' + E(f.hash) + '" data-to="' + (f.role === 'exam' ? 'notes' : 'exam') + '" aria-label="Category: ' + (f.role === 'exam' ? 'Quiz. Change to Slides' : 'Slides. Change to Quiz') + '">' + (f.role === 'exam' ? 'QUIZ' : 'SLIDES') + '</button></div><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><span class="fl-sub">' + [(f.kind === 'gen' ? 'GENERATED' : f.kind.toUpperCase()), f.kind === 'pdf' || f.kind === 'pptx' || f.kind === 'gen' ? (st.read && f.pages > 1 ? st.read + '/' : '') + f.pages + (f.kind === 'pdf' ? ' pages' : ' slides') : '', f.scan ? 'scanned, no text' : '', f.course].filter(Boolean).map(E).join(' · ') + meta + '</span></button></div>' + (ioliteSrc.has(f.hash) ? '<button type="button" class="lib-chip" data-source="' + E(f.hash) + '" aria-pressed="true">source on</button>' : '') + '</div>';
         }).join('') : (fs.length ? '<div class="lib-empty fl-sub">No files in this filter.</div>' : '');
         const lost = new Map(); if (libTab !== 'notes') state.decks.forEach(d => { if (d.combo || d.isSample) return; const src = deckSourceLabel(d); if (src && !lost.has(src) && !fs.some(f => f.hash === d.sourceHash || f.name === src)) lost.set(src, d.id); });
         if (lost.size) { if (!tabFs.length) L.innerHTML = ''; L.insertAdjacentHTML('beforeend', [...lost].map(([n, id]) => '<div class="lib-row"><input type="checkbox" class="lib-check" data-sel="d:' + E(id) + '"' + (libSel.has('d:' + id) ? ' checked' : '') + ' aria-label="Select ' + E(n) + '"><button type="button" class="lib-hit" style="flex:1 1 12rem" data-lrdeck="' + E(id) + '"><b>' + E(n) + '</b><span class="fl-sub">Original file not in Library. Tap to open its quiz.</span></button><span class="lib-role" style="cursor:default">QUIZ</span></div>').join('')); }
@@ -2859,7 +2861,7 @@ body.lr-open{overflow:hidden}
       $('lib-list').addEventListener('contextmenu', e => { if (held || selMode) e.preventDefault(); });
       function updateBar() {
         const bar = $('lib-actionbar'); if (!bar) return;
-        if (selMode) { $('lib-tabs').before(bar); bar.classList.add('top'); bar.style.top = ((document.querySelector('header') || {}).offsetHeight || 0) + 'px'; }
+        if (selMode) { $('lib-tabs').before(bar); bar.classList.add('top'); }
         else if (bar.classList.contains('top')) { document.body.append(bar); bar.classList.remove('top'); bar.style.top = ''; }
         const ticked = fsCache.filter(f => libSel.has(f.hash)), lost = [...libSel].filter(k => k.startsWith('d:')).length;
         const ids = ticked.length ? ticked.filter(f => !f.scan).map(f => f.hash) : fsCache.filter(f => !f.scan && ioliteSrc.has(f.hash)).map(f => f.hash);
@@ -4644,22 +4646,13 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       return ioliteStore.findByHash(h).then(function (f) { return { h: h, f: f || null }; }, function () { return { h: h, f: null }; });
     })).then(function (rows) {
       if (seq !== chipSeq || cur !== c) return;
-      var h = '<span class="fl-sub" style="flex:1 1 100%;white-space:normal;text-align:left">' + (rows.length ? 'Sources for this chat:' : 'No sources for this chat.') + '</span>';
+      var h = '';
       rows.forEach(function (r) {
-        var name = r.f ? (r.f.name || 'Untitled') : 'Missing file';
+        var name = r.f ? (ioTitle(r.f.name) || 'Untitled') : 'Missing file';
         h += '<span class="fl-b" style="display:inline-flex;align-items:center;gap:.3rem;cursor:default">' + esc(name) + '<button type="button" data-rm="' + esc(r.h) + '" aria-label="Remove ' + esc(name) + '" style="background:none;border:0;color:inherit;cursor:pointer;padding:0 .15rem;font-size:1rem;line-height:1">×</button></span>';
       });
-      h += '<button type="button" class="fl-b" id="tutor-add-source">Add source</button>';
-      if (addOpen) {
-        var avail = (fileList || []).filter(function (f) { return !f.scan && c.hashes.indexOf(f.hash) < 0; });
-        h += '<div style="flex:1 1 100%;display:flex;flex-direction:column;gap:.25rem;max-height:12rem;overflow:auto">' + (avail.length ? avail.map(function (f) {
-          return '<button type="button" class="fl-b" data-add="' + esc(f.hash) + '" style="text-align:left">' + esc(f.name || 'Untitled') + '</button>';
-        }).join('') : '<span class="fl-sub">No other Library files.</span>') + '</div>';
-      }
       box.innerHTML = h;
       box.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { removeHash(b.dataset.rm); }; });
-      var as = G('tutor-add-source'); if (as) as.onclick = toggleAdd;
-      box.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { addHash(b.dataset.add); }; });
     }, function (e) { sayErr(e); });
   }
   function toggleAdd() {
@@ -4762,9 +4755,11 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     var box = G('tutor-list'); if (!box) return;
     ioliteStore.listChats().then(function (cs) {
       if (!cs || !cs.length) { box.innerHTML = '<div class="fl-sub" style="text-align:left">No saved chats yet.</div>'; return; }
+      var last = '', day0 = new Date().setHours(0, 0, 0, 0);
       box.innerHTML = cs.map(function (c) {
+        var at = +new Date(c.updated || c.created || Date.now()), g = at >= day0 ? 'Today' : at >= day0 - 864e5 ? 'Yesterday' : 'Earlier', gh = g === last ? '' : '<div class="fl-sub tc-g">' + (last = g) + '</div>';
         var d = ''; try { d = new Date(c.updated || c.created || now()).toLocaleDateString(); } catch (e) {}
-        return '<div class="lib-row" style="display:flex;align-items:center;gap:.4rem"><button type="button" class="lib-main" data-chat="' + esc(c.id) + '" style="flex:1;text-align:left;background:none;border:0;color:inherit;padding:.25rem 0;cursor:pointer"><b style="display:block">' + esc(c.title || 'Untitled chat') + '</b><span class="fl-sub">' + esc(d) + '</span></button><button type="button" class="fl-b" data-delchat="' + esc(c.id) + '">Delete</button></div>';
+        return gh + '<div class="lib-row tc-row' + (cur && cur.id === c.id ? ' on' : '') + '" style="display:flex;align-items:center;gap:.4rem"><button type="button" class="lib-main" data-chat="' + esc(c.id) + '" style="flex:1;text-align:left;background:none;border:0;color:inherit;padding:.25rem 0;cursor:pointer"><b style="display:block">' + esc(c.title || 'Untitled chat') + '</b><span class="fl-sub">' + esc(d) + '</span></button><button type="button" class="fl-b" data-delchat="' + esc(c.id) + '">Delete</button></div>';
       }).join('');
       box.querySelectorAll('[data-chat]').forEach(function (b) { b.onclick = function () { openChat(b.dataset.chat); }; });
       box.querySelectorAll('[data-delchat]').forEach(function (b) { b.onclick = function () { delChat(b.dataset.delchat); }; });
@@ -4847,11 +4842,16 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     send(cur, t);
   };
   var cb = G('tutor-chats-btn'); if (cb) cb.onclick = toggleList;
-  var att = G('tutor-att'), plus = G('tutor-plus'), shut = function () { att.classList.add('hidden'); plus.setAttribute('aria-expanded', 'false'); };
+  var att = G('tutor-att'), plus = G('tutor-plus'), shut = function () { if (att._menu) { att.innerHTML = att._menu; att._menu = ''; } att.classList.add('hidden'); plus.setAttribute('aria-expanded', 'false'); };
   plus.onclick = function () { att.classList.toggle('hidden'); plus.setAttribute('aria-expanded', String(!att.classList.contains('hidden'))); };
   att.onclick = function (e) {
-    var k = e.target.dataset.att; if (!k) return; shut();
-    if (k === 'up') openUploadModal(); else { var a = G('tutor-add-source'); if (a) { a.click(); G('tutor-srcs').scrollIntoView({ block: 'nearest' }); } }
+    var add = e.target.dataset.add; if (add) { shut(); addHash(add); return; }
+    var k = e.target.dataset.att; if (!k) return; e.stopPropagation(); shut();
+    if (k === 'up') openUploadModal(); else ioliteStore.listFiles().then(function (fs) {
+      var av = (fs || []).filter(function (f) { return !f.scan && cur && cur.hashes.indexOf(f.hash) < 0; }), menu = att.innerHTML;
+      att.innerHTML = av.length ? av.map(function (f) { return '<button type="button" data-add="' + esc(f.hash) + '">' + esc(ioTitle(f.name) || 'Untitled') + '</button>'; }).join('') : '<span class="fl-sub">No other Library files.</span>';
+      att.classList.remove('hidden'); plus.setAttribute('aria-expanded', 'true'); att._menu = menu;
+    }, sayErr);
   };
   document.addEventListener('click', function (e) {
     if (!e.target.isConnected) return;
@@ -4867,7 +4867,9 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
 </script>
 <style id="classic-css">
 #bn-grab{display:none}
-:root{--slides-stripe:rgb(var(--ac,99 102 241)/.85);--quiz-stripe:rgba(16,185,129,.85)}
+:root{--slides-stripe:rgb(var(--ac,99 102 241)/.85);--quiz:52 211 153;--quiz-stripe:rgb(var(--quiz)/.85)}
+html[data-theme="graphite"]{--quiz:126 200 180}html[data-theme="moss"]{--quiz:180 204 110}html[data-theme="dusk"]{--quiz:190 196 120}html[data-theme="crimson"]{--quiz:235 170 110}html[data-theme="obsidian"]{--quiz:45 212 191}
+.bg-emerald-500\/15.text-emerald-300.rounded-full{background:rgb(var(--quiz)/.15);color:rgb(var(--quiz));border-color:rgb(var(--quiz)/.35)}#mode-label.text-emerald-400{color:rgb(var(--quiz))}
 #lib-list .lib-row{position:relative;cursor:pointer;border-left:3px solid var(--quiz-stripe)}
 #lib-list .lib-row.sel{border-color:rgb(var(--ac,99 102 241));box-shadow:0 0 0 1px rgb(var(--ac,99 102 241)),0 0 16px rgb(var(--ac,99 102 241)/.35)}
 #lib-list .lib-row:has(.lib-role[data-to="exam"]){border-left-color:var(--slides-stripe)}
@@ -4924,6 +4926,45 @@ html[data-theme="obsidian"]{--c-base:15 17 21;--c-card:24 27 32;--c-elev:30 34 4
   }, true);
 })();
 </script>
+<style id="p4-css">
+#lib-head{position:sticky;top:var(--hh,5rem);z-index:20;background:rgb(var(--c-base,15 17 23)/.94);backdrop-filter:blur(12px);padding:.5rem 0}#lib-head #lib-tabs{margin:.4rem 0 0}#lib-actionbar.top{position:static;margin:.4rem 0 0}
+#lib-view #lib-fold{margin:-1.1rem 0 -.75rem}
+#tutor-form{flex-wrap:wrap}#tutor-form #tutor-srcs{order:-2;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;margin:0}#tutor-srcs:empty{display:none}#tutor-srcs>*{flex:0 0 auto;max-width:12rem;overflow:hidden;white-space:nowrap}#tutor-form>label{order:-1;flex:0 0 auto;border:1px solid rgb(var(--c-border));border-radius:999px;padding:.3rem .7rem}#tutor-form::after{content:"";order:-1;flex:1 1 100%}#tutor-form input#tutor-only{flex:0 0 auto;width:.85rem}#tutor-form input#tutor-q{flex:1 1 8rem;min-width:0}
+#tutor-att{max-height:40vh;overflow:auto;max-width:100%}#tutor-att button{flex:0 0 auto}
+#tutor-thread:empty::before{content:attr(data-greet)}
+.tc-g{margin:.6rem 0 .25rem}.tc-row.on{border-color:rgb(var(--ac,99 102 241))}.tc-row .lib-main{min-width:0;overflow:hidden}.tc-row .lib-main *{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#fl-fold summary,#fl-more summary{cursor:pointer;font-size:.8rem;opacity:.75}#fl-more{text-align:center}#fl-more .fl-row{margin-top:.5rem}#fl-card{touch-action:pan-y}#fl-touch{display:none}
+@media(hover:none){#fl-keys{display:none}#fl-touch{display:block}}
+header{border-bottom-width:0!important}
+@media(min-width:1024px){body:not(:has(#home-view:not(.hidden),#lib-view:not(.hidden))) header #open-upload-btn,#app-nav [data-nav="import"]{display:none!important}header #open-upload-btn{width:2.5rem;height:2.5rem;padding:0!important;justify-content:center;border-radius:50%}header #open-upload-btn span{display:none}}
+</style>
+<script id="p4-js">
+(function () {
+  const G = id => document.getElementById(id), h = document.querySelector('header');
+  const hh = () => document.documentElement.style.setProperty('--hh', (h.offsetHeight || 80) + 'px'); hh(); new ResizeObserver(hh).observe(h);
+  const th = G('tutor-thread'), L = ['What are we studying today', 'Ready when you are', 'What should we work through', 'Good to see you'];
+  let n = Math.floor(Math.random() * L.length);
+  const greet = () => { const out = G('sp-signout'), nm = (localStorage.getItem('iolite_name') || (out && !out.disabled ? G('sp-name').textContent : '')).trim().split(/[\s@]/)[0]; th.dataset.greet = L[n++ % L.length] + (nm ? ', ' + nm : '') + '?'; };
+  greet(); new MutationObserver(() => { if (!G('tutor-view').classList.contains('hidden')) greet(); }).observe(G('tutor-view'), { attributes: true, attributeFilter: ['class'] });
+  // flashcards
+  const bar = G('fl-src').parentElement, fold = document.createElement('details'); fold.id = 'fl-fold'; fold.open = true; fold.innerHTML = '<summary>Deck and generate</summary>'; bar.before(fold); fold.append(bar);
+  const stage = G('fl-stage'); let was = true;
+  const sync = () => { const empty = stage.classList.contains('hidden'); if (empty !== was) { was = empty; fold.open = empty; } };
+  new MutationObserver(sync).observe(stage, { attributes: true, attributeFilter: ['class'] }); sync();
+  const row = G('fl-shuf').parentElement, more = document.createElement('details'); more.id = 'fl-more'; more.innerHTML = '<summary aria-label="More card actions">⋯ More</summary>'; row.before(more); more.append(row);
+  const keys = more.nextElementSibling; keys.id = 'fl-keys'; keys.insertAdjacentHTML('afterend', '<div id="fl-touch" class="fl-sub" style="text-align:center">Tap card to flip · swipe right: got it, left: still learning</div>');
+  const card = G('fl-card'); let at = null, swiped = false;
+  card.addEventListener('pointerdown', e => { swiped = false; at = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null; });
+  card.addEventListener('pointercancel', () => { at = null; });
+  card.addEventListener('pointerup', e => { if (!at) return; const x = e.clientX - at[0], y = e.clientY - at[1]; at = null; if (Math.abs(x) > 70 && Math.abs(x) > 2 * Math.abs(y)) { swiped = true; G(x > 0 ? 'fl-got-btn' : 'fl-learn-btn').click(); } });
+  card.addEventListener('click', e => { if (swiped) { swiped = false; e.stopImmediatePropagation(); } }, true);
+  // sidebar: core on top, secondary at the bottom
+  const home = document.querySelector('#app-nav [data-nav="home"]'), foot = G('nav-import-btn').parentElement;
+  ['home', 'quiz', 'library', 'tutor', 'flash', 'qbank'].forEach(k => { const b = document.querySelector('#app-nav [data-nav="' + k + '"]'); if (b) home.parentElement.append(b); });
+  ['progress', 'report', 'settings', 'help'].forEach(k => { const b = document.querySelector('#app-nav [data-nav="' + k + '"]'); if (b) foot.append(b); });
+  G('nav-import-btn').style.display = 'none';
+})();
+</script>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
 (function () {
@@ -4938,6 +4979,7 @@ html[data-theme="obsidian"]{--c-base:15 17 21;--c-card:24 27 32;--c-elev:30 34 4
     trail.forEach((_, i) => out.push(() => VIEWS.find(x => x[0] === (trail[i - 1] || 'home'))[2]()));
     if (open('qb-view') && open('qb-bundle')) out.push(() => window.qbSubjects());
     if (open('tutor-view') && open('tutor-list')) out.push(() => { const l = document.getElementById('tutor-list'); if (l) l.classList.add('hidden'); const b = document.getElementById('tutor-chats-btn'); if (b) b.setAttribute('aria-expanded', 'false'); });
+    if (open('tutor-view') && open('tutor-att')) out.push(() => click('#tutor-plus'));
     if (open('lib-drawer')) { out.push(() => libToggle(false)); if (fromList && open('ld-view')) out.push(() => click('#lv-back')); } else fromList = false;
     if (open('lr-overlay')) out.push(() => click('#lr-close'));
     if (open('ask-sheet')) out.push(() => click('#ask-close'));

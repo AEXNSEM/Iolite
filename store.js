@@ -1,3 +1,4 @@
+window.ioTitle=n=>String(n||'').replace(/(\s*\(\d+\))?_\d{6}_\d{6}(?=\.\w+$|$)/,'');
 /* Iolite on-device library (IndexedDB). Loaded by index.html before sync.js; exposes window.ioliteStore.
    Nothing here is synced. Records are keyed by content hash, so the same file picked on another device re-links to the same record.
    Stores:
