@@ -393,7 +393,7 @@ body.lr-open{overflow:hidden}
     </div>
     <div class="fl-gen"><button id="lib-add" class="fl-b pri" type="button">+ Import</button><input id="lib-file" type="file" multiple accept=".pdf,.pptx,.docx,.txt,.md" class="hidden"><span id="lib-msg" class="fl-sub" role="status" aria-live="polite"></span></div>
     <div id="lib-tabs" class="lib-tabs" role="group" aria-label="Filter library files"><button type="button" class="fl-b pri" data-libtab="all" aria-pressed="true">All</button><button type="button" class="fl-b" data-libtab="notes" aria-pressed="false">Slides</button><button type="button" class="fl-b" data-libtab="exam" aria-pressed="false">Quizzes</button><button type="button" id="lib-find" class="fl-b" aria-label="Search library" aria-expanded="false" aria-controls="lib-q-row"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button type="button" id="lib-select" class="fl-b" aria-pressed="false">Select</button></div>
-    <div id="lib-q-row" class="hidden"><input id="lib-q" type="text" enterkeyhint="search" placeholder="Search files or topics" aria-label="Search files or topics" autocomplete="off"><button type="button" id="lib-q-x" class="fl-b" aria-label="Close search">×</button></div>
+    <div id="lib-q-row" class="hidden"><input id="lib-q" type="text" enterkeyhint="search" placeholder="Search files, topics or text" aria-label="Search files, topics or text" autocomplete="off"><button type="button" id="lib-q-x" class="fl-b" aria-label="Close search">×</button></div>
     <div id="lib-q-tags" style="display:flex;flex-wrap:wrap;gap:.4rem"></div>
     <div id="lib-list" style="margin-top:.9rem"></div>
     <p id="lib-q-none" class="fl-sub hidden" role="status">No matches.</p>
@@ -2704,6 +2704,27 @@ body.lr-open{overflow:hidden}
         finally { clearTimeout(timer); if (btn) { btn.disabled = false; btn.textContent = old; } }
       }
       let libTopic = '';
+      // Cached page text for search, loaded once per file
+      const pageText = new Map(); let textBusy = false;
+      async function loadText() {
+        if (textBusy) return; textBusy = true; let added = false;
+        try { for (const f of fsCache) { if (pageText.has(f.hash)) continue; const t = ((await ioliteStore.getText(f.hash)) || []).map(x => String(x || '').replace(/\s+/g, ' ')); if (t.length) { pageText.set(f.hash, t.map(x => [x, x.toLowerCase()])); added = true; } } } catch (e) {}
+        textBusy = false; if (added) findApply();
+      }
+      const searches = () => { try { const a = JSON.parse(localStorage.getItem('iolite_searches') || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.q === 'string') : []; } catch (e) { return []; } };
+      function remember() {
+        const q = $('lib-q').value.trim(); if (q.length < 3) return;
+        const a = searches(), old = a.find(x => x.q.toLowerCase() === q.toLowerCase());
+        if (old && Date.now() - old.at < 60000) return;
+        const list = [{ q, n: ((old && old.n) || 0) + 1, at: Date.now() }, ...a.filter(x => x !== old)].slice(0, 20);
+        try { localStorage.setItem('iolite_searches', JSON.stringify(list)); } catch (e) {}
+      }
+      function recentChips() {
+        const a = searches(); if (!a.length) return [];
+        const recent = a.slice(0, 5), often = a.slice(5).filter(x => x.n > 1).sort((x, y) => y.n - x.n).slice(0, 3);
+        const chip = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-b'; b.textContent = label; b.onclick = fn; return b; };
+        return [...recent, ...often].map(x => chip(x.q, () => { $('lib-q').value = x.q; remember(); findApply(); updateBar(); })).concat(chip('Clear history', () => { try { localStorage.removeItem('iolite_searches'); } catch (e) {} findApply(); }));
+      }
       function findApply() {
         const q = $('lib-q').value.trim().toLowerCase(), L = $('lib-list'), all = state.topics || [];
         if (!all.some(t => t.id === libTopic)) libTopic = '';
@@ -2720,11 +2741,21 @@ body.lr-open{overflow:hidden}
         rows.forEach(({ r, c, d }) => {
           r.querySelectorAll('.lib-why').forEach(n => n.remove());
           const why = active.map(t => linked(t, c && c.dataset.sel, d && d.dataset.lrdeck)).filter(Boolean);
-          const hit = libTopic ? why.length > 0 : !q || why.length > 0 || r.querySelector('b').textContent.toLowerCase().includes(q);
+          const pt = !libTopic && q.length >= 3 && c ? pageText.get(c.dataset.sel) || [] : [], found = [];
+          pt.forEach((x, i) => { if (x[1].includes(q)) found.push(i + 1); });
+          const hit = libTopic ? why.length > 0 : !q || why.length > 0 || found.length > 0 || r.querySelector('b').textContent.toLowerCase().includes(q);
           r.style.display = hit ? '' : 'none';
           if (!hit) { if (c) { c.checked = false; libSel.delete(c.dataset.sel); } return; }
           shown++;
           if (why.length) { const s = document.createElement('span'); s.className = 'fl-sub lib-why'; s.style.display = 'block'; why.slice(0, 3).forEach((w, i) => { s.append((i ? ' | ' : '') + w.name + ': '); w.pages.forEach(n => { const b = document.createElement('button'); b.type = 'button'; b.dataset.jump = w.hash + ':' + n; b.textContent = 'p. ' + n; b.style.cssText = 'text-decoration:underline;padding:.25rem .35rem;cursor:pointer'; s.append(b); }); if (w.rest) s.append((w.pages.length ? ' · ' : '') + w.rest); }); (d || r.querySelector('.lib-main') || r).append(s); }
+          if (found.length) {
+            const s = document.createElement('span'); s.className = 'fl-sub lib-why'; s.style.display = 'block';
+            const jump = (label, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.jump = c.dataset.sel + ':' + n; b.textContent = label; b.style.cssText = 'text-decoration:underline;padding:.25rem .35rem;cursor:pointer;text-align:left'; s.append(b); };
+            s.append('Text: '); found.slice(0, 8).forEach(n => jump('p. ' + n, n)); if (found.length > 8) s.append('…');
+            const x = pt[found[0] - 1], at = x[1].indexOf(q);
+            jump('“…' + x[0].slice(Math.max(0, at - 40), at + q.length + 60).trim() + '…”', found[0]);
+            r.querySelector('.lib-main').append(s);
+          }
         });
         const chips = active.filter(t => libTopic || rows.some(x => linked(t, x.c && x.c.dataset.sel, x.d && x.d.dataset.lrdeck))).slice(0, 5);
         $('lib-q-tags').replaceChildren(...chips.map(t => {
@@ -2734,9 +2765,11 @@ body.lr-open{overflow:hidden}
           b.onclick = () => { libTopic = libTopic ? '' : t.id; findApply(); updateBar(); };
           return b;
         }));
+        if (!q && !libTopic && !$('lib-q-row').classList.contains('hidden')) $('lib-q-tags').replaceChildren(...recentChips());
+        if (q.length >= 3) loadText();
         $('lib-q-none').classList.toggle('hidden', !(q || libTopic) || shown > 0);
       }
-      function findOpen(on) { $('lib-q-row').classList.toggle('hidden', !on); $('lib-find').setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { $('lib-q').focus(); return; } $('lib-q').value = ''; libTopic = ''; findApply(); }
+      function findOpen(on) { if (!on) remember(); $('lib-q-row').classList.toggle('hidden', !on); $('lib-find').setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) { $('lib-q').focus(); findApply(); return; } $('lib-q').value = ''; libTopic = ''; findApply(); }
       async function render() {
         const L = $('lib-list'), D = $('ld-files'), sourceToggle = f => '<button class="fl-b" type="button" data-source="' + E(f.hash) + '"' + (f.scan ? ' disabled title="No text to use"' : '') + ' aria-pressed="' + ioliteSrc.has(f.hash) + '">Use as source</button>'; let fs = [];
         try { fs = (await ioliteStore.listFiles()).sort((a, b) => (b.added || 0) - (a.added || 0)); } catch (e) { L.innerHTML = ''; D.innerHTML = ''; $('lib-msg').textContent = e.message; return; }
@@ -2811,7 +2844,8 @@ window.libRender = render;
       $('lib-file').onchange = null;
       $('lib-find').onclick = () => findOpen($('lib-q-row').classList.contains('hidden'));
       $('lib-q').oninput = () => { libTopic = ''; findApply(); updateBar(); };
-      $('lib-q').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); findOpen(false); $('lib-find').focus(); } };
+      $('lib-list').addEventListener('click', e => { if (e.target.closest('[data-open],[data-jump],[data-lrdeck]')) remember(); }, true);
+      $('lib-q').onkeydown = e => { if (e.key === 'Enter') remember(); if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); findOpen(false); $('lib-find').focus(); } };
       $('lib-q-x').onclick = () => { findOpen(false); $('lib-find').focus(); };
       $('lib-tabs').onclick = e => { const b = e.target.closest('[data-libtab]'); if (!b) return; libTab = b.dataset.libtab; render(); };
       function syncHome(hash, quiz) {
