@@ -2151,6 +2151,8 @@ body.lr-open{overflow:hidden}
       }).join('');
       return h;
     }
+    function openGroups() { try { const a = JSON.parse(localStorage.getItem('iolite_home_open') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    $('home-decks').addEventListener('toggle', e => { const g = e.target.dataset.group; if (g === undefined) return; const a = openGroups().filter(x => x !== g); if (e.target.open) a.push(g); try { localStorage.setItem('iolite_home_open', JSON.stringify(a)); } catch (err) {} }, true);
     function renderHome() {
       let tQ = 0, tA = 0, tG = 0, tC = 0;
       const real = state.decks.filter(d => !d.combo && !d.hidden);
@@ -2179,7 +2181,8 @@ body.lr-open{overflow:hidden}
       let html = '';
       Object.keys(groups).sort((x, y) => x.localeCompare(y)).forEach(g => {
         const combo = state.decks.find(d => d.combo && d.group === g), m = groups[g];
-        html += `<div class="col-span-full flex items-center justify-between gap-3 pt-3"><div class="min-w-0"><h3 class="grp-title truncate">${escapeHtml(g)}</h3><div class="text-xs text-slate-400">${m.length} deck${m.length > 1 ? 's' : ''}${combo ? ' · ' + combo.questions.length + ' questions together' : ''}</div></div>${combo ? `<button data-deck="${escapeHtml(combo.id)}" class="shrink-0 text-xs font-semibold px-3 py-2 rounded-xl border border-accentIndigo/50 bg-accentIndigo/10 text-white hover:bg-accentIndigo/20 cursor-pointer">Study all together</button>` : ''}</div>` + m.map(card).join('');
+        const t = m.map(deckStats).reduce((x, y) => ({ total: x.total + y.total, a: x.a + y.a, g: x.g + y.g, c: x.c + y.c }), { total: 0, a: 0, g: 0, c: 0 });
+        html += `<details data-group="${escapeHtml(g)}"${openGroups().includes(g) ? ' open' : ''} class="col-span-full rounded-2xl border border-borderSubtle bg-bgCard"><summary class="p-4 cursor-pointer flex flex-col gap-2"><div class="flex items-center justify-between gap-3"><div class="min-w-0"><h3 class="grp-title truncate">${escapeHtml(g)}</h3><div class="text-xs text-slate-400">${m.length} deck${m.length > 1 ? 's' : ''} · ${t.total} questions · ${t.a} answered · accuracy ${t.g ? Math.round(t.c / t.g * 100) + '%' : '—'}</div></div>${combo ? `<button data-deck="${escapeHtml(combo.id)}" class="shrink-0 text-xs font-semibold px-3 py-2 rounded-xl border border-accentIndigo/50 bg-accentIndigo/10 text-white hover:bg-accentIndigo/20 cursor-pointer">Study all together</button>` : ''}</div><div class="h-1.5 bg-bgElevated rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400" style="width:${t.total ? Math.round(t.a / t.total * 100) : 0}%"></div></div></summary><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3 pt-0">${m.map(card).join('')}</div></details>`;
       });
       if (loose.length) { if (Object.keys(groups).length) html += '<div class="col-span-full pt-3"><h3 class="grp-title">Other decks</h3></div>'; html += loose.map(card).join(''); }
       const stat = (v, l) => `<div class="bg-bgCard border border-borderSubtle rounded-xl p-3 text-center"><div class="text-xl font-bold text-white">${v}</div><div class="text-[11px] text-slate-400">${l}</div></div>`;
@@ -3432,7 +3435,7 @@ html:is([data-theme="graphite"],[data-theme="moss"],[data-theme="dusk"],[data-th
 </style>
 <style id="ui-fix">.pr-14{padding-right:3.5rem}@media(min-width:640px){#deck-tools{position:relative}#tools-more-btn{display:inline-flex!important;order:99}#deck-tools #reset-deck-btn{margin-left:auto!important}#deck-tools:not(.show-more) #delete-deck-btn{display:none}#deck-tools.show-more #delete-deck-btn{position:absolute;top:calc(100% + .35rem);right:0;z-index:25;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.45)}}</style>
 <style id="theme-css">
-.grp-title{font-family:var(--font-heading);font-size:1.35rem;color:#fff;margin:0}
+.grp-title{font-family:var(--font-heading);font-size:1.35rem;color:#fff;margin:0}details[data-group] .grp-title::before{content:'▸ '}details[data-group][open] .grp-title::before{content:'▾ '}
 .stg-row{display:flex;gap:.5rem;align-items:center}.stg-row .stg-file{flex:1;min-width:0;font-size:.7rem;color:#8b93a7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:38%}
 .ai-card{margin-top:.8rem;border:1px solid rgba(129,140,248,.35);background:rgba(99,102,241,.08);border-radius:.9rem;padding:.8rem .9rem;color:#e2e8f0;font-size:.85rem;line-height:1.55}
 .ai-head{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:#a5b4fc;font-weight:700;margin-bottom:.4rem}
@@ -4265,12 +4268,15 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     state.activeDeckId = id; box.remove(); box = null; libToggle(false); saveState(); renderAll(); showHome(false);
   }
 
+  const TOPIC_MIN = 5;
   async function draw() {
     if (!box) return;
     const files = await ioliteStore.listFiles(); if (!box) return;
     const list = box.querySelector('[data-list]');
     const open = new Set([...list.querySelectorAll('details[open]')].map(d => d.dataset.id));
     list.textContent = '';
+    const small = el('details'); small.dataset.id = '_small'; small.open = open.has('_small'); small.style.marginTop = '.9rem';
+    small.append(el('summary', '')); let big = 0;
     T().slice().sort((a, b) => (a.course + a.name).localeCompare(b.course + b.name)).forEach(t => {
       const rows = [], pages = {}, decks = {}; let answered = 0, right = 0, total = 0;
       t.refs.forEach(ref => {
@@ -4305,8 +4311,12 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
         const r = el('div'), a = el('button', label, go); r.style.cssText = 'display:flex;gap:.4rem;margin-top:.4rem'; a.style.cssText = 'flex:1;text-align:left';
         r.append(a, el('button', 'Unlink', () => { t.refs = t.refs.filter(x => !refs.includes(x)); save(); draw(); })); card.append(r);
       });
-      list.append(card);
+      if (list2.length >= TOPIC_MIN) { big++; list.append(card); } else small.append(card);
     });
+    const few = small.children.length - 1;
+    if (!few) return;
+    if (!big) { list.append(...[...small.children].slice(1)); return; }
+    small.firstChild.textContent = 'Smaller topics (' + few + ') — under ' + TOPIC_MIN + ' practice questions'; list.append(small);
   }
 
   function show() {
