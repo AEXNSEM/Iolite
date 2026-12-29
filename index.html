@@ -909,6 +909,14 @@ body.lr-open{overflow:hidden}
       return state.decks.find(d => d.id === state.activeDeckId) || state.decks[0];
     }
 
+    // Exam attempt not yet submitted: nothing may reveal correctness
+    function isBlind(p) { return !!p && p.mode === 'exam' && !p.finished; }
+
+    function submitExam(deck, prog) {
+      prog.mode = 'instant'; prog.finished = true; delete prog.live;
+      if (deck.combo) Object.entries(prog.answers).forEach(([i, l]) => { const q = deck.questions[+i]; if (q && q.src && state.decks.some(x => x.id === q.src)) getDeckProgress(q.src).answers[q.si] = l; });
+    }
+
     function getDeckProgress(deckId) {
       const deck = state.decks.find(d => d.id === deckId);
       const count = deck ? deck.questions.length : 0;
@@ -1117,11 +1125,12 @@ body.lr-open{overflow:hidden}
       const answeredCount = Object.keys(prog.answers).length;
       const scorePct = gradedAnswered ? Math.round((correctCount / gradedAnswered) * 100) : 0;
 
-      document.getElementById('stat-score').textContent = `${scorePct}%`;
-      document.getElementById('stat-streak').textContent = String(prog.streak);
+      const blind = isBlind(prog);
+      document.getElementById('stat-score').textContent = blind ? '—' : `${scorePct}%`;
+      document.getElementById('stat-streak').textContent = blind ? '—' : String(prog.streak);
       document.getElementById('stat-progress').textContent = `${answeredCount} / ${total}`; { const ns = deck.questions.map(q => q.id).filter(Number.isFinite), lo = ns.length ? Math.min(...ns) : 1, hi = ns.length ? Math.max(...ns) : total; document.getElementById('toggle-nav-btn').textContent = 'Grid'; }
       { const rb = document.getElementById('resume-btn'); if (rb) { rb.classList.toggle('hidden', !prog.resume); rb.textContent = prog.loop ? '✕ Exit retry' : '▶ Continue'; } }
-      document.getElementById('missed-count').textContent = missedIndices.length;
+      document.getElementById('missed-count').textContent = blind ? '—' : missedIndices.length;
       document.getElementById('progress-bar-fill').style.width = `${total ? (answeredCount / total) * 100 : 0}%`;
 
       // Mode label
@@ -1337,7 +1346,8 @@ body.lr-open{overflow:hidden}
 
       const wasAnswered = Boolean(prog.answers[actualQIdx]);
       prog.answers[actualQIdx] = letter;
-      if (deck.combo && q.src && state.decks.some(x => x.id === q.src)) { getDeckProgress(q.src).answers[q.si] = letter; }
+      if (prog.mode === 'exam') prog.live = true;
+      if (deck.combo && prog.mode !== 'exam' && q.src && state.decks.some(x => x.id === q.src)) { getDeckProgress(q.src).answers[q.si] = letter; }
 
       if (prog.mode === 'instant' && !wasAnswered) {
         if (letter === q.answer) prog.streak += 1;
@@ -1814,6 +1824,7 @@ body.lr-open{overflow:hidden}
     document.getElementById('toggle-mode-btn').onclick = () => {
       const prog = getDeckProgress(state.activeDeckId);
       if (prog.loop) { showToast('Exit the retry round first.', 'warn'); return; }
+      if (isBlind(prog) && prog.live) { showToast('Grade the exam first, or reset the deck.', 'warn'); return; }
       prog.mode = prog.mode === 'instant' ? 'exam' : 'instant';
       saveState();
       renderQuiz();
@@ -1860,6 +1871,7 @@ body.lr-open{overflow:hidden}
       const deck = getActiveDeck();
       const prog = getDeckProgress(deck.id);
       if (prog.loop) return;
+      if (isBlind(prog)) { showToast('Review unlocks after you grade the exam.', 'warn'); return; }
       // From a finished or partial review, look at the full original order
       const missed = missedList(deck, prog.resume ? { order: prog.resume.order, answers: prog.answers } : prog);
       if (!missed.length) {
@@ -1941,9 +1953,11 @@ body.lr-open{overflow:hidden}
       } else if (prog.resume) {
         resumeFromReview();
         return;
+      } else if (prog.mode === 'exam') {
+        submitExam(deck, prog);
       } else {
         prog.finished = true;
-        if (prog.mode === 'instant' && missedList(deck, prog).length) {
+        if (missedList(deck, prog).length) {
           saveState();
           retryMissed();
           return;
@@ -1955,10 +1969,10 @@ body.lr-open{overflow:hidden}
 
     document.getElementById('grade-exam-btn').onclick = () => {
       const prog = getDeckProgress(state.activeDeckId);
-      prog.mode = 'instant';
-      prog.finished = true;
+      submitExam(getActiveDeck(), prog);
       saveState();
       renderQuiz();
+      renderDeckSelectors();
     };
 
     // Drag & drop + file input
@@ -2000,7 +2014,7 @@ body.lr-open{overflow:hidden}
       state.decks.forEach(d => {
         if (d.combo) return;
         const p = getDeckProgress(d.id); let a = 0, g = 0, c = 0;
-        Object.entries(p.answers).forEach(([i, ch]) => { const q = d.questions[+i]; if (!q) return; a++; if (q.answer) { g++; if (ch === q.answer) c++; } });
+        Object.entries(p.answers).forEach(([i, ch]) => { const q = d.questions[+i]; if (!q) return; a++; if (q.answer && !isBlind(p)) { g++; if (ch === q.answer) c++; } });
         tQ += d.questions.length; tA += a; tG += g; tC += c;
         const pct = d.questions.length ? Math.round(a / d.questions.length * 100) : 0;
         const acc = g ? Math.round(c / g * 100) : null;
@@ -2119,7 +2133,7 @@ body.lr-open{overflow:hidden}
     }
     function deckStats(d) {
       const p = getDeckProgress(d.id); let a = 0, g = 0, c = 0;
-      Object.entries(p.answers).forEach(([i, ch]) => { const q = d.questions[+i]; if (!q) return; a++; if (q.answer) { g++; if (ch === q.answer) c++; } });
+      Object.entries(p.answers).forEach(([i, ch]) => { const q = d.questions[+i]; if (!q) return; a++; if (q.answer && !isBlind(p)) { g++; if (ch === q.answer) c++; } });
       return { p, a, g, c, total: d.questions.length, ungraded: d.questions.filter(q => !q.answer).length };
     }
     function showHome(on) {
@@ -2710,7 +2724,7 @@ body.lr-open{overflow:hidden}
       function linkedDecks(f) { return state.decks.filter(d => !d.combo && (d.sourceHash === f.hash || (!d.sourceHash && deckSourceLabel(d) === f.name))); }
       function fileStats(f) {
         const links = linkedDecks(f); let g = 0, c = 0, weak = 0;
-        links.forEach(d => { const st = deckStats(d); g += st.g; c += st.c; Object.entries(st.p.answers).forEach(([i, ch]) => { const q = d.questions[+i]; if (q && q.answer && ch !== q.answer) weak++; }); });
+        links.forEach(d => { const st = deckStats(d); g += st.g; c += st.c; Object.entries(st.p.answers).forEach(([i, ch]) => { const q = d.questions[+i]; if (q && q.answer && ch !== q.answer && !isBlind(st.p)) weak++; }); });
         const rp = readPages(f.hash).filter(p => p >= 1 && p <= (f.pages || 1)), read = new Set(rp).size;
         return { links, read, rp, score: g ? Math.round(c / g * 100) + '%' : '—', weak };
       }
@@ -4368,7 +4382,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     const want = new Set(t.refs), out = [];
     state.decks.forEach(d => {
       if (d.combo) return;
-      const ans = (state.progress[d.id] || {}).answers || {};
+      const p = state.progress[d.id] || {}, ans = p.answers || {};
       d.questions.forEach((q, si) => {
         const h = q.hash || d.sourceHash;
         if (!q.answer || !q.options || !q.options.length) return;
@@ -4426,7 +4440,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     const hit = [], miss = [];
     T().forEach(t => {
       let n = 0, w = 0;
-      decks.forEach(d => { const ans = (state.progress[d.id] || {}).answers || {}; d.questions.forEach((q, k) => { if (!t.refs.includes('q:' + d.id + ':' + q.id)) return; n++; if (ans[k] && q.answer && ans[k] !== q.answer) w++; }); });
+      decks.forEach(d => { const p = state.progress[d.id] || {}, ans = p.answers || {}; d.questions.forEach((q, k) => { if (!t.refs.includes('q:' + d.id + ':' + q.id)) return; n++; if (ans[k] && q.answer && ans[k] !== q.answer && !isBlind(p)) w++; }); });
       if (n) hit.push([n, t.name]); if (w) miss.push([w, t.name]);
     });
     const top = a => a.sort((x, y) => y[0] - x[0]).slice(0, 3).map(x => x[1]).join(', ');
