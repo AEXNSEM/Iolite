@@ -22,8 +22,14 @@
     });
   }
 
-  async function ai(parts) {
-    const t = await window.gemGen({ kind: 'bulk', contents: [{ parts }], temp: .2 });
+  const S = { type: 'STRING' }, N = { type: 'INTEGER' };
+  const SCHEMA = { type: 'ARRAY', items: { type: 'OBJECT', properties: { num: N, question: S, options: { type: 'ARRAY', items: S }, answer: S, modelAnswer: S, marks: N, page: N, sourceQuote: S }, required: ['num', 'question', 'options', 'sourceQuote'] } };
+
+  async function ai(parts, schema) {
+    const req = { kind: 'bulk', contents: [{ parts }], temp: .2 };
+    let t;
+    try { t = await window.gemGen(Object.assign({ schema }, req)); }
+    catch (e) { if (!schema || !/rejected the key or the model/i.test((e && e.message) || '')) throw e; t = await window.gemGen(req); }
     const a = JSON.parse(t); if (!Array.isArray(a)) throw new Error('Unusable reply from Gemini. Try again.'); return a;
   }
 
@@ -50,12 +56,30 @@
       explanation: (q && q.explanation) || '',
       why: (q && q.why) || null,
       page: +(q && q.page) || 0,
+      quote: String((q && q.sourceQuote) || '').trim(),
       unverified: !!(q && q.unverified) || (isMcq && m === 'slides' && !!letter(q.answer))
+    };
+  }
+
+  // Re-joins headers ("QUESTION 1") and stems that the reader split from their body, also across batches.
+  function stitcher(m) {
+    let num = 0, stem = null;
+    return it => {
+      const head = it.question.match(/^(?:q(?:uestion)?\.?)\s*(\d{1,3})\s*[.:)\-–]*$/i);
+      if (head && !it.options.length) { num = +head[1]; return null; }
+      const lead = it.question.match(/^question\s*(\d{1,3})\b\s*[.:)\-–]?\s*(?=\S)/i);
+      if (lead) { it.num = it.num || +lead[1]; it.question = it.question.slice(lead[0].length); }
+      if (num) { it.num = num; num = 0; }
+      if (!it.question && it.options.length && stem) { it.question = stem.question; it.num = stem.num || it.num; }
+      stem = null;
+      if (m === 'quiz' && !it.options.length) { stem = it; return null; }
+      return it.question ? it : null;
     };
   }
 
   async function read(files, m) {
     reading = true; items = []; draw();
+    const stitch = stitcher(m);
     for (let i = 0; i < files.length; i += 3) {
       if (cancelled) return;
       note('Reading ' + (files.length > 1 ? 'pages/photos ' : 'file ') + (i + 1) + '–' + Math.min(i + 3, files.length) + ' of ' + files.length + '…');
@@ -69,14 +93,13 @@
             : 'Copy every question in these pages/photos exactly, in order. For a multiple-choice question use {"num":1,"question":"","options":["","","",""],"answer":""} where answer is A to D only if marked. For a theory or essay question use {"num":2,"question":"","modelAnswer":"","marks":0}, with modelAnswer only if the page shows it. Include marks when shown. Reply with only a JSON array. Never guess.';
       if (cancelled) return;
       const paged = files.length === 1 && /\.pdf$/i.test(files[0].name) ? ' Add "page" to each object: the 1-based page of this PDF where the question appears.' : '';
-      const got = await ai([{ text: prompt + paged }, ...pics]);
+      const rules = ' Use the field names num, question, options, answer, modelAnswer, marks and sourceQuote. options is [] for theory questions. sourceQuote is the first few words of the question exactly as printed. A heading such as "QUESTION 1" is not a question: keep its number in num and its text with the body below it.';
+      const got = await ai([{ text: prompt + rules + paged }, ...pics], SCHEMA);
       if (cancelled) return;
       got.forEach(q => {
-        if (!q || !q.question) return;
-        const it = normItem(q, m);
-        if (!it.question) return;
-        if (m === 'quiz' && !hasOptions(it)) return;
-        items.push(it);
+        if (!q) return;
+        const it = stitch(normItem(q, m));
+        if (it) items.push(it);
       });
       draw();
     }
@@ -146,6 +169,7 @@
       card.style.cssText = 'border:1px solid #2b3160;border-radius:.8rem;padding:.75rem;margin:.6rem 0';
       const field = (value, set, rows, ph) => make('textarea', { value, rows: rows || 2, placeholder: ph || '', className: 'sp-in', oninput: e => { set(e.target.value); count(); } });
       card.append(field(q.question, v => { q.question = v; }, 2, 'Question'));
+      if (q.quote) card.append(make('div', { className: 'fl-sub', textContent: 'On the page: “' + q.quote.slice(0, 90) + '”' }));
       if (mcq) {
         q.options.forEach((o, k) => {
           const pick = btn(L[k], () => { q.answer = L[k]; q.unverified = false; draw(); }, q.answer === L[k] ? 'fl-b pri' : 'fl-b');

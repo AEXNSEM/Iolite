@@ -1726,6 +1726,20 @@ body.lr-open{overflow:hidden}
       const srcUrl = (opts.srcUrl != null ? opts.srcUrl : ((document.getElementById('import-url') || {}).value || '')).trim();
       st.classList.remove('hidden');
       st.className = 'text-xs rounded-xl p-3 border bg-bgElevated border-accentIndigo/40 text-indigo-200';
+      const isPhoto = f => /^image\//i.test(f.type || '') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name);
+      const photos = opts.combine && type !== 'notes' && type !== 'diagram' ? list.filter(isPhoto) : [];
+      if (photos.length > 1) {
+        const name = (opts.names && opts.names[list.indexOf(photos[0])]) || cleanName(photos[0].name), label = photos.length + ' photos';
+        if (opts.names) opts = Object.assign({}, opts, { names: opts.names.filter((n, i) => !photos.includes(list[i])) });
+        photos.forEach(f => list.splice(list.indexOf(f), 1));
+        photos.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+        st.textContent = `Reading ${label}…`;
+        const forceTheory = type === 'theory' || type === 'essay';
+        try {
+          const r = await runReview({ name: label }, null, { type, wantLib: false, wantQuiz: true, forceTheory, group: opts.group, defName: name, skipped: [], canLib: false }, { files: photos, mode: forceTheory ? 'theory' : type === 'mcq' ? 'quiz' : 'auto', title: 'Review before saving: ' + label, name });
+          out.push(r || { name: label, cancelled: true });
+        } catch (e) { out.push({ name: label, error: e.message }); }
+      }
       for (let i = 0; i < list.length; i++) {
         const f = list[i];
         st.textContent = `Reading ${f.name} (${i + 1}/${list.length})…`;
@@ -2402,13 +2416,13 @@ body.lr-open{overflow:hidden}
     };
     // Shared Gemini helper: Auto routing, per-model spacing, one fallback retry on 429/503
     window.GEM = { sp: { 'gemini-flash-lite-latest': 4000, 'gemini-flash-latest': 12000 }, last: {}, route: k => k === 'slides' ? ['gemini-flash-latest', 'gemini-flash-lite-latest'] : ['gemini-flash-lite-latest', 'gemini-flash-latest'] };
-    window.gemGen = async ({ kind = 'bulk', prompt, temp = .4, signal, contents, system, json = true }) => {
+    window.gemGen = async ({ kind = 'bulk', prompt, temp = .4, signal, contents, system, json = true, schema }) => {
       const key = localStorage.getItem('iolite_gemini_key') || ''; if (!key) throw new Error('Save your Gemini key in Settings, AI first.');
       const ms = GEM.route(kind);
       for (let i = 0; i < 2; i++) {
         const m = ms[i], w = (GEM.sp[m] || 4000) - (Date.now() - (GEM.last[m] || 0)); if (w > 0) await new Promise(r => setTimeout(r, w));
         GEM.last[m] = Date.now();
-        const r = await window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: contents || [{ parts: [{ text: prompt }] }], ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), generationConfig: { temperature: temp, ...(json ? { responseMimeType: 'application/json' } : {}) } }) });
+        const r = await window.gemFetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent', { method: 'POST', signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: contents || [{ parts: [{ text: prompt }] }], ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), generationConfig: { temperature: temp, ...(json ? { responseMimeType: 'application/json' } : {}), ...(schema ? { responseSchema: schema } : {}) } }) });
         if (r.ok) { const d = await r.json(), t = ((d.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('').replace(/^```(?:json)?|```$/gm, '').trim(); if (!t) throw new Error('Gemini sent an empty reply. Try again.'); return t; }
         if (i === 0 && (r.status === 429 || r.status === 503)) continue;
         throw await gemErr(r);
@@ -3523,14 +3537,16 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     var inp='w-full bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-accentIndigo';
     box.innerHTML='<div class="text-xs font-semibold text-slate-300">Name your files (short names are easier to find)</div>'+
       staged.map(function(f,i){return '<div class="stg-row"><input class="'+inp+'" data-sname="'+i+'" maxlength="60" value="'+esc(cleanName(f.name))+'" aria-label="Deck name"><span class="stg-file" title="'+esc(f.name)+'">'+esc(f.name)+'</span></div>'}).join('')+
+      (staged.filter(function(f){return /^image\//.test(f.type)}).length>1?'<label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" id="stage-combine" checked> Combine photos into one quiz (first photo&#39;s name is used)</label>':'')+
       '<div class="text-xs font-semibold text-slate-300 pt-1">Group under one banner (optional)</div><input id="stage-group" list="group-list" class="'+inp+'" maxlength="60" placeholder="e.g. EASC 321 practice exams">'+
       '<div class="flex gap-2 pt-1"><button type="button" id="stage-go" class="flex-1 bg-accentIndigo hover:bg-accentHover text-white font-semibold text-sm px-4 py-2.5 rounded-xl cursor-pointer">Import '+staged.length+' file'+(staged.length>1?'s':'')+'</button><button type="button" id="stage-cancel" class="px-4 py-2.5 rounded-xl border border-borderSubtle text-slate-200 text-sm cursor-pointer">Cancel</button></div>';
     G('stage-cancel').onclick=function(){staged=[];renderStage()};
     G('stage-go').onclick=function(){
       var names=staged.map(function(f,i){var el=box.querySelector('[data-sname="'+i+'"]');return (el&&el.value.trim())||cleanName(f.name)});
+      var cb=G('stage-combine'),combine=!!(cb&&cb.checked);
       var grp=(G('stage-group').value||'').trim(),list=staged;staged=[];renderStage();
       var type=(G('import-type')||{}).value||'auto',dest=(G('import-dest')||{}).value||'library',course=((G('import-course')||{}).value||'').trim().slice(0,40),srcUrl=(G('import-url')||{}).value||'';
-      handleFiles(list,{names:names,group:grp,type:type,dest:dest,course:course,srcUrl:list.length===1?srcUrl:''});
+      handleFiles(list,{combine:combine,names:names,group:grp,type:type,dest:dest,course:course,srcUrl:list.length===1?srcUrl:''});
     };
   }
 
