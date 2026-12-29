@@ -287,7 +287,7 @@ body.lr-open{overflow:hidden}
 
   <div id="lib-actionbar" class="hidden" role="region" aria-label="Library actions"></div>
 
-  <nav id="bottom-nav" aria-label="Primary"><button data-bn="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button data-bn="quiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg><span>Quiz</span></button><button data-bn="flash"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M7 6V4h10v2"/></svg><span>Cards</span></button><button data-bn="library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8-1 3 15-3.8 1z"/></svg><span>Library</span></button><button data-bn="tutor"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8zM8 11h8M8 15h5"/></svg><span>Tutor</span></button><button data-bn="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg><span>More</span></button></nav>
+  <nav id="bottom-nav" aria-label="Primary"><button data-bn="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button><button data-bn="library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5.5l3.8-1 3 15-3.8 1z"/></svg><span>Library</span></button><button data-bn="tutor"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8zM8 11h8M8 15h5"/></svg><span>Tutor</span></button><button data-bn="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg><span>More</span></button></nav><button id="bn-grab" type="button" aria-label="Show navigation"></button>
     <div id="nav-backdrop" style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:34"></div>
   <nav id="app-nav" aria-label="Main" class="flex fixed inset-y-0 left-0 w-60 flex-col bg-[#13161f] border-r border-borderSubtle" style="z-index:35">
     <div class="px-3 flex items-center gap-2 border-b border-borderSubtle shrink-0" style="height:81px;box-shadow:0 1px 0 rgba(129,140,248,.25);position:relative;z-index:1">
@@ -1213,7 +1213,7 @@ body.lr-open{overflow:hidden}
           <div class="font-bold mb-1">${!q.answer ? 'No answer key for this question — not graded' : isRight ? '✓ Correct!' : `✗ Incorrect — Correct answer is ${q.answer}`}</div>
           ${ioliteCite(q)}
           ${q.why ? Object.entries(q.why).map(([k, v]) => `<div class="text-xs sm:text-sm text-slate-300 mt-1"><b>${escapeHtml(k)}</b> — ${formatMathText(String(v))}</div>`).join('') : ''}
-          ${q.answer && userAnswer !== q.answer ? '<button type="button" onclick="ioliteWhy()" class="mt-2 px-4 py-2 rounded-lg border border-accentIndigo bg-accentIndigo/20 text-slate-100 text-sm font-semibold cursor-pointer">Why?</button>' : ''}
+          ${q.answer ? `<button type="button" onclick="ioliteWhy()" class="mt-2 px-4 py-2 rounded-lg border ${isRight ? 'border-borderSubtle text-slate-300' : 'border-accentIndigo bg-accentIndigo/20 text-slate-100'} text-sm font-semibold cursor-pointer">Why?</button>` : ''}
           <div id="ai-panel"></div>
           ${!q.answer ? `<div class="flex flex-wrap gap-2 mt-2 items-center text-xs">Set the correct answer: ${q.options.map(o => `<button data-setans="${o[0]}" class="px-3 py-1 rounded-lg border border-borderSubtle bg-bgElevated hover:border-accentIndigo font-bold cursor-pointer">${o[0]}</button>`).join('')}</div>` : ''}
         `;
@@ -1323,6 +1323,7 @@ body.lr-open{overflow:hidden}
       const prog = getDeckProgress(deck.id);
       const q = deck.questions[actualQIdx];
       if (!q) return;
+      setLast({ d: deck.id });
       const autoNext = () => { if (settings.autoAdvance && prog.mode === 'instant' && q.answer && letter === q.answer) setTimeout(() => { if (state.activeDeckId === deck.id && prog.order[prog.currentIdx] === actualQIdx) document.getElementById('next-btn').click(); }, 900); };
 
       // Retry round: picks stay out of prog.answers, so the first-try score is kept
@@ -2121,7 +2122,7 @@ body.lr-open{overflow:hidden}
       $('qb-view').classList.add('hidden');
       $('home-view').classList.toggle('hidden', !on);
       $('workspace').classList.toggle('hidden', on);
-      if (on) renderHome();
+      if (on) renderHome(); else setLast({ d: state.activeDeckId });
       renderNav();
     }
     window.showLibrary = () => { $('home-view').classList.add('hidden'); $('workspace').classList.add('hidden'); $('flash-view').classList.add('hidden'); $('tutor-view').classList.add('hidden'); $('qb-view').classList.add('hidden'); $('lib-view').classList.remove('hidden'); libRender(); renderNav(); };
@@ -2178,8 +2179,7 @@ body.lr-open{overflow:hidden}
           ${badge}
           ${deckSourceLabel(d) ? `<div class="text-[11px] text-slate-500 truncate" title="Source file: ${escapeHtml(deckSourceLabel(d))}">Source: ${escapeHtml(deckSourceLabel(d))}</div>` : ''}
           <div class="text-xs text-slate-400">${s.total} questions • accuracy ${acc}</div>${concepts([d])}
-          <div class="h-1.5 bg-bgElevated rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400" style="width:${pct}%"></div></div>
-          <div class="flex justify-between text-[11px]"><span class="text-slate-400">${s.a} / ${s.total} answered</span>${s.ungraded ? `<span class="text-amber-300">${s.ungraded} ungraded</span>` : ''}<span class="text-accentHover font-semibold">${s.a ? 'Continue →' : 'Start →'}</span></div></button>`;
+          <div class="flex justify-between text-[11px]"><span class="text-slate-400">${s.a} / ${s.total} answered${s.g > s.c ? ` · ${s.g - s.c} missed` : ''}</span>${s.ungraded ? `<span class="text-amber-300">${s.ungraded} ungraded</span>` : ''}<span class="text-accentHover font-semibold">${s.a ? 'Continue →' : 'Start →'}</span></div></button>`;
       };
       const groups = {}, loose = [];
       real.forEach(d => { if (d.group) (groups[d.group] = groups[d.group] || []).push(d); else loose.push(d); });
@@ -2190,7 +2190,7 @@ body.lr-open{overflow:hidden}
       let html = homeGroup === null ? `<div class="col-span-full flex justify-end"><button type="button" data-golib class="${linkCls}">Library →</button></div>` : '';
       Object.keys(groups).sort((x, y) => x.localeCompare(y)).forEach(g => {
         const m = groups[g], t = sum(m);
-        if (homeGroup === null) html += `<div data-group-open="${escapeHtml(g)}" role="button" tabindex="0" class="p-4 rounded-2xl border border-borderSubtle bg-bgCard hover:border-accentIndigo cursor-pointer flex flex-col gap-2"><h3 class="grp-title truncate">${escapeHtml(g)} ›</h3><div class="text-xs text-slate-400">${m.length} deck${m.length > 1 ? 's' : ''} · ${t.total} questions · ${t.a} answered · accuracy ${t.g ? Math.round(t.c / t.g * 100) + '%' : '—'}</div><div class="h-1.5 bg-bgElevated rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400" style="width:${t.total ? Math.round(t.a / t.total * 100) : 0}%"></div></div>${concepts(m)}${studyAll(g)}</div>`;
+        if (homeGroup === null) html += `<div data-group-open="${escapeHtml(g)}" role="button" tabindex="0" class="p-4 rounded-2xl border border-borderSubtle bg-bgCard hover:border-accentIndigo cursor-pointer flex flex-col gap-2"><h3 class="grp-title truncate">${escapeHtml(g)} ›</h3><div class="text-xs text-slate-400">${m.length} deck${m.length > 1 ? 's' : ''} · ${t.total} questions · ${t.a} answered · accuracy ${t.g ? Math.round(t.c / t.g * 100) + '%' : '—'}</div>${concepts(m)}${studyAll(g)}</div>`;
         else if (g === homeGroup) html = `<div class="col-span-full flex flex-col gap-2"><button type="button" data-group-back class="self-start ${linkCls}">← Home</button><h3 class="grp-title">${escapeHtml(g)}</h3>${concepts(m)}${studyAll(g)}</div>` + m.map(card).join('');
       });
       if (homeGroup === null && loose.length) { if (Object.keys(groups).length) html += '<div class="col-span-full pt-3"><h3 class="grp-title">Other decks</h3></div>'; html += loose.map(card).join(''); }
@@ -2200,16 +2200,33 @@ body.lr-open{overflow:hidden}
       $('home-decks').innerHTML = html;
       const qbHtml = homeGroup === null ? qbHomeHtml() : '';
       if (qbHtml) $('home-decks').insertAdjacentHTML('beforeend', qbHtml); else if (homeGroup === null && !qbHomeManifest) loadHomeManifest();
-      const d = getActiveDeck(), cb = $('home-continue');
-      if (d) { const s = deckStats(d); cb.classList.toggle('hidden', !s.a); cb.textContent = `Continue: ${d.name} — question ${Math.min(s.p.currentIdx + 1, s.total)} of ${s.total}`; }
+      renderResume();
     }
+    function setLast(o) { try { localStorage.setItem('iolite_last', JSON.stringify(o)); } catch (e) {} }
+    function getLast() { try { return JSON.parse(localStorage.getItem('iolite_last')) || {}; } catch (e) { return {}; } }
+    function resumeDeck() { const id = getLast().d; return state.decks.find(d => d.id === id && !d.hidden) || getActiveDeck(); }
+    function renderResume() {
+      const cb = $('home-continue'), l = getLast();
+      if (l.h) {
+        cb.classList.remove('hidden'); cb.textContent = `Resume · p. ${l.p}/${l.of} · ${l.n}`;
+        if (window.ioliteStore) ioliteStore.getFile(l.h).then(f => { if (!f && getLast().h === l.h) { localStorage.removeItem('iolite_last'); renderResume(); } }).catch(() => {});
+        return;
+      }
+      const d = resumeDeck(); if (!d) { cb.classList.add('hidden'); return; }
+      const s = deckStats(d), miss = s.g - s.c; cb.classList.toggle('hidden', !s.a);
+      cb.textContent = `Resume · ${s.a}/${s.total}${miss ? ` · ${miss} missed` : ''} · ${d.name}`;
+    }
+    addEventListener('iolite-last', () => { if (!$('home-view').classList.contains('hidden')) renderResume(); });
     function updateKeyBtn() {
       const d = getActiveDeck(), n = d ? d.questions.filter(q => !q.answer).length : 0, b = $('fix-key-btn');
       b.classList.toggle('hidden', !n); b.textContent = `${n} ungraded question${n > 1 ? 's' : ''} — add answer key`;
     }
     $('home-btn').onclick = () => showHome(true);
     $('home-upload-btn').onclick = openUploadModal;
-    $('home-continue').onclick = () => showHome(false);
+    $('home-continue').onclick = () => {
+      const l = getLast(); if (l.h) { window.libToggle(true); window.libOpenPage(l.h, l.p); return; }
+      const d = resumeDeck(); if (d) { state.activeDeckId = d.id; saveState(); showHome(false); renderAll(); }
+    };
     $('home-decks').addEventListener('click', e => { const qb = e.target.closest('[data-qbank]'); if (qb) { e.stopPropagation(); if (typeof showQBank === 'function') showQBank(); return; } const ed = e.target.closest('[data-edit]'); if (ed) { e.stopPropagation(); openDeckEdit(ed.dataset.edit); return; } const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); deleteDeck(del.dataset.del); return; } const so = e.target.closest('[data-srcopen]'); if (so) { e.stopPropagation(); e.preventDefault(); const h = so.dataset.srcopen, p = +so.dataset.page || 1; if (window.libToggle) window.libToggle(true); if (window.libOpenPage) window.libOpenPage(h, p); else if (window.libOpenFile) window.libOpenFile(h); return; } const b = e.target.closest('[data-deck]'); if (!b) return; state.activeDeckId = b.dataset.deck; saveState(); showHome(false); renderAll(); });
     $('header-deck-select').addEventListener('change', () => showHome(false));
     $('fix-key-btn').onclick = () => openM('key-modal');
@@ -2360,7 +2377,10 @@ body.lr-open{overflow:hidden}
     // Iolite mobile nav, avatar and Gemini deck generation
     (function () {
       const $$ = (q, r = document) => [...r.querySelectorAll(q)];
-      const direct = ['home', 'quiz', 'flash', 'library', 'tutor'];
+      const direct = ['home', 'library', 'tutor'];
+      { let ly = 0; const off = v => document.body.classList.toggle('bn-off', v), show = () => off(false);
+        addEventListener('scroll', () => { const y = Math.max(0, scrollY); if (y > ly + 12 && y > 60) { if (!document.body.classList.contains('nav-open')) off(true); ly = y; } else if (y < ly - 8 || y <= 60) { show(); ly = y; } }, { passive: true });
+        $('bn-grab').onclick = show; $('bottom-nav').addEventListener('focusin', show); $('bottom-nav').addEventListener('click', show); }
       $$('#bottom-nav [data-bn]').forEach(b => b.onclick = () => {
         const k = b.dataset.bn;
         if (k === 'more') { setNav(!document.body.classList.contains('nav-open')); return; }
@@ -2971,7 +2991,7 @@ window.libRender = render;
       const LPKEY = 'iolite_reader_pages', LVKEY = 'iolite_reader_view';
       function lrViewSaved() { try { const v = localStorage.getItem(LVKEY); return ['single', 'vertical', 'horizontal', 'scroll'].includes(v) ? v : 'single'; } catch (e) { return 'single'; } }
       function savedPage(h) { try { const o = JSON.parse(localStorage.getItem(LPKEY) || '{}'), p = o && o[h]; return Number.isFinite(+p) && +p > 0 ? +p : 0; } catch (e) { return 0; } }
-      function saveLastPage(h, p) { if (!h || !p) return; try { const o = JSON.parse(localStorage.getItem(LPKEY) || '{}') || {}; o[h] = +p; localStorage.setItem(LPKEY, JSON.stringify(o)); } catch (e) {} }
+      function saveLastPage(h, p) { if (!h || !p) return; try { const o = JSON.parse(localStorage.getItem(LPKEY) || '{}') || {}; o[h] = +p; localStorage.setItem(LPKEY, JSON.stringify(o)); if (cur && h === hash) localStorage.setItem('iolite_last', JSON.stringify({ h, p: +p, of: cur.pages, n: cur.name })); } catch (e) {} }
       function renderRef() {
         const box = $('lv-ref'); if (!box) return;
         while (box.firstChild) box.removeChild(box.firstChild);
@@ -3226,7 +3246,7 @@ window.libRender = render;
       }
       window.libToggle = on => {
         el.classList.toggle('hidden', !on); document.body.classList.toggle('lib-open', !!on); $('lib-btn').setAttribute('aria-expanded', !!on);
-        if (on) { list(); el.focus(); } else { reset(); $('lib-btn').focus(); }
+        if (on) { list(); el.focus(); } else { reset(); $('lib-btn').focus(); dispatchEvent(new Event('iolite-last')); }
       };
       window.libOpenFile = async h => {
         let f = await ioliteStore.getFile(h); if (!f) return;
@@ -4717,6 +4737,23 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   window.ioliteTutor = { start: start, open: open };
 })();
 </script>
+<style id="classic-css">
+#bn-grab{display:none}
+#lib-list .lib-row{border-left:3px solid rgba(16,185,129,.85)}
+#lib-list .lib-row:has(.lib-role[data-to="exam"]){border-left-color:rgb(var(--ac,99 102 241)/.85)}
+#tutor-form{align-items:center;background:rgb(var(--c-card));border:1px solid rgb(var(--c-border));border-radius:24px;padding:.3rem .3rem .3rem .6rem}
+#tutor-form:focus-within{border-color:rgb(var(--ac,99 102 241));box-shadow:0 0 0 1px rgb(var(--ac,99 102 241))}
+#tutor-form input{border:0;background:none;outline:0}
+#tutor-form button{border-radius:999px}
+@media(max-width:768px){
+#bottom-nav{grid-template-columns:repeat(4,1fr);transition:transform .22s cubic-bezier(.22,1,.36,1),visibility .22s}
+body.bn-off:not(.nav-open) #bottom-nav{transform:translateY(100%);visibility:hidden}
+body.bn-off:not(.nav-open) #bn-grab{display:block;position:fixed;left:50%;bottom:env(safe-area-inset-bottom);transform:translateX(-50%);z-index:34;width:5rem;height:1.25rem;background:none;border:0;cursor:pointer}
+#bn-grab::after{content:"";display:block;width:2.75rem;height:5px;margin:auto;border-radius:9px;background:rgb(var(--ac,99 102 241)/.7)}
+body.bn-off:not(.nav-open) #lib-actionbar:not(.top){bottom:calc(1.5rem + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){#bottom-nav{transition:none!important}}
+</style>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
 (function () {
