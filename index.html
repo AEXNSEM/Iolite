@@ -2229,13 +2229,13 @@ body.lr-open{overflow:hidden}
     function renderResume() {
       const cb = $('home-continue'), l = getLast();
       if (l.h) {
-        cb.classList.remove('hidden'); cb.textContent = `Resume · p. ${l.p}/${l.of} · ${l.n}`;
+        cb.classList.remove('hidden'); cb.style.whiteSpace = 'pre-line'; cb.textContent = `Resume · p. ${l.p}/${l.of}\n${l.n}`;
         if (window.ioliteStore) ioliteStore.getFile(l.h).then(f => { if (!f && getLast().h === l.h) { localStorage.removeItem('iolite_last'); renderResume(); } }).catch(() => {});
         return;
       }
       const d = resumeDeck(); if (!d) { cb.classList.add('hidden'); return; }
       const s = deckStats(d), miss = s.g - s.c; cb.classList.toggle('hidden', !s.a);
-      cb.textContent = `Resume · ${s.a}/${s.total}${miss ? ` · ${miss} missed` : ''} · ${d.name}`;
+      cb.style.whiteSpace = 'pre-line'; cb.textContent = `Resume · ${s.a}/${s.total}${miss ? ` · ${miss} missed` : ''}\n${d.name}`;
     }
     addEventListener('iolite-last', () => { if (!$('home-view').classList.contains('hidden')) renderResume(); });
     function updateKeyBtn() {
@@ -2829,7 +2829,7 @@ body.lr-open{overflow:hidden}
         L.innerHTML = tabFs.length ? tabFs.map(f => {
           const st = fileStats(f);
           const meta = st.links.length ? ' · ' + st.links.length + (st.links.length > 1 ? ' quizzes' : ' quiz') : '';
-          return '<div class="lib-row"><input type="checkbox" class="lib-check" data-sel="' + E(f.hash) + '"' + (libSel.has(f.hash) ? ' checked' : '') + ' aria-label="Select ' + E(f.name) + '"><div class="lib-main"><div class="lib-title"><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><b>' + E(f.name) + '</b></button><button type="button" class="lib-role" data-move="' + E(f.hash) + '" data-to="' + (f.role === 'exam' ? 'notes' : 'exam') + '" aria-label="Category: ' + (f.role === 'exam' ? 'Quiz. Change to Slides' : 'Slides. Change to Quiz') + '">' + (f.role === 'exam' ? 'QUIZ' : 'SLIDES') + '</button></div><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><span class="fl-sub">' + [(f.kind === 'gen' ? 'GENERATED' : f.kind.toUpperCase()), f.kind === 'pdf' || f.kind === 'pptx' || f.kind === 'gen' ? (st.read && f.pages > 1 ? st.read + '/' : '') + f.pages + (f.kind === 'pdf' ? ' pages' : ' slides') : '', f.scan ? 'scanned, no text' : '', f.course].filter(Boolean).map(E).join(' · ') + meta + '</span></button></div>' + (ioliteSrc.has(f.hash) ? '<button type="button" class="lib-chip" data-source="' + E(f.hash) + '" aria-pressed="true">source on</button>' : '') + '</div>';
+          return '<div class="lib-row"><input type="checkbox" class="lib-check" data-sel="' + E(f.hash) + '"' + (libSel.has(f.hash) ? ' checked' : '') + ' aria-label="Select ' + E(f.name) + '"><div class="lib-main"><div class="lib-title"><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><b>' + E(f.name.replace(/(\s*\(\d+\))?_\d{6}_\d{6}(?=\.\w+$|$)/, '')) + '</b></button><button type="button" class="lib-role" data-move="' + E(f.hash) + '" data-to="' + (f.role === 'exam' ? 'notes' : 'exam') + '" aria-label="Category: ' + (f.role === 'exam' ? 'Quiz. Change to Slides' : 'Slides. Change to Quiz') + '">' + (f.role === 'exam' ? 'QUIZ' : 'SLIDES') + '</button></div><button type="button" class="lib-hit" data-open="' + E(f.hash) + '"><span class="fl-sub">' + [(f.kind === 'gen' ? 'GENERATED' : f.kind.toUpperCase()), f.kind === 'pdf' || f.kind === 'pptx' || f.kind === 'gen' ? (st.read && f.pages > 1 ? st.read + '/' : '') + f.pages + (f.kind === 'pdf' ? ' pages' : ' slides') : '', f.scan ? 'scanned, no text' : '', f.course].filter(Boolean).map(E).join(' · ') + meta + '</span></button></div>' + (ioliteSrc.has(f.hash) ? '<button type="button" class="lib-chip" data-source="' + E(f.hash) + '" aria-pressed="true">source on</button>' : '') + '</div>';
         }).join('') : (fs.length ? '<div class="lib-empty fl-sub">No files in this filter.</div>' : '');
         const lost = new Map(); if (libTab !== 'notes') state.decks.forEach(d => { if (d.combo || d.isSample) return; const src = deckSourceLabel(d); if (src && !lost.has(src) && !fs.some(f => f.hash === d.sourceHash || f.name === src)) lost.set(src, d.id); });
         if (lost.size) { if (!tabFs.length) L.innerHTML = ''; L.insertAdjacentHTML('beforeend', [...lost].map(([n, id]) => '<div class="lib-row"><input type="checkbox" class="lib-check" data-sel="d:' + E(id) + '"' + (libSel.has('d:' + id) ? ' checked' : '') + ' aria-label="Select ' + E(n) + '"><button type="button" class="lib-hit" style="flex:1 1 12rem" data-lrdeck="' + E(id) + '"><b>' + E(n) + '</b><span class="fl-sub">Original file not in Library. Tap to open its quiz.</span></button><span class="lib-role" style="cursor:default">QUIZ</span></div>').join('')); }
@@ -4481,6 +4481,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     const sub = el('div', [c.course, count(n('p'), 'page'), count(n('f'), 'file'), count(list.length, 'MCQ')].filter(Boolean).join(' · ')); sub.className = 'fl-sub';
     card.append(title, sub);
     if (list.length) { const b = el('button', 'Practise (' + list.length + ')', () => practise(all, list)); b.style.alignSelf = 'flex-start'; card.append(b); }
+    else { const p = refs.filter(r => r[0] === 'p' && files.some(f => f.hash === r.split(':')[1])); if (p.length) { const h = p[0].split(':')[1], pg = p.filter(r => r.split(':')[1] === h).map(r => +r.split(':')[2]).sort((a, b) => a - b), b = el('button', 'Read (' + pg.length + (pg.length > 1 ? ' pages)' : ' page)'), () => { box.remove(); box = null; libToggle(true); window.libOpenPage(h, pg[0], pg); }); b.style.alignSelf = 'flex-start'; card.append(b); } }
     const more = el('details'); more.dataset.id = t.id; more.open = open.has(t.id); more.append(el('summary', t.auto ? 'Sources' : 'Sources and edit'));
     const line = (label, go, mine) => {
       const r = el('div'), a = el('button', label, go); r.style.cssText = 'display:flex;gap:.4rem;margin-top:.4rem'; a.style.cssText = 'flex:1;min-width:0;text-align:left';
@@ -4500,8 +4501,18 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     }
     card.append(more); return card;
   }
+  const tkey = t => t.course.toLowerCase() + '::' + String(t.name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/(\p{L}{3,}[^s\W])s\b/gu, '$1').trim();
+  function dedupe() {
+    const seen = {}, n = T().length;
+    state.topics = T().filter(t => {
+      const k = tkey(t), a = seen[k]; if (!a) { seen[k] = t; return true; }
+      a.refs = [...new Set(a.refs.concat(t.refs))]; a.theme = a.theme || t.theme;
+      state.decks.forEach(d => { if (d.combo && d.topic === t.id) d.topic = a.id; }); return false;
+    });
+    if (T().length !== n) save();
+  }
   async function draw() {
-    if (!box) return;
+    if (!box) return; dedupe();
     const files = await ioliteStore.listFiles(); if (!box) return;
     const list = box.querySelector('[data-list]');
     const open = new Set(restore ? restore.open : [...list.querySelectorAll('details[open]')].map(d => d.dataset.id));
@@ -4513,7 +4524,8 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       if (!units.has(key)) units.set(key, { label: c.course + ' · ' + unit, cards: [] });
       units.get(key).cards.push(c);
     });
-    const grid = cards => { const g = el('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:.6rem;align-items:start'; cards.sort((a, b) => a.t.name.localeCompare(b.t.name)).forEach(c => g.append(topicCard(c, files, open))); return g; };
+    const grid = cards => { const g = el('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:.6rem;align-items:start'; cards.sort((a, b) => a.t.name.localeCompare(b.t.name)).forEach(c => g.append(topicCard(c, files, open))); return g; };
+    [...units].forEach(([k, u]) => { if (u.cards.length > 1) return; const c = u.cards[0], g = c.course + ' · general', key = g.toLowerCase(); if (k === key) return; if (!units.has(key)) units.set(key, { label: c.course + ' · General', cards: [] }); units.get(key).cards.push(c); units.delete(k); });
     [...units.keys()].sort().forEach(k => { const h = el('p', units.get(k).label); h.className = 'fl-sub'; h.style.cssText = 'margin:1rem 0 .4rem;font-weight:600;overflow-wrap:anywhere'; list.append(h, grid(units.get(k).cards)); });
     if (loose.length) { const d = el('details'); d.dataset.id = '_un'; d.open = open.has('_un'); d.style.marginTop = '1.2rem'; const sm = el('summary', 'Unsorted (' + loose.length + ')'); sm.className = 'fl-sub'; d.append(sm, grid(loose)); list.append(d); }
     if (!hosts.length && !loose.length) list.append(el('p', 'No topics yet. Add slides, or tap Tag new items.'));
@@ -4892,7 +4904,26 @@ body.bn-off:not(.nav-open) #lib-actionbar:not(.top){bottom:calc(1.5rem + env(saf
 }
 @media(prefers-reduced-motion:reduce){#bottom-nav{transition:none!important}}
 html[data-theme="obsidian"]{--c-base:15 17 21;--c-card:24 27 32;--c-elev:30 34 42;--c-border:42 45 51;--c-nav:18 20 25;--ac:99 102 241;--ach:165 180 252;--s1:#181b20;--s2:#0f1115;--s3:#1e222a;--tx:#f3f4f6;--hd:#f3f4f6;--tx2:#d1d5db;--tx3:#9ca3af}
+#lib-list .lib-role{display:none}
+#lib-view{padding-bottom:7rem}
+#home-continue{overflow-wrap:anywhere}
+#tutor-view:not(.hidden){flex:0 0 auto;height:calc(100dvh - 4rem - 1px);min-height:0;padding-top:.75rem;padding-bottom:.75rem}
+#tutor-thread{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#tutor-thread:empty::before{content:"How can I help you study?";display:block;text-align:center;opacity:.6;padding-top:20vh}
+#tutor-srcs{order:1}#tutor-view>label{order:2}#tutor-msg{order:3}#tutor-form{order:4;flex:0 0 auto}
+@media(max-width:768px){#tutor-view:not(.hidden){height:calc(100dvh - 8.5rem - 1px - env(safe-area-inset-bottom))}}
 </style>
+<script id="pass3-js">
+(function () {
+  const d = document.querySelector('[data-s="data"]'), ex = document.getElementById('lib-export'), st = document.getElementById('lib-store');
+  if (d && ex && st) d.append(ex.parentElement, st);
+  document.getElementById('lib-list').addEventListener('click', e => {
+    const m = e.target.closest('.lib-more'); if (!m) return;
+    const row = m.closest('.lib-row');
+    setTimeout(() => { const menu = row.querySelector('.lib-menu'), r = row.querySelector('.lib-role'); if (!menu || !r) return; const b = document.createElement('button'); b.type = 'button'; b.textContent = r.dataset.to === 'exam' ? 'Change to Quiz' : 'Change to Slides'; b.onclick = () => r.click(); menu.append(b); });
+  }, true);
+})();
+</script>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
 (function () {
