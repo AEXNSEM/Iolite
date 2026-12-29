@@ -15,12 +15,12 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
 - `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore, and backs up originals to the Cloudflare Worker `iolite-files` via `FILES_URL`. `worker/index.js`, `worker/wrangler.jsonc`: Worker `iolite-files` with R2 bucket `iolite-originals` and a quota Durable Object; do not commit `worker/.wrangler` or `iolite-r2.patch`.
 - `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
-- `sw.js`: service worker; network-first app shell cache `iolite-s79`, cache-first fonts/Firebase SDK.
-- `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`. `data/manifest.json`, `data/wassce/` are build output (edit `data-src/`); `tests/smoke.spec.js` is the Playwright smoke test for app shell and Library tab.
+- `sw.js`: service worker; network-first app shell cache `iolite-s80`, cache-first fonts/Firebase SDK.
+- `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`. `data/manifest.json`, `data/wassce/` are build output (edit `data-src/`); `tests/smoke.spec.js` is the Playwright smoke test for app shell and Library tab. `session.js`: Session rules (`⏱ Session` button, `#io-dlg` presets practice/exam/strict), timer countdown, pause, mark for review, tab-leave count, strict lock that hides navigation and traps Back/keys, auto-submit at time up; `window.ioliteSession`; `iolite_session` stores last config.
 
 ## Core Data Shapes
 - `state` (localStorage `easc321_studio_v1`): `{ decks, activeDeckId, progress, topics, tagged, topicsAt }`.
-- `progress[deckId]`: `{ currentIdx, answers, streak, mode, missedOnly, order }`; progress also keyed per question in sync.
+- `progress[deckId]`: `{ currentIdx, answers, streak, mode, missedOnly, order, marks? }`; progress also keyed per question in sync. `progress[deckId].exam` (live attempt): `{ id, preset, cfg:{feedback,timer,pause,lock,requeue}, dur, end, left?, leaves, done? }`; `marks` maps question index to `1`; sync merge keeps a live local attempt over the remote copy.
 - Deck: `{ id, name, isSample, origin, subtitle, group, combo, sig, course, sourceHash, sourceFile, gen, questions, hidden? }`; `origin` is `uploaded` or `slides`; combo decks use `combo:true`; `hidden:true` keeps a deck and its progress off Home, nav and combos.
 - Question (MCQ): `{ id, question, options:["A. ...",...], answer:"A"-"D", explanation, page? }`; theory: `{ id, question, options:[], answer:"", modelAnswer, marks?, explanation? }`.
 - `deck.gen`: `{ hash, target, next, done, units? }`; `units` holds topic prompt blocks (up to 5 topics each) for slide-like sources.

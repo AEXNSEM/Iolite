@@ -1958,7 +1958,7 @@ body.lr-open{overflow:hidden}
         submitExam(deck, prog);
       } else {
         prog.finished = true;
-        if (missedList(deck, prog).length) {
+        if (missedList(deck, prog).length && !(prog.exam && !prog.exam.cfg.requeue)) {
           saveState();
           retryMissed();
           return;
@@ -4965,6 +4965,7 @@ header{border-bottom-width:0!important}
   G('nav-import-btn').style.display = 'none';
 })();
 </script>
+<script src="session.js"></script>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
 (function () {
