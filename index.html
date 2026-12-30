@@ -3243,7 +3243,7 @@ window.libRender = render;
       window.lrGo = p => lrStep(lrClamp(p) - pg);
       function openAsk() {
         if (!cur) return;
-        const k = (hash || '') + ':' + pg, cite = String(cur.name || '') + ' · p. ' + pg;
+        const k = hash || '', cite = String(cur.name || '') + ' · p. ' + pg;
         if (askKey !== k) { askKey = k; askHist = []; askBusy = false; askErr = ''; askRetry = ''; }
         askCtx = { hash: hash, pg: pg, name: cur.name || '', cite: cite };
         $('ask-cite').textContent = cite; askOpen = true; askSheet.classList.remove('hidden'); renderAsk();
@@ -3274,6 +3274,7 @@ window.libRender = render;
       }
       async function sendAsk(userText) {
         userText = (userText || '').trim(); if (!userText || askBusy || !askCtx) return;
+        if (lrOn && cur) { askCtx = { hash: hash, pg: pg, name: cur.name || '', cite: String(cur.name || '') + ' · p. ' + pg }; $('ask-cite').textContent = askCtx.cite; }
         let key = ''; try { key = localStorage.getItem('iolite_gemini_key') || ''; } catch (e) {}
         if (!key) { renderAsk(); return; }
         askBusy = true; askErr = ''; askRetry = ''; renderAsk();
@@ -3282,7 +3283,7 @@ window.libRender = render;
         const first = !askHist.length, cite = askCtx.cite;
         const imgNote = page.image ? (page.text ? '\nThe page image is attached because this page has figures.' : '\nNo text was extracted from this page. Use the attached page image.') : '';
         const apiText = page.text ? 'Source: ' + cite + '\nCurrent page text:\n' + page.text.slice(0, 16000) + (page.text.length > 16000 ? '\n[Text truncated.]' : '') + imgNote + '\n\nStudent asks: ' + userText : 'Source: ' + cite + imgNote + '\n\nStudent asks: ' + userText;
-        const msg = { role: 'user', text: apiText, show: userText }; if (first && page.image) msg.image = page.image;
+        const msg = { role: 'user', text: apiText, show: userText }; if (page.image) msg.image = page.image;
         askHist.push(msg); renderAsk();
         const sys = 'You are a friendly tutor helping a student read "' + askCtx.name + '". Answer from the supplied page text or image when it applies. Always cite the source as "' + cite + '" when you use the page. If the page does not cover the question, say so briefly and answer from general knowledge. Be concise and clear. Write plain text with no markdown headings. Use Unicode subscripts and superscripts where useful.';
         try {
@@ -3313,6 +3314,11 @@ window.libRender = render;
         box.innerHTML = html;
         const q = $('ask-q'); if (q) { q.value = val; if (had) q.focus(); }
         $('ask-form').onsubmit = e => { e.preventDefault(); const t = q.value.trim(); if (!t || askBusy) return; q.value = ''; sendAsk(t); };
+        if (!askBusy && askHist.some(m => m.role === 'model') && window.ioliteTutor) {
+          const c = document.createElement('button'); c.type = 'button'; c.className = 'ai-link'; c.textContent = 'Continue in Tutor →';
+          c.onclick = () => { ioliteTutor.start({ hashes: [askCtx.hash], only: false, title: askCtx.name, context: '', msgs: askHist.map(m => ({ role: m.role, text: m.text, show: m.show })) }); closeAsk(true); closeLr(true); libToggle(false); ['home-view', 'workspace', 'flash-view', 'lib-view', 'qb-view'].forEach(id => { const v = $(id); if (v) v.classList.add('hidden'); }); $('tutor-view').classList.remove('hidden'); if (typeof renderNav === 'function') renderNav(); };
+          box.appendChild(c);
+        }
         const rt = $('ask-retry'); if (rt) rt.onclick = () => sendAsk(askRetry); ioArm(rt, 'ask');
       }
       window.libToggle = on => {
@@ -5400,6 +5406,60 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
     new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
     sync();
   });
+})();
+</script>
+<style id="p13-css">
+#ask-sheet{background:transparent!important;pointer-events:none}
+#ask-sheet .ask-panel{pointer-events:auto;max-height:55vh;overflow-y:auto;box-shadow:0 -6px 24px rgba(0,0,0,.45)}
+#ask-panel-body .ask-list{max-height:28vh}
+#ask-tabs{display:flex;gap:.35rem;margin:.35rem 0;flex-wrap:wrap}
+#ask-web form{display:flex;gap:.4rem}#ask-web input{flex:1;min-width:0;background:transparent;border:1px solid rgb(var(--c-border,46 52 98));border-radius:.6rem;padding:.5rem;color:inherit;font-size:1rem}
+#ask-web p{margin:.5rem 0;line-height:1.5}
+</style>
+<script id="p13-js">
+(function () {
+  const G = id => document.getElementById(id), body = G('ask-panel-body'); if (!body) return;
+  const mk = (t, p) => Object.assign(document.createElement(t), p);
+  let tab = 'ai', sel = '', q = '';
+  const bar = mk('div', { id: 'ask-tabs' }), web = mk('div', { id: 'ask-web', hidden: true });
+  const tabs = [['ai', 'AI'], ['wiki', 'Wikipedia'], ['sch', 'Scholar']].map(([k, t]) => { const b = mk('button', { type: 'button', className: 'fl-b', textContent: t }); b.onclick = () => show(k); b.dataset.k = k; bar.appendChild(b); return b; });
+  const use = mk('button', { type: 'button', className: 'ai-link', hidden: true });
+  bar.appendChild(use); body.before(bar); body.after(web);
+  const form = mk('form'), inp = mk('input', { type: 'search', placeholder: 'Search a term', ariaLabel: 'Search a term' }), out = mk('div');
+  form.append(inp, mk('button', { className: 'fl-b', textContent: 'Search' })); web.append(form, out);
+  const link = (t, u) => mk('a', { textContent: t, href: u, target: '_blank', rel: 'noopener noreferrer', className: 'ai-link' });
+  async function search() {
+    q = inp.value.trim(); if (!q) return;
+    if (tab === 'sch') { out.replaceChildren(mk('p', {}), link('Open Scholar results ↗', 'https://scholar.google.com/scholar?q=' + encodeURIComponent(q))); return; }
+    const mine = q; out.textContent = 'Searching…';
+    try {
+      const f = await (await fetch('https://en.wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=1&search=' + encodeURIComponent(mine))).json();
+      const title = f[1] && f[1][0]; if (mine !== q || tab !== 'wiki') return;
+      if (!title) { out.textContent = 'No Wikipedia page found.'; return; }
+      const d = await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title))).json(); if (mine !== q || tab !== 'wiki') return;
+      out.replaceChildren(mk('p', { textContent: d.extract || 'No summary.' }), link('Open “' + title + '” ↗', 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title)));
+      ioOk('wiki');
+    } catch (e) { ioBox(out, 'Could not reach Wikipedia. Failed to fetch', 'wiki', search); }
+  }
+  form.onsubmit = e => { e.preventDefault(); search(); };
+  function show(k) {
+    tab = k; tabs.forEach(b => b.classList.toggle('pri', b.dataset.k === k));
+    body.hidden = k !== 'ai'; web.hidden = k === 'ai';
+    if (k !== 'ai') { if (!inp.value) inp.value = sel.slice(0, 80); out.textContent = ''; search(); }
+  }
+  document.addEventListener('selectionchange', () => {
+    const s = getSelection(), n = s.anchorNode, lr = G('lr-body');
+    const t = String(s).trim(); if (!t || !n || !lr || !lr.contains(n)) return;
+    sel = t.slice(0, 600); use.textContent = 'Use “' + sel.slice(0, 24) + (sel.length > 24 ? '…' : '') + '”'; use.hidden = false;
+  });
+  use.onclick = () => {
+    if (tab === 'ai') { const a = G('ask-q'); if (a) { a.value = 'Explain: “' + sel + '”'; a.focus(); } }
+    else { inp.value = sel.slice(0, 80); search(); }
+    use.hidden = true;
+  };
+  G('lr-ask').textContent = 'Learn';
+  document.querySelector('#ask-sheet .ask-head b').textContent = 'Learn';
+  show('ai');
 })();
 </script>
 </body>
