@@ -3238,6 +3238,8 @@ window.libRender = render;
         lrOn = true; lrZoom = 1; lrView = lrViewSaved(); lrOver.clear(); lrDomKey = ''; lrPagesEl.innerHTML = ''; lrPageEls.clear();
         lr.classList.remove('hidden', 'chrome'); document.body.classList.add('lr-open'); lr.focus(); saveLastPage(hash, pg); markRead(hash, pg); paintLr(true);
       }
+      window.lrDoc = () => cur && { hash, pg, name: cur.name || '', n: cur.pages || 1, parts: cur.parts || [], matches };
+      window.lrUnmatch = () => { matches = []; strip(); };
       window.lrGo = p => lrStep(lrClamp(p) - pg);
       function openAsk() {
         if (!cur) return;
@@ -5109,10 +5111,10 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
   x.textContent = '←'; x.setAttribute('aria-label', 'Back'); head.prepend(x);
   head.insertAdjacentHTML('beforeend', '<button type="button" class="fl-b" id="lr-aa-btn" aria-label="Reading settings">Aa</button>');
   const b = (k, v, t) => '<button type="button" class="fl-b" data-k="' + k + '" data-v="' + v + '">' + t + '</button>';
-  lr.insertAdjacentHTML('beforeend', '<div id="lr-bar"><button type="button" class="fl-b" id="lr-at"></button><input type="range" id="lr-seek" min="1" aria-label="Page"></div><div id="lr-aa" class="hidden"><div><b>Reading flow</b>' + b('flow', 'vertical', 'Paged') + b('flow', 'scroll', 'Endless') + '</div><div><b>Surface</b>' + b('surf', '', 'Theme') + b('surf', 'sepia', 'Sepia') + b('surf', 'dim', 'Dim') + b('surf', 'black', 'Black') + '</div><div><b>Text size</b>' + b('f', -.1, '−') + b('f', .1, '+') + '</div><div><b>Line spacing</b>' + b('l', -.2, '−') + b('l', .2, '+') + '</div><div>' + b('wide', '', 'Wide margins') + '</div><div id="lr-about"></div>' + b('set', '', 'GENERAL SETTINGS') + '</div>');
+  lr.insertAdjacentHTML('beforeend', '<div id="lr-bar"><button type="button" class="fl-b" id="lr-at"></button><input type="range" id="lr-seek" min="1" aria-label="Page"></div><div id="lr-aa" class="hidden"><div><b>Reading flow</b>' + b('flow', 'vertical', 'Paged') + b('flow', 'scroll', 'Endless') + '</div><div><b>Surface</b>' + b('surf', '', 'Theme') + b('surf', 'sepia', 'Sepia') + b('surf', 'dim', 'Dim') + b('surf', 'black', 'Black') + '</div><div><b>Text size</b>' + b('f', -.1, '−') + b('f', .1, '+') + '</div><div><b>Line spacing</b>' + b('l', -.2, '−') + b('l', .2, '+') + '</div><div>' + b('wide', '', 'Wide margins') + '</div>' + b('set', '', 'GENERAL SETTINGS') + '</div>');
   const apply = () => { lr.dataset.surf = o.surf; lr.classList.toggle('wide', !!o.wide); lr.style.setProperty('--lrf', o.f + 'rem'); lr.style.setProperty('--lrl', o.l); };
   apply();
-  G('lr-aa-btn').onclick = () => { G('lr-aa').classList.toggle('hidden'); const m = G('lib-meter').textContent; G('lr-about').textContent = m ? 'About: ' + m : ''; };
+  G('lr-aa-btn').onclick = () => { G('lr-aa').classList.toggle('hidden'); };
   G('lr-aa').onclick = e => {
     const t = e.target.closest('[data-k]'); if (!t) return; const k = t.dataset.k, v = t.dataset.v;
     if (k === 'set') { G('lr-aa').classList.add('hidden'); x.click(); libToggle(false); NAV.settings(); return; }
@@ -5130,6 +5132,66 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
   window.lrSync = (p, n) => { G('lr-at').textContent = p + ' / ' + n; G('lr-seek').max = n; G('lr-seek').value = p; };
   G('lr-seek').onchange = e => lrGo(+e.target.value);
   G('lr-at').onclick = () => { const p = +prompt('Go to page'); if (p) lrGo(p); };
+})();
+</script>
+<style id="lr3-css">
+#lr-dw{position:absolute;top:0;bottom:0;right:0;z-index:5;width:min(20rem,88vw);display:flex;flex-direction:column;gap:.5rem;padding:calc(.6rem + env(safe-area-inset-top)) .7rem .7rem;background:rgb(var(--c-card,19 22 31));color:#e2e8f0;border-left:1px solid rgb(var(--c-border,46 52 98));font:400 .85rem 'Inter',system-ui,sans-serif}#lr-dw.hidden{display:none}
+#lr-tabs{display:flex;gap:.3rem}#lr-list{overflow:auto;display:flex;flex-direction:column;gap:.3rem}#lr-list button{text-align:left;flex:none}
+#lr-q{background:rgb(var(--c-base,20 27 42));border:1px solid rgb(var(--c-border,46 52 98));border-radius:.6rem;padding:.5rem;color:inherit;font-size:1rem}
+#lr-ticks{position:relative;height:5px}#lr-ticks i{position:absolute;top:0;width:2px;height:5px;background:currentColor;opacity:.5}
+#lr-row{display:flex;gap:.5rem;align-items:center}#lr-row>div{flex:1;min-width:0}
+</style>
+<script>
+(function () {
+  const G = id => document.getElementById(id), lr = G('lr-overlay'), head = lr.querySelector('.lr-head');
+  const btn = (id, label, t) => '<button type="button" class="fl-b" id="' + id + '" aria-label="' + label + '">' + t + '</button>';
+  head.insertBefore(document.createRange().createContextualFragment(btn('lr-find', 'Search document', '🔍') + btn('lr-menu', 'Outline', '☰')), G('lr-aa-btn'));
+  head.insertAdjacentHTML('beforeend', btn('lr-more', 'About document', '⋮'));
+  lr.insertAdjacentHTML('beforeend', '<div id="lr-dw" class="hidden"><div id="lr-tabs">' + [['parts', 'Parts'], ['marks', 'Bookmarks'], ['match', 'Matched']].map(t => '<button type="button" class="fl-b" data-tab="' + t[0] + '">' + t[1] + '</button>').join('') + btn('lr-dw-x', 'Close', '×') + '</div><input id="lr-q" type="search" placeholder="Search this document" aria-label="Search this document"><div id="lr-list"></div></div>');
+  const seek = G('lr-seek'), row = document.createElement('div'), wrap = document.createElement('div'); row.id = 'lr-row'; seek.before(row); wrap.append(seek); wrap.insertAdjacentHTML('beforeend', '<div id="lr-ticks"></div>'); row.append(wrap); row.insertAdjacentHTML('beforeend', btn('lr-pin', 'Pin this page', '☆'));
+  const all = () => { try { return JSON.parse(localStorage.getItem('iolite_pins')) || {}; } catch (e) { return {}; } };
+  const pins = () => (d => d ? all()[d.hash] || [] : [])(lrDoc());
+  let tab = 'parts', seq = 0;
+  const item = (p, t) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-b'; b.textContent = t; b.onclick = () => { G('lr-dw').classList.add('hidden'); lrGo(p); }; return b; };
+  const note = t => Object.assign(document.createElement('span'), { className: 'fl-sub', textContent: t });
+  async function draw() {
+    const d = lrDoc(), list = G('lr-list'), my = ++seq; if (!d) return;
+    G('lr-tabs').hidden = G('lr-q').hidden = tab === 'about'; G('lr-q').hidden = tab !== 'match';
+    G('lr-tabs').querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('pri', b.dataset.tab === tab));
+    let out = [];
+    if (tab === 'parts') out = d.parts.length ? d.parts.map(p => item(p.from, 'Part ' + p.n + ' · ' + p.from + '–' + p.to)) : [item(1, 'Whole document · 1–' + d.n)];
+    else if (tab === 'marks') out = pins().length ? pins().map(p => item(p, 'Page ' + p)) : [note('Pin a page with ☆.')];
+    else if (tab === 'about') out = [note(d.name), note(d.n + ' pages'), note(G('lib-meter').textContent), item(d.pg, 'Close')];
+    else {
+      const q = G('lr-q').value.trim().toLowerCase();
+      if (q) {
+        const t = await ioliteStore.getText(d.hash); if (my !== seq) return;
+        (t || []).forEach((s, i) => { const at = String(s).toLowerCase().indexOf(q); if (at >= 0) out.push(item(i + 1, 'p. ' + (i + 1) + ' · …' + String(s).slice(Math.max(0, at - 20), at + 40) + '…')); });
+        if (!out.length) out = [note('No matches.')];
+      } else if (d.matches.length) {
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'fl-b'; x.textContent = '× Clear search'; x.onclick = () => { lrUnmatch(); draw(); };
+        out = [x, ...d.matches.map(p => item(p, 'p. ' + p))];
+      }
+    }
+    list.replaceChildren(...out);
+  }
+  const show = t => { tab = t; G('lr-aa').classList.add('hidden'); G('lr-dw').classList.remove('hidden'); draw(); };
+  G('lr-menu').onclick = () => show('parts');
+  G('lr-find').onclick = () => { show('match'); G('lr-q').focus(); };
+  G('lr-more').onclick = () => show('about');
+  G('lr-tabs').onclick = e => { const t = e.target.dataset.tab; if (t) show(t); };
+  G('lr-dw-x').onclick = () => G('lr-dw').classList.add('hidden');
+  G('lr-q').oninput = draw;
+  G('lr-dw').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') G('lr-dw-x').click(); };
+  G('lr-pin').onclick = () => { const d = lrDoc(), o = all(), l = o[d.hash] || []; o[d.hash] = l.includes(d.pg) ? l.filter(p => p !== d.pg) : [...l, d.pg].sort((a, b) => a - b); try { localStorage.setItem('iolite_pins', JSON.stringify(o)); } catch (e) {} lrSync(d.pg, d.n); };
+  const base = lrSync;
+  window.lrSync = (p, n) => {
+    base(p, n); const d = lrDoc(); if (!d) return;
+    const on = pins().includes(p); G('lr-pin').textContent = on ? '★' : '☆'; G('lr-pin').setAttribute('aria-pressed', on);
+    const part = d.parts.length > 1 && d.parts.find(x => p >= x.from && p <= x.to); if (part) G('lr-title').textContent += ' · Part ' + part.n;
+    G('lr-ticks').replaceChildren(...d.parts.slice(1).map(x => { const i = document.createElement('i'); i.style.left = (x.from - 1) / Math.max(1, n - 1) * 100 + '%'; return i; }));
+  };
+  new MutationObserver(() => { if (lr.classList.contains('hidden')) G('lr-dw').classList.add('hidden'); }).observe(lr, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
 <script id="nav-history">
@@ -5150,6 +5212,7 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
     if (open('lib-drawer')) { out.push(() => libToggle(false)); if (fromList && open('ld-view')) out.push(() => click('#lv-back')); } else fromList = false;
     if (open('lr-overlay')) out.push(() => click('#lr-close'));
     if (open('lr-aa')) out.push(() => click('#lr-aa-btn'));
+    if (open('lr-dw')) out.push(() => click('#lr-dw-x'));
     if (open('ask-sheet')) out.push(() => click('#ask-close'));
     const np = document.getElementById('navigator-panel');
     if (np && open('navigator-panel') && open('workspace')) out.push(() => click('#nav-sheet-close'));
