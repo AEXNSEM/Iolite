@@ -5446,6 +5446,8 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
 #ask-tabs{display:flex;gap:.35rem;margin:.35rem 0;flex-wrap:wrap}
 #ask-web form{display:flex;gap:.4rem}#ask-web input{flex:1;min-width:0;background:transparent;border:1px solid rgb(var(--c-border,46 52 98));border-radius:.6rem;padding:.5rem;color:inherit;font-size:1rem}
 #ask-web p{margin:.5rem 0;line-height:1.5}
+#ask-web ul{margin:.35rem 0;padding-left:1.2rem}#ask-web li{margin:.2rem 0;line-height:1.45}
+#ask-web details{margin-top:.5rem}#ask-web summary{cursor:pointer;font:500 .78rem 'Inter',system-ui,sans-serif;opacity:.75}
 #ask-form{align-items:flex-end;background:rgb(var(--c-card));border:1px solid rgb(var(--c-border));border-radius:24px;padding:.3rem .3rem .3rem .6rem}
 #ask-form:focus-within{border-color:rgb(var(--ac,99 102 241));box-shadow:0 0 0 1px rgb(var(--ac,99 102 241))}
 #ask-form #ask-q{flex:1 1 8rem;min-width:0;max-height:9rem;resize:none;border:0;outline:0;background:none;color:inherit;font:400 .9rem/1.4 'Inter',system-ui,sans-serif;padding:.45rem .3rem;overflow-y:auto;border-radius:0}
@@ -5457,7 +5459,7 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
 (function () {
   const G = id => document.getElementById(id), body = G('ask-panel-body'); if (!body) return;
   const mk = (t, p) => Object.assign(document.createElement(t), p);
-  let tab = 'ai', sel = '', q = '';
+  let tab = 'ai', sel = '', q = '', seq = 0;
   const bar = mk('div', { id: 'ask-tabs' }), web = mk('div', { id: 'ask-web', hidden: true });
   const tabs = [['ai', 'AI'], ['wiki', 'Wikipedia'], ['sch', 'Scholar']].map(([k, t]) => { const b = mk('button', { type: 'button', className: 'fl-b', textContent: t }); b.onclick = () => show(k); b.dataset.k = k; bar.appendChild(b); return b; });
   const use = mk('button', { type: 'button', className: 'ai-link', hidden: true });
@@ -5465,18 +5467,81 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
   const form = mk('form'), inp = mk('input', { type: 'search', placeholder: 'Search a term', ariaLabel: 'Search a term' }), out = mk('div');
   form.append(inp, mk('button', { className: 'fl-b', textContent: 'Search' })); web.append(form, out);
   const link = (t, u) => mk('a', { textContent: t, href: u, target: '_blank', rel: 'noopener noreferrer', className: 'ai-link' });
+  const norm = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  function cleanQuery(raw) {
+    let t = String(raw == null ? '' : raw).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\s+/g, ' ').trim();
+    t = t.replace(/^explain\s*:\s*/i, '');
+    t = t.replace(/\b[A-Z]{2,5}[\s-]?\d{3,4}[A-Z]?\b/g, ' ');
+    t = t.replace(/\b(?:dr|prof|mr|mrs|ms|miss|lecturer|instructor)\.?\s+[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)?/gi, ' ');
+    t = t.replace(/\b(?:lecturer|instructor)\s*:?\s*[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)*/g, ' ');
+    t = t.replace(/\bby\s+[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+)?/g, ' ');
+    t = t.replace(/[^\p{L}\p{N}\s'-]+/gu, ' ').replace(/\s+/g, ' ').trim();
+    t = t.replace(/^[\s'-]+|[\s'-]+$/g, '').replace(/\s+/g, ' ');
+    return t.slice(0, 80).trim();
+  }
+  function matchTitle(title, query) {
+    const a = norm(String(title || '').replace(/\s*\([^)]*\)\s*$/, '')), b = norm(query); if (!a || !b) return false;
+    if (a === b || a.includes(b) || b.includes(a)) return true;
+    return a.split(' ').every(x => b.split(' ').some(y => x === y || (x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x))) || (x.length >= 6 && y.length >= 6 && x.slice(0, 6) === y.slice(0, 6))));
+  }
+  async function wikiJson(url) {
+    let err;
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch(url);
+        if (r.ok) return await r.json();
+        if (r.status === 503 && i === 0) { await new Promise(res => setTimeout(res, 700)); continue; }
+        throw new Error('Wikipedia returned ' + r.status + '.');
+      } catch (e) { err = e; if (i === 0) { await new Promise(res => setTimeout(res, 700)); continue; } throw e; }
+    }
+    throw err;
+  }
+  const getKey = () => { try { return localStorage.getItem('iolite_gemini_key') || ''; } catch (e) { return ''; } };
+  const dots = () => { const d = mk('div', { className: 'tm-dots', role: 'status' }); d.setAttribute('aria-label', 'Writing takeaways'); d.append(mk('i'), mk('i'), mk('i')); return d; };
   async function search() {
-    q = inp.value.trim(); if (!q) return;
-    if (tab === 'sch') { out.replaceChildren(mk('p', {}), link('Open Scholar results ↗', 'https://scholar.google.com/scholar?q=' + encodeURIComponent(q))); return; }
-    const mine = q; out.textContent = 'Searching…';
+    const my = ++seq, raw = inp.value.trim(); q = cleanQuery(raw);
+    if (!q) { out.textContent = ''; return; }
+    if (inp.value !== q) inp.value = q;
+    if (tab === 'sch') { out.replaceChildren(mk('p', { className: 'fl-sub', textContent: 'Scholar has no public API, so this is a search link only.' }), link('Open Scholar results ↗', 'https://scholar.google.com/scholar?q=' + encodeURIComponent(q))); return; }
+    out.textContent = 'Searching…';
     try {
-      const f = await (await fetch('https://en.wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=1&search=' + encodeURIComponent(mine))).json();
-      const title = f[1] && f[1][0]; if (mine !== q || tab !== 'wiki') return;
-      if (!title) { out.textContent = 'No Wikipedia page found.'; return; }
-      const d = await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title))).json(); if (mine !== q || tab !== 'wiki') return;
-      out.replaceChildren(mk('p', { textContent: d.extract || 'No summary.' }), link('Open “' + title + '” ↗', 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title)));
-      ioOk('wiki');
-    } catch (e) { ioBox(out, 'Could not reach Wikipedia. Failed to fetch', 'wiki', search); }
+      const f = await wikiJson('https://en.wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=3&search=' + encodeURIComponent(q));
+      if (my !== seq || tab !== 'wiki') return;
+      const titles = (f && f[1]) || [], title = titles.find(t => matchTitle(t, q));
+      if (!title) { out.textContent = 'No Wikipedia match for “' + q + '”.'; return; }
+      const d = await wikiJson('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title));
+      if (my !== seq || tab !== 'wiki') return;
+      const extract = String((d && d.extract) || '').trim(), pageLink = link('Open “' + title + '” ↗', 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title));
+      const det = mk('details'); det.append(mk('summary', { textContent: 'Source / Open link' }));
+      const wrap = mk('div'); wrap.append(mk('div', { className: 'fl-sub', textContent: 'Wikipedia · “' + title + '”' }));
+      const aiBox = mk('div'); wrap.append(aiBox);
+      det.append(extract ? mk('p', { textContent: extract }) : mk('p', { textContent: 'No summary.' }), pageLink);
+      wrap.append(det); out.replaceChildren(wrap); ioOk('wiki');
+      const key = getKey();
+      if (!key) { if (extract) aiBox.append(mk('p', { textContent: extract })); return; }
+      const k = 'learn:' + q;
+      const showErr = m => {
+        ioFail(k, m);
+        const row = mk('div'); row.append(mk('span', { textContent: (ioShow(m) || ioNote(k) || 'AI takeaways failed.') + ' ' }));
+        const rb = mk('button', { type: 'button', className: 'ai-link', textContent: 'Retry' });
+        rb.onclick = () => { aiBox.textContent = ''; loadAI(); }; row.append(rb);
+        aiBox.replaceChildren(row); if (extract) aiBox.append(mk('p', { textContent: extract })); ioArm(rb, k);
+      };
+      const loadAI = async () => {
+        if (my !== seq || tab !== 'wiki') return;
+        aiBox.replaceChildren(dots());
+        try {
+          const rawAI = await window.gemGen({ kind: 'explain', temp: .2, prompt: 'Write 2 to 3 very short takeaway bullets (at most 16 words each) about this topic, using only the encyclopedia summary below. Reply with only a JSON array of strings.\nTOPIC: ' + q + '\nSUMMARY:\n' + extract.slice(0, 3500) });
+          if (my !== seq || tab !== 'wiki') return;
+          const arr = JSON.parse(String(rawAI).replace(/^```(?:json)?|```$/gm, '').trim());
+          const items = (Array.isArray(arr) ? arr : []).map(x => String(x == null ? '' : x).trim()).filter(Boolean).slice(0, 3);
+          if (!items.length) throw new Error('Could not read the AI takeaways. Try again.');
+          const ul = mk('ul'); items.forEach(t => ul.append(mk('li', { textContent: t })));
+          aiBox.replaceChildren(mk('div', { className: 'fl-sub', textContent: 'AI-written takeaways' }), ul); ioOk(k);
+        } catch (e) { if (my === seq && tab === 'wiki') showErr((e && e.message) || 'Could not reach Gemini.'); }
+      };
+      loadAI();
+    } catch (e) { if (my === seq && tab === 'wiki') ioBox(out, 'Could not reach Wikipedia. Failed to fetch', 'wiki', search); }
   }
   form.onsubmit = e => { e.preventDefault(); search(); };
   function show(k) {
