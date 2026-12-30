@@ -3316,7 +3316,7 @@ window.libRender = render;
         $('ask-form').onsubmit = e => { e.preventDefault(); const t = q.value.trim(); if (!t || askBusy) return; q.value = ''; sendAsk(t); };
         if (!askBusy && askHist.some(m => m.role === 'model') && window.ioliteTutor) {
           const c = document.createElement('button'); c.type = 'button'; c.className = 'ai-link'; c.textContent = 'Continue in Tutor →';
-          c.onclick = () => { ioliteTutor.start({ hashes: [askCtx.hash], only: false, title: askCtx.name, context: '', msgs: askHist.map(m => ({ role: m.role, text: m.text, show: m.show })) }); closeAsk(true); closeLr(true); libToggle(false); ['home-view', 'workspace', 'flash-view', 'lib-view', 'qb-view'].forEach(id => { const v = $(id); if (v) v.classList.add('hidden'); }); $('tutor-view').classList.remove('hidden'); if (typeof renderNav === 'function') renderNav(); };
+          c.onclick = () => { ioliteTutor.start({ hashes: [askCtx.hash], only: false, title: askCtx.name, context: '', msgs: askHist.map(m => ({ role: m.role, text: m.text, show: m.show })) }); closeAsk(true); closeLr(true); libToggle(false); if (typeof showTutor === 'function') showTutor(); else { ['home-view', 'workspace', 'flash-view', 'lib-view', 'qb-view'].forEach(id => { const v = $(id); if (v) v.classList.add('hidden'); }); $('tutor-view').classList.remove('hidden'); if (typeof renderNav === 'function') renderNav(); } };
           box.appendChild(c);
         }
         const rt = $('ask-retry'); if (rt) rt.onclick = () => sendAsk(askRetry); ioArm(rt, 'ask');
