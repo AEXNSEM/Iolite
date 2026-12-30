@@ -381,7 +381,7 @@ body.lr-open{overflow:hidden}
     <p id="tutor-msg" class="fl-sub" role="status" aria-live="polite"></p>
     <form id="tutor-form" class="ai-form">
     <div id="tutor-srcs" class="fl-gen" aria-label="Chat sources"></div>
-    <label style="display:inline-flex;align-items:center;gap:.35rem;font:500 .78rem/1.2 'Inter',system-ui,sans-serif;text-transform:none;color:#a5b4fc;cursor:pointer"><input type="checkbox" id="tutor-only" style="margin:0">Sources only</label><button type="button" id="tutor-plus" aria-label="Attach" aria-expanded="false">+</button><div id="tutor-att" class="hidden"><button type="button" data-att="lib">From Iolite Library</button><button type="button" data-att="up">Upload from device</button></div><input id="tutor-q" autocomplete="off" placeholder="Ask a question…" aria-label="Ask the tutor"><button type="submit" id="tutor-ask">Ask</button></form>
+    <label style="display:inline-flex;align-items:center;gap:.35rem;font:500 .78rem/1.2 'Inter',system-ui,sans-serif;text-transform:none;color:#a5b4fc;cursor:pointer"><input type="checkbox" id="tutor-only" role="switch" style="margin:0">Sources only</label><button type="button" id="tutor-plus" aria-label="Attach" aria-expanded="false">+</button><div id="tutor-att" class="hidden"><button type="button" data-att="lib">From Iolite Library</button><button type="button" data-att="up">Upload from device</button></div><textarea id="tutor-q" rows="1" placeholder="Ask a question…" aria-label="Ask the tutor"></textarea><button type="submit" id="tutor-ask" aria-label="Send">↑</button></form>
   </section>
 
   <section id="lib-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" style="max-width:48rem">
@@ -4623,7 +4623,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
 (function () {
   'use strict';
   var KEY = 'iolite_gemini_key';
-  var cur = null, saved = false, busy = {}, errs = {}, gone = {}, chipSeq = 0, addOpen = false, fileList = null;
+  var cur = null, saved = false, busy = {}, errs = {}, gone = {}, chipSeq = 0, addOpen = false, fileList = null, ctls = {}, edit = null;
   function G(id) { return document.getElementById(id); }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function esc(t) { return escapeHtml(String(t == null ? '' : t)); }
@@ -4705,47 +4705,79 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     var q = G('tutor-q'); if (q) q.placeholder = cur.hashes.length ? 'Ask about your sources…' : 'Ask a question…';
     renderChips();
     var th = G('tutor-thread'); if (!th) return;
-    var h = '';
-    if (cur.msgs.length) {
-      h += '<div class="ai-card">';
-      cur.msgs.forEach(function (m) {
-        if (m.role === 'user') {
-          var t = m.show === undefined ? m.text : m.show;
-          if (t === null || t === undefined) return;
-          h += '<div class="ai-msg me">' + esc(t).replace(/\n/g, '<br>') + '</div>';
-        } else if (m.role === 'model') {
-          h += '<div class="ai-msg">' + (window.ioliteFmt ? window.ioliteFmt(m.text) : esc(m.text)) + '</div>';
-        }
-      });
-      h += '</div>';
-    }
-    if (!(ls(KEY) || '')) h += '<div class="ai-card"><div class="ai-head">Gemini tutor</div>Add your free Gemini key to ask the tutor questions. <button type="button" class="ai-link" id="tutor-add-key">Add key</button></div>';
-    if (busy[cur.id]) h += '<div class="ai-card"><div class="ai-msg" style="color:#a5b4fc">Thinking…</div></div>';
-    if (errs[cur.id]) h += '<div class="ai-card"><div class="ai-msg ai-err">' + esc(errs[cur.id]) + ' <button type="button" class="ai-link" id="tutor-retry">Retry</button></div></div>';
+    if (edit && edit.id !== cur.id) { edit = null; if (q) q.value = ''; say(''); grow(); }
+    var h = '', key = !!ls(KEY), on = !!busy[cur.id], lu = -1, lm = -1;
+    cur.msgs.forEach(function (m, i) { if (m.role === 'user') lu = i; else lm = i; });
+    var act = function (a, i, label) { return '<button type="button" data-a="' + a + '" data-i="' + i + '">' + label + '</button>'; };
+    cur.msgs.forEach(function (m, i) {
+      var me = m.role === 'user', t = me && m.show !== undefined ? m.show : m.text;
+      if (t === null || t === undefined) return;
+      var body = me ? esc(t).replace(/\n/g, '<br>') : (window.ioliteFmt ? window.ioliteFmt(t) : esc(t)), acts = '';
+      if (!on) {
+        acts = act('copy', i, 'Copy');
+        if (me && i === lu && m.show === undefined) acts += act('edit', i, 'Edit');
+        if (me ? (i === lu && lm < lu) : (i === lm && lm > lu && lu >= 0)) acts += act('retry', i, 'Retry');
+      }
+      h += '<div class="tm' + (me ? ' me' : '') + '"><div class="ai-msg' + (me ? ' me' : '') + '">' + body + '</div><div class="tm-act">' + acts + '</div></div>';
+    });
+    if (!key) h += '<div class="ai-card"><div class="ai-head">Gemini tutor</div>Add your free Gemini key to ask the tutor questions. <button type="button" class="ai-link" id="tutor-add-key">Add key</button></div>';
+    if (on) h += '<div class="tm-dots" role="status" aria-label="Thinking"><i></i><i></i><i></i></div>';
+    if (errs[cur.id]) h += '<div class="ai-msg ai-err">' + esc(errs[cur.id]) + ' <button type="button" class="ai-link" id="tutor-retry">Retry</button></div>';
+    if (key && !on && !cur.msgs.length) h += '<div class="tm-starts">' + starters().map(function (x) { return '<button type="button" data-start="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
     th.innerHTML = h;
+    if (cur.msgs.length) th.scrollTop = th.scrollHeight;
     var ak = G('tutor-add-key'); if (ak) ak.onclick = openSet;
     var rt = G('tutor-retry'); if (rt) rt.onclick = function () { retry(cur); };
-    var ask = G('tutor-ask'); if (ask) ask.disabled = !!busy[cur.id];
+    var ask = G('tutor-ask'); if (ask) { ask.textContent = on ? '■' : '↑'; ask.setAttribute('aria-label', on ? 'Stop' : 'Send'); }
+  }
+  function starters() {
+    return cur.hashes.length ? ['Summarise the key ideas in my sources', 'Quiz me on my sources, one question at a time', 'Explain the hardest idea in my sources simply']
+      : ['Explain in simple terms: ', 'Quiz me, one question at a time, on: ', 'Help me plan my revision for: '];
+  }
+  function grow() { var q = G('tutor-q'); if (!q) return; q.style.height = 'auto'; if (q.scrollHeight) q.style.height = Math.min(q.scrollHeight, 144) + 'px'; }
+  function fill(t) { var q = G('tutor-q'); if (!q) return; q.value = t; grow(); q.focus(); }
+  function stop(c) {
+    if (ctls[c.id]) ctls[c.id].abort();
+    busy[c.id] = false; render();
+  }
+  function onThread(e) {
+    if (!cur || busy[cur.id]) return;
+    var s = e.target.closest('[data-start]');
+    if (s) { if (cur.hashes.length) send(cur, s.dataset.start); else fill(s.dataset.start); return; }
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    var i = +b.dataset.i, m = cur.msgs[i]; if (!m) return;
+    var a = b.dataset.a, t = m.role === 'user' && m.show !== undefined ? m.show : m.text;
+    if (a === 'copy') {
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { showToast('Copied', 'success'); }, function () { showToast('Could not copy.', 'error'); });
+    } else if (a === 'edit') {
+      edit = { id: cur.id, i: i }; say('Editing. Send replaces this message and its reply. Esc cancels.'); fill(t);
+    } else if (a === 'retry') {
+      if (!ls(KEY)) { retry(cur); return; }
+      if (m.role === 'model') cur.msgs.length = i;
+      edit = null; say(''); retry(cur);
+    }
   }
 
   function run(c) {
-    var id = c.id, fu = firstUser(c), lu = lastUser(c);
+    var id = c.id, fu = firstUser(c), lu = lastUser(c), ctl = ctls[id];
     var query = ((fu && fu.text) || '') + ' ' + ((lu && lu.text) || '');
     var p = (window.ioliteSrc && ioliteSrc.ctx) ? Promise.resolve().then(function () { return ioliteSrc.ctx(query, 9000, c.hashes); }).catch(function () { return ''; }) : Promise.resolve('');
     p.then(function (mat) {
       mat = String(mat || '');
+      if (ctl.signal.aborted) return '';
       if (c.only && !mat) return 'Your sources don\u2019t cover this.';
-      return window.gemGen({ kind: 'explain', contents: contents(c), system: sysFor(c, mat), temp: .3, json: false });
+      return window.gemGen({ kind: 'explain', contents: contents(c), system: sysFor(c, mat), temp: .3, json: false, signal: ctl.signal });
     }).then(function (reply) {
       reply = String(reply == null ? '' : reply);
-      if (gone[id]) return;
+      if (gone[id] || ctl.signal.aborted) return;
       c.msgs.push({ role: 'model', text: reply });
       c.updated = now();
       return ioliteStore.putChat(c).catch(sayErr);
     }).catch(function (e) {
-      if (gone[id]) return;
+      if (gone[id] || ctl.signal.aborted) return;
       errs[id] = (e && e.message) ? e.message : 'Could not reach Gemini.';
     }).then(function () {
+      if (ctls[id] !== ctl) return;
       busy[id] = false;
       if (cur && cur.id === id) render();
       if (listVisible()) loadList();
@@ -4760,7 +4792,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       if (!c.title) c.title = mkTitle(msg);
     }
     if (!saved) { saved = true; c.created = c.created || now(); }
-    c.updated = now(); errs[c.id] = ''; busy[c.id] = true;
+    c.updated = now(); errs[c.id] = ''; busy[c.id] = true; ctls[c.id] = new AbortController();
     render();
     var id = c.id;
     ioliteStore.putChat(c).then(function () { return run(c); }, function (e) {
@@ -4771,7 +4803,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   function retry(c) {
     if (!c || busy[c.id]) return;
     if (!(ls(KEY) || '')) { say('Add your Gemini key in Settings, AI to use the tutor.'); render(); return; }
-    errs[c.id] = ''; busy[c.id] = true; c.updated = now();
+    errs[c.id] = ''; busy[c.id] = true; ctls[c.id] = new AbortController(); c.updated = now();
     ioliteStore.putChat(c).catch(sayErr);
     render();
     run(c);
@@ -4859,14 +4891,28 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   var form = G('tutor-form');
   if (form) form.onsubmit = function (e) {
     e.preventDefault();
-    if (!cur || busy[cur.id]) return;
+    if (!cur) return;
+    if (busy[cur.id]) { stop(cur); return; }
     var q = G('tutor-q'), t = q ? q.value.trim() : '';
     if (!t) return;
     if (!(ls(KEY) || '')) { say('Add your Gemini key in Settings, AI to use the tutor.'); render(); return; }
+    if (edit && edit.id === cur.id) { cur.msgs.length = edit.i; if (!edit.i) cur.title = ''; }
+    edit = null;
     if (q) q.value = '';
-    say('');
+    grow(); say('');
     send(cur, t);
   };
+  var qi = G('tutor-q'), th0 = G('tutor-thread');
+  if (th0) th0.onclick = onThread;
+  if (qi) {
+    qi.oninput = grow;
+    qi.onkeydown = function (e) {
+      if (e.key === 'Escape' && edit) { e.preventDefault(); e.stopPropagation(); edit = null; qi.value = ''; grow(); say(''); return; }
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+      e.preventDefault();
+      if (cur && !busy[cur.id]) form.requestSubmit();
+    };
+  }
   var cb = G('tutor-chats-btn'); if (cb) cb.onclick = toggleList;
   var att = G('tutor-att'), plus = G('tutor-plus'), shut = function () { if (att._menu) { att.innerHTML = att._menu; att._menu = ''; } att.classList.add('hidden'); plus.setAttribute('aria-expanded', 'false'); };
   plus.onclick = function () { att.classList.toggle('hidden'); plus.setAttribute('aria-expanded', String(!att.classList.contains('hidden'))); };
@@ -4999,6 +5045,26 @@ header{border-bottom-width:0!important}
 #fl-sheet>div{width:min(100%,40rem);min-height:60vh;max-height:75vh;overflow:auto;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));border-radius:1.25rem 1.25rem 0 0;background:rgb(var(--c-card,21 24 34));font:400 .95rem/1.55 'Inter',system-ui,sans-serif}
 #fl-sheet textarea{flex:none;width:100%;resize:vertical;border-radius:.75rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-base,20 27 42));color:inherit;padding:.6rem;font:400 1rem 'Inter',system-ui,sans-serif}
 #fl-sheet .out{white-space:pre-wrap}#fl-sheet .fl-b{font:500 .85rem 'Inter',system-ui,sans-serif;padding:.6rem .85rem;border-radius:.6rem;border:1px solid rgb(var(--c-border,46 52 98));background:none;color:inherit;cursor:pointer}#fl-sheet .fl-b.pri{border-color:rgb(var(--ac,148 169 252));background:rgb(var(--ac,148 169 252)/.18)}</style>
+<style id="s4-css">
+#tutor-thread{display:flex;flex-direction:column;gap:.9rem;padding:1.25rem .1rem 1.5rem;-webkit-mask-image:linear-gradient(transparent,#000 1.25rem,#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(transparent,#000 1.25rem,#000 calc(100% - 1.5rem),transparent)}
+#tutor-thread>*{flex:0 0 auto}
+#tutor-thread .tm{display:flex;flex-direction:column;align-items:flex-start;min-width:0}#tutor-thread .tm.me{align-items:flex-end}
+#tutor-thread .ai-msg{margin:0;max-width:100%;font-size:.95rem;line-height:1.65;overflow-wrap:anywhere}
+#tutor-thread .ai-msg.me{max-width:85%;border-radius:1.1rem;padding:.5rem .85rem}
+.tm-act{display:flex;gap:.1rem;margin-top:.2rem}.tm-act button{background:none;border:0;color:inherit;opacity:.55;font:500 .75rem 'Inter',system-ui,sans-serif;padding:.3rem .45rem;cursor:pointer}.tm-act button:is(:hover,:focus-visible){opacity:1}
+.tm-dots{display:flex;gap:.3rem;padding:.4rem 0}.tm-dots i{width:.45rem;height:.45rem;border-radius:50%;background:currentColor;animation:tm-dot 1.2s infinite ease-in-out}.tm-dots i:nth-child(2){animation-delay:.15s}.tm-dots i:nth-child(3){animation-delay:.3s}
+@keyframes tm-dot{0%,80%,100%{opacity:.25}40%{opacity:1}}@media(prefers-reduced-motion:reduce){.tm-dots i{animation:none;opacity:.6}}
+#tutor-thread:has(>.tm-starts:first-child)::before{content:attr(data-greet);text-align:center;opacity:.6;padding-top:12vh}
+.tm-starts{display:flex;flex-direction:column;width:min(100%,32rem);margin:auto auto 0}.tm-starts button{background:none;border:0;border-top:1px solid rgb(var(--c-border));color:inherit;text-align:left;font:400 .9rem 'Inter',system-ui,sans-serif;padding:.8rem .4rem;cursor:pointer}.tm-starts button:first-child{border-top:0}.tm-starts button:hover{background:rgb(var(--ac,99 102 241)/.1)}
+#tutor-form{align-items:flex-end}#tutor-form>label{align-self:center}
+#tutor-form textarea#tutor-q{flex:1 1 8rem;min-width:0;max-height:9rem;resize:none;border:0;outline:0;background:none;color:inherit;font:400 1rem/1.4 'Inter',system-ui,sans-serif;padding:.45rem .3rem}
+#tutor-form #tutor-plus{height:2.3rem;padding:0}
+#tutor-form #tutor-ask{width:2.3rem;height:2.3rem;flex:none;padding:0;font-size:1.1rem;line-height:1}
+#tutor-form input#tutor-only{-webkit-appearance:none;appearance:none;width:1.8rem;height:1rem;flex:none;position:relative;border-radius:999px;background:rgb(var(--c-border));cursor:pointer;transition:background .2s}
+#tutor-form input#tutor-only::after{content:"";position:absolute;top:2px;left:2px;width:.75rem;height:.75rem;border-radius:50%;background:#fff;transition:transform .2s}
+#tutor-form input#tutor-only:checked{background:rgb(var(--ac,99 102 241))}#tutor-form input#tutor-only:checked::after{transform:translateX(.8rem)}
+#tutor-form input#tutor-only:disabled{opacity:.45;cursor:default}
+</style>
 <style id="p5d-css">#auth-btn{display:none!important}
 html:is([data-theme="day"],[data-theme="warm"],[data-theme="mist"],[data-theme="sepia"],[data-theme="rose"]) .sp-av img{filter:invert(1) hue-rotate(180deg)}
 html:is([data-theme="day"],[data-theme="warm"],[data-theme="mist"],[data-theme="sepia"],[data-theme="rose"]) :is(#io-dlg>div,#io-dlg .fl-b:not(.pri),#quiz-card,#prev-btn,#qz-top .fl-b,#qz-mid .fl-b){border-color:rgb(255 255 255/.34)!important}
