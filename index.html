@@ -375,7 +375,7 @@ body.lr-open{overflow:hidden}
   </section>
 
   <section id="tutor-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-3" style="max-width:48rem">
-    <div class="fl-top"><button type="button" id="tutor-chats-btn" class="fl-b" aria-expanded="false" aria-label="Chat history">☰</button><h2>Tutor</h2><span style="display:flex;gap:.4rem;margin-left:auto"><button type="button" id="tutor-new" class="fl-b pri">New chat</button></span></div>
+    <div class="fl-top"><button type="button" id="tutor-chats-btn" class="fl-b" aria-expanded="false" aria-label="Chat history"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><h2>Tutor</h2><span style="display:flex;gap:.4rem;margin-left:auto"><button type="button" id="tutor-new" class="fl-b pri">New chat</button></span></div>
     <div id="tutor-list" class="hidden"></div>
     <div id="tutor-thread" aria-live="polite"></div>
     <p id="tutor-msg" class="fl-sub" role="status" aria-live="polite"></p>
@@ -557,7 +557,7 @@ body.lr-open{overflow:hidden}
           <span id="question-number-label" class="text-xs font-bold uppercase tracking-wider text-accentHover bg-accentIndigo/10 border border-accentIndigo/25 px-3 py-1 rounded-full">
             Question 1 of 10
           </span>
-          <span class="text-[11px] text-slate-500 hidden sm:inline">
+          <span class="kbd-only text-[11px] text-slate-500 hidden sm:inline">
             Shortcuts: <kbd class="px-1.5 py-0.5 bg-bgElevated border border-borderSubtle rounded text-slate-300">A–E</kbd> answer •
             <kbd class="px-1.5 py-0.5 bg-bgElevated border border-borderSubtle rounded text-slate-300">← / →</kbd> or
             <kbd class="px-1.5 py-0.5 bg-bgElevated border border-borderSubtle rounded text-slate-300">Enter</kbd> navigate
@@ -4713,7 +4713,8 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     if (edit && edit.id !== cur.id) { edit = null; if (q) q.value = ''; say(''); grow(); }
     var h = '', key = !!ls(KEY), on = !!busy[cur.id], lu = -1, lm = -1;
     cur.msgs.forEach(function (m, i) { if (m.role === 'user') lu = i; else lm = i; });
-    var act = function (a, i, label) { return '<button type="button" data-a="' + a + '" data-i="' + i + '">' + label + '</button>'; };
+    var ico = { copy: 'M9 9h11v11H9zM5 15H4V4h11v1', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', retry: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5' };
+    var act = function (a, i, label) { return '<button type="button" data-a="' + a + '" data-i="' + i + '" title="' + label + '" aria-label="' + label + '"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + ico[a] + '"/></svg></button>'; };
     cur.msgs.forEach(function (m, i) {
       var me = m.role === 'user', t = me && m.show !== undefined ? m.show : m.text;
       if (t === null || t === undefined) return;
@@ -5070,6 +5071,7 @@ header{border-bottom-width:0!important}
 #tutor-form input#tutor-only:checked{background:rgb(var(--ac,99 102 241))}#tutor-form input#tutor-only:checked::after{transform:translateX(.8rem)}
 #tutor-form input#tutor-only:disabled{opacity:.45;cursor:default}
 </style>
+<style id="p10a-css">#tutor-form::after{content:none}#tutor-form textarea#tutor-q{order:-1;flex:1 1 100%}#tutor-form>label{order:1;margin-right:auto}#tutor-form>#tutor-ask{order:2}.tm-act button{padding:.4rem;line-height:0}.tm-act button:hover{opacity:1}.tm-act svg{width:1rem;height:1rem}#fl-learn-btn{background:rgba(244,63,94,.18);color:#fda4af}#fl-kind{background:rgba(245,158,11,.18);color:#fcd34d}.fl-acts .fl-i:active{transform:scale(.93)}@media(hover:none) and (pointer:coarse){.kbd-only{display:none!important}}</style>
 <style id="p5d-css">#auth-btn{display:none!important}
 html:is([data-theme="day"],[data-theme="warm"],[data-theme="mist"],[data-theme="sepia"],[data-theme="rose"]) .sp-av img{filter:invert(1) hue-rotate(180deg)}
 html:is([data-theme="day"],[data-theme="warm"],[data-theme="mist"],[data-theme="sepia"],[data-theme="rose"]) :is(#io-dlg>div,#io-dlg .fl-b:not(.pri),#quiz-card,#prev-btn,#qz-top .fl-b,#qz-mid .fl-b){border-color:rgb(255 255 255/.34)!important}
