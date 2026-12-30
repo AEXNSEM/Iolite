@@ -1008,6 +1008,8 @@ body.lr-open{overflow:hidden}
       const tabs = [];
       let t = String(str).replace(/<div class="iolite-table" style="overflow-x:auto;max-width:100%;margin:\.5rem 0"><table style="border-collapse:collapse;min-width:max-content">(?:<tr>(?:<td>[^<]*<\/td>)*<\/tr>)*<\/table><\/div>/g, m => { tabs.push(m); return '\uE000' + (tabs.length - 1) + '\uE001'; });
       t = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\$/g, '');
+      const GK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', theta: 'θ', lambda: 'λ', mu: 'μ', pi: 'π', rho: 'ρ', sigma: 'σ', phi: 'φ', omega: 'ω' };
+      t = t.replace(/(_?)\\(alpha|beta|gamma|delta|Delta|theta|lambda|mu|pi|rho|sigma|phi|omega)(?![A-Za-z])/g, (m, u, g) => u ? '<sub>' + GK[g] + '</sub>' : GK[g]);
       t = t.replace(/(?<![\w.])10(?:\s?[−–]|\s-)(\d{1,3})(?![\d.])/g, (m, a) => '10' + toSup('-' + a));
       // LaTeX-style: X_{2}, X_2, X^{-3}, X^3
       t = t.replace(/_\{([^}]{1,6})\}/g, (m, a) => toSub(a)).replace(/\^\{([^}]{1,6})\}/g, (m, a) => toSup(a))
@@ -5171,9 +5173,12 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 #lr-overlay.wide #lr-pages .lr-pg{padding-inline:10%}
 #lr-overlay[data-surf=sepia] #lr-body{background:#f4ecd8}#lr-overlay[data-surf=sepia] .lr-pg-in :not(canvas,img){color:#433422!important;background:none!important}
 #lr-overlay[data-surf=dim] #lr-body{background:#1c1e22}#lr-overlay[data-surf=black] #lr-body{background:#000}
+html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],[data-theme=rose]) #lr-overlay[data-surf=sepia] #lr-body{background:#0c0300}html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],[data-theme=rose]) #lr-overlay[data-surf=sepia] .lr-pg-in :not(canvas,img){color:#d4c4b1!important}
+html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],[data-theme=rose]) #lr-overlay[data-surf=dim] #lr-body{background:#dddfe4}html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],[data-theme=rose]) #lr-overlay[data-surf=black] #lr-body{background:#fff}html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],[data-theme=rose]) #lr-overlay:is([data-surf=dim],[data-surf=black]) .lr-pg-in :not(canvas,img){color:#151b24!important}
+@media (min-width:900px){#lr-overlay :is(.lr-head,#lr-bar) .fl-b{min-width:2.75rem;min-height:2.75rem;font-size:1.05rem}}
 #lr-pages.mode-scroll .lr-pg{position:relative}
 #lr-pages.mode-scroll .lr-pg+.lr-pg{margin-top:2.75rem}
-#lr-pages.mode-scroll .lr-pg+.lr-pg::before{content:"p. " attr(data-p);position:absolute;top:-1.9rem;left:0;right:0;text-align:center;font:500 .72rem/1 'Inter',system-ui,sans-serif;letter-spacing:.06em;opacity:.38;pointer-events:none}
+#lr-pages.mode-scroll .lr-pg+.lr-pg::before{content:"p. " attr(data-p);position:absolute;top:-2rem;left:8%;right:8%;padding-top:.45rem;border-top:1px solid rgba(128,128,128,.6);color:#808080;text-align:center;font:500 .75rem/1 'Inter',system-ui,sans-serif;letter-spacing:.06em;pointer-events:none}
 </style>
 <script>
 (function () {
@@ -5217,9 +5222,8 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 (function () {
   const G = id => document.getElementById(id), lr = G('lr-overlay'), head = lr.querySelector('.lr-head');
   const btn = (id, label, t) => '<button type="button" class="fl-b" id="' + id + '" aria-label="' + label + '">' + t + '</button>';
-  head.insertBefore(document.createRange().createContextualFragment(btn('lr-find', 'Search document', '🔍') + btn('lr-menu', 'Outline', '☰')), G('lr-aa-btn'));
-  head.insertAdjacentHTML('beforeend', btn('lr-more', 'About document', '⋮'));
-  lr.insertAdjacentHTML('beforeend', '<div id="lr-dw" class="hidden"><div id="lr-tabs">' + [['parts', 'Parts'], ['marks', 'Bookmarks'], ['match', 'Matched']].map(t => '<button type="button" class="fl-b" data-tab="' + t[0] + '">' + t[1] + '</button>').join('') + btn('lr-dw-x', 'Close', '×') + '</div><input id="lr-q" type="search" placeholder="Search this document" aria-label="Search this document"><div id="lr-list"></div></div>');
+  head.insertBefore(document.createRange().createContextualFragment(btn('lr-find', 'Search document', '🔍') + btn('lr-menu', 'Contents', '☰')), G('lr-aa-btn'));
+  lr.insertAdjacentHTML('beforeend', '<div id="lr-dw" class="hidden"><div id="lr-tabs">' + [['parts', 'Contents'], ['marks', 'Bookmarks'], ['match', 'Matched']].map(t => '<button type="button" class="fl-b" data-tab="' + t[0] + '">' + t[1] + '</button>').join('') + btn('lr-dw-x', 'Close', '×') + '</div><input id="lr-q" type="search" placeholder="Search this document" aria-label="Search this document"><div id="lr-list"></div></div>');
   const seek = G('lr-seek'), row = document.createElement('div'), wrap = document.createElement('div'); row.id = 'lr-row'; seek.before(row); wrap.append(seek); wrap.insertAdjacentHTML('beforeend', '<div id="lr-ticks"></div>'); row.append(wrap); row.insertAdjacentHTML('beforeend', btn('lr-pin', 'Pin this page', '☆'));
   wrap.hidden = true; G('lr-prev').textContent = '‹'; G('lr-next').textContent = '›';
   row.prepend(G('lr-prev'), G('lr-at'), G('lr-next'));
@@ -5234,7 +5238,11 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
     G('lr-tabs').hidden = G('lr-q').hidden = tab === 'about'; G('lr-q').hidden = tab !== 'match';
     G('lr-tabs').querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('pri', b.dataset.tab === tab));
     let out = [];
-    if (tab === 'parts') out = d.parts.length ? d.parts.map(p => item(p.from, 'Part ' + p.n + ' · ' + p.from + '–' + p.to)) : [item(1, 'Whole document · 1–' + d.n)];
+    if (tab === 'parts') {
+      let t = [], last = ''; try { t = await ioliteStore.getText(d.hash) || []; } catch (e) {} if (my !== seq) return;
+      t.forEach((s, i) => { const h = (String(s || '').split('\n').map(x => x.trim()).find(x => /[A-Za-z]{3}/.test(x)) || '').slice(0, 70); if (h && h !== last) { out.push(item(i + 1, (i + 1) + ' · ' + h)); last = h; } });
+      if (!out.length) out = [item(1, 'Whole document · 1–' + d.n)];
+    }
     else if (tab === 'marks') out = pins().length ? pins().map(p => item(p, 'Page ' + p)) : [note('Pin a page with ☆.')];
     else if (tab === 'about') out = [note(d.name), note(d.n + ' pages'), note(G('lib-meter').textContent), item(d.pg, 'Close')];
     else {
@@ -5253,7 +5261,6 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
   const show = t => { tab = t; G('lr-aa').classList.add('hidden'); G('lr-dw').classList.remove('hidden'); draw(); };
   G('lr-menu').onclick = () => show('parts');
   G('lr-find').onclick = () => { show('match'); G('lr-q').focus(); };
-  G('lr-more').onclick = () => show('about');
   G('lr-tabs').onclick = e => { const t = e.target.dataset.tab; if (t) show(t); };
   G('lr-dw-x').onclick = () => G('lr-dw').classList.add('hidden');
   G('lr-q').oninput = draw;
