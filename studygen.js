@@ -21,16 +21,10 @@
   }
 
   async function ask(prompt) {
-    let err;
-    for (let i = 0; i < 3; i++) {
-      try {
-        const raw = await window.gemGen({ kind: 'bulk', prompt });
-        const a = JSON.parse(String(raw).replace(/^```(?:json)?|```$/gm, '').trim());
-        if (!Array.isArray(a)) throw new Error('Unusable reply from Gemini.');
-        return a;
-      } catch (e) { err = e; if (i < 2) await new Promise(r => setTimeout(r, 5000 * (i + 1))); }
-    }
-    throw err;
+    const raw = await window.gemGen({ kind: 'bulk', prompt });
+    const a = JSON.parse(String(raw).replace(/^```(?:json)?|```$/gm, '').trim());
+    if (!Array.isArray(a)) throw new Error('Unusable reply from Gemini.');
+    return a;
   }
 
   const isDeck = (f, pages) => f.kind === 'pptx' || f.kind === 'gen' || (f.kind === 'pdf' && pages.join('').length / (pages.length || 1) < 900);
