@@ -17,7 +17,7 @@
 #io-pill{font:700 .95rem Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:.25rem .7rem;border-radius:999px;color:#04130b;background:#4ade80}#io-pill.a{background:#fbbf24;color:#1c1200}#io-pill.r{background:#dc2626;color:#fff}
 .io-mk{outline:2px dashed #fbbf24;outline-offset:1px}
 body.io-locked{padding-left:0!important}body.io-locked #io-bar{top:env(safe-area-inset-top,0px)}
-body.io-locked :is(#qz-back,#qz-more,header,#app-nav,#nav-backdrop,#bottom-nav,#bn-grab,#fab,#lib-btn,#ask-ai-btn,#shuffle-btn,#toggle-mode-btn,#retry-missed-btn,#resume-btn,#reset-deck-btn,#delete-deck-btn,#rename-deck-btn,#tools-more-btn,#io-session,#ai-panel,[onclick="ioliteWhy()"],[data-srcopen],[data-cite],[data-setans],.ai-link){display:none!important}
+body.io-locked :is(#qz-back,#qz-more,#qz-shuf,header,#app-nav,#nav-backdrop,#bottom-nav,#bn-grab,#fab,#lib-btn,#ask-ai-btn,#shuffle-btn,#toggle-mode-btn,#retry-missed-btn,#resume-btn,#reset-deck-btn,#delete-deck-btn,#rename-deck-btn,#tools-more-btn,#io-session,#ai-panel,[onclick="ioliteWhy()"],[data-srcopen],[data-cite],[data-setans],.ai-link){display:none!important}
 #io-dlg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:1rem}
 #io-dlg>div{width:min(100%,22rem);max-height:100%;overflow:auto;background:rgb(var(--c-card,21 24 34));border:1px solid rgb(var(--c-border,42 47 63));border-radius:16px;padding:1rem;display:flex;flex-direction:column;gap:.6rem;font:500 .85rem Inter,system-ui,sans-serif}
 #io-dlg label{display:flex;justify-content:space-between;align-items:center;gap:.6rem}#io-dlg select,#io-dlg input[type=number]{background:rgb(var(--c-elev,29 33 46));border:1px solid rgb(var(--c-border,42 47 63));border-radius:8px;padding:.3rem .5rem;max-width:11rem}
@@ -26,17 +26,19 @@ body.io-locked :is(#qz-back,#qz-more,header,#app-nav,#nav-backdrop,#bottom-nav,#
 #qz-top{display:flex;align-items:center;gap:.6rem;font:600 .8rem Inter,system-ui,sans-serif}#qz-top .fl-b{min-height:2.25rem;min-width:2.25rem;padding:.25rem .5rem}
 #qz-line{flex:1;height:4px;border-radius:9px;overflow:hidden;background:rgb(var(--c-border,42 47 63))}#qz-line i{display:block;height:100%;background:#4ade80;transition:width .3s}
 #qz-n{font-variant-numeric:tabular-nums;white-space:nowrap}
+#qz-back{font-size:1.4rem;min-width:2.75rem!important;min-height:2.75rem!important}
+#qz-mid{display:flex;gap:.4rem}#next-btn{white-space:nowrap}@media(max-width:480px){#prev-btn{font-size:0!important;min-width:2.75rem;padding:0!important}#prev-btn::before{content:'←';font-size:1.2rem}#next-btn{padding-left:.7rem!important;padding-right:.7rem!important;font-size:.8rem!important}#qz-mid .fl-b{min-width:2.5rem!important}}#qz-mid .fl-b{min-width:2.75rem;min-height:2.75rem;font-size:1.15rem;padding:0}
 #qz-grid{position:fixed;right:20px;z-index:30;width:2.75rem;height:2.75rem;border-radius:50%;border:1px solid rgb(var(--c-border,42 47 63));background:rgb(var(--c-elev,29 33 46));color:inherit;font-size:1.2rem;opacity:.45;touch-action:none;cursor:grab}
 #qz-grid:is(:hover,:focus-visible,:active){opacity:1}#qz-grid[hidden]{display:none}
 #qz-pills{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem}#navigator-grid[data-f=u] button:not([data-u]),#navigator-grid[data-f=m] button:not([data-m]),#navigator-grid[data-f=w] button:not([data-w]){display:none}
-#io-dlg summary{cursor:pointer}#io-dlg .tl{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.4rem}
+#io-dlg .tl{display:flex;flex-direction:column;gap:.4rem}#io-dlg .tl:empty{display:none}
 </style>`);
 
   const bar = document.createElement('div'); bar.id = 'io-bar'; bar.hidden = true; G('workspace').prepend(bar);
   const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'io-session'; btn.textContent = '⏱ Session'; btn.className = G('ask-ai-btn').className; G('toggle-mode-btn').after(btn);
 
   function start(deck, cfg, preset) {
-    delete state.progress[deck.id]; state.activeDeckId = deck.id;
+    if (window.clearComboMembers) clearComboMembers(deck); delete state.progress[deck.id]; state.activeDeckId = deck.id;
     const p = getDeckProgress(deck.id), mins = cfg.timer === 'deck' ? deckMins(deck) : +cfg.timer || 0;
     p.mode = cfg.feedback === 'end' ? 'exam' : 'instant';
     if (p.mode === 'exam') p.live = true;
@@ -56,7 +58,7 @@ body.io-locked :is(#qz-back,#qz-more,header,#app-nav,#nav-backdrop,#bottom-nav,#
 <label class="k">Allow pause<input type="checkbox" name="pause"></label>
 <label class="k">Lock other screens<input type="checkbox" name="lock"></label>
 <label class="k">Repeat missed at end<input type="checkbox" name="requeue"></label>
-<span style="opacity:.7">Starting clears this deck's current answers.</span>
+<span style="opacity:.7">Starting clears this deck's current answers${deck.combo && !deck.topic ? ', including in its source decks' : ''}.</span>
 <div style="display:flex;gap:.4rem;justify-content:flex-end"><button type="button" class="fl-b" data-x>Cancel</button><button type="button" class="fl-b pri" data-go>Start</button></div></div>`;
     document.body.append(el);
     const f = n => el.querySelector(`[name=${n}]`);
@@ -89,22 +91,27 @@ body.io-locked :is(#qz-back,#qz-more,header,#app-nav,#nav-backdrop,#bottom-nav,#
   }
   btn.onclick = () => dialog();
 
-  const TOOLS = [['lib-btn', 'Library'], ['ask-ai-btn', 'Ask AI'], ['shuffle-btn', 'Shuffle'], ['resume-btn', 'Continue'], ['retry-missed-btn', 'Review missed'], ['rename-deck-btn', 'Edit deck'], ['reset-deck-btn', 'Reset deck'], ['delete-deck-btn', 'Delete deck']];
+  const TOOLS = [['resume-btn', 'Continue'], ['retry-missed-btn', 'Review missed']];
   const openQuiz = deck => { state.activeDeckId = deck.id; saveState(); showHome(false); renderAll(); };
+
+  const curQuestion = () => { const d = getActiveDeck(), p = d && state.progress[d.id]; return p && !p.finished ? d.questions[p.order[p.currentIdx]] : null; };
 
   // Tapping a deck: resume/restart if in progress, setup sheet if fresh, straight to results if finished.
   function resumeAsk(deck) {
     const el = document.createElement('div'); el.id = 'io-dlg'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Resume attempt');
-    el.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem"><b></b><button type="button" class="fl-b" data-x aria-label="Close">×</button></div><button type="button" class="fl-b pri" data-res>Resume</button><button type="button" class="fl-b" data-new>Restart</button><span data-stats style="opacity:.7"></span><details><summary>Deck tools</summary><div class="tl"></div></details></div>';
+    el.innerHTML = '<div><div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem"><b></b><button type="button" class="fl-b" data-x aria-label="Close">×</button></div><button type="button" class="fl-b pri" data-res>Resume</button><button type="button" class="fl-b" data-new>Restart</button><span data-stats style="opacity:.7"></span><div class="tl"></div></div>';
     el.querySelector('b').textContent = deck.name;
     const mine = deck.id === state.activeDeckId;
     if (mine) el.querySelector('[data-stats]').textContent = `Score ${G('stat-score').textContent} · Streak ${G('stat-streak').textContent} · Done ${G('stat-progress').textContent}`;
-    el.querySelector('.tl').innerHTML = TOOLS.filter(([id]) => G(id) && (/resume|retry/.test(id) ? mine && !G(id).classList.contains('hidden') : true)).map(([id, t]) => `<button type="button" class="fl-b" data-tool="${id}">${t}</button>`).join('');
+    el.querySelector('.tl').innerHTML = TOOLS.filter(([id]) => mine && G(id) && !G(id).classList.contains('hidden') && (id !== 'retry-missed-btn' || +G('missed-count').textContent > 0)).map(([id, t]) => `<button type="button" class="fl-b" data-tool="${id}">${t}</button>`).join('');
+    const cq = mine && !G('workspace').classList.contains('hidden') && G('q-img-bar').classList.contains('hidden') && curQuestion();
+    if (cq) el.querySelector('.tl').insertAdjacentHTML('beforeend', '<button type="button" class="fl-b" data-img>Add an image to this question</button>');
     el.onclick = e => {
       const d = e.target.dataset;
-      if (e.target !== el && !('x' in d) && !('res' in d) && !('new' in d) && !d.tool) return;
+      if (e.target !== el && !('x' in d) && !('res' in d) && !('new' in d) && !d.tool && !('img' in d)) return;
       el.remove();
       if ('res' in d) openQuiz(deck);
+      if ('img' in d) { window.ioImgFor = curQuestion(); renderQuiz(); }
       if (d.tool) { openQuiz(deck); e.stopPropagation(); G(d.tool).click(); }
       if ('new' in d) dialog(deck);
     };
@@ -121,8 +128,11 @@ body.io-locked :is(#qz-back,#qz-more,header,#app-nav,#nav-backdrop,#bottom-nav,#
   }, true);
 
   const top = document.createElement('div'); top.id = 'qz-top';
-  top.innerHTML = '<button type="button" class="fl-b" id="qz-back" aria-label="Back">←</button><div id="qz-line"><i></i></div><span id="qz-n"></span><button type="button" class="fl-b" id="qz-flag" aria-label="Flag question" title="Flag question">☆</button><button type="button" class="fl-b" id="qz-more" aria-label="Quiz options" title="Quiz options">⋯</button>';
+  top.innerHTML = '<button type="button" class="fl-b" id="qz-back" aria-label="Back">←</button><div id="qz-line"><i></i></div><span id="qz-n"></span><button type="button" class="fl-b" id="qz-more" aria-label="Quiz options" title="Quiz options">⋯</button>';
   G('quiz-card').parentElement.prepend(top);
+  G('next-btn').insertAdjacentHTML('beforebegin', '<div id="qz-mid"><button type="button" class="fl-b" id="qz-flag" aria-label="Flag question" title="Flag question">☆</button><button type="button" class="fl-b" id="qz-shuf" aria-label="Shuffle" title="Shuffle">⇄</button></div>');
+  G('prev-btn').setAttribute('aria-label', 'Previous');
+  G('qz-shuf').onclick = () => G('shuffle-btn').click();
   G('qz-back').onclick = () => showHome(true);
   G('qz-more').onclick = () => resumeAsk(getActiveDeck());
   G('qz-flag').onclick = () => { const p = getDeckProgress(state.activeDeckId), i = p.order[p.currentIdx], m = p.marks || (p.marks = {}); if (m[i]) delete m[i]; else m[i] = 1; saveState(); renderAll(); };
