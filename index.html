@@ -5567,7 +5567,7 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
         } catch (e) { if (my === seq && tab === 'wiki') showErr((e && e.message) || 'Could not reach Gemini.'); }
       };
       loadAI();
-    } catch (e) { if (my === seq && tab === 'wiki') ioBox(out, 'Could not reach Wikipedia. Failed to fetch', 'wiki', search); }
+    } catch (e) { if (my === seq && tab === 'wiki') ioBox(out, (e && /Wikipedia returned/.test(e.message || '')) ? e.message : 'Could not reach Wikipedia. Failed to fetch', 'wiki', search); }
   }
   form.onsubmit = e => { e.preventDefault(); search(); };
   function show(k) {
