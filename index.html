@@ -428,7 +428,7 @@ body.lr-open{overflow:hidden}
   </section>
 
   <section id="flash-view" class="hidden flex-1 w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" style="max-width:48rem">
-    <div class="fl-top"><h2>Flashcards</h2><span class="fl-sub" id="fl-deck"></span></div>
+    <div class="fl-top"><h2>Flashcards</h2><button type="button" id="fl-deck" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose deck"></button></div>
     <div class="fl-gen">
       <select id="fl-src" aria-label="Card source"><option value="q">From questions</option><option value="s">From sources</option></select><span data-src-meter></span>
       <select id="fl-n" aria-label="Number of cards"><option>10</option><option selected>20</option><option>30</option><option>50</option></select>
@@ -2570,6 +2570,25 @@ body.lr-open{overflow:hidden}
         };
         document.body.append(el); ta.focus();
       };
+      function closePick() { const p = $('fl-pick'); if (p) p.remove(); const dd = $('fl-deck'); if (dd) dd.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', onDocPick, true); document.removeEventListener('keydown', onKeyPick); }
+      function onKeyPick(e) { if (e.key === 'Escape') { e.stopPropagation(); closePick(); } }
+      function onDocPick(e) { const p = $('fl-pick'), dd = $('fl-deck'); if (!p) return; if (!p.contains(e.target) && !(dd && dd.contains(e.target))) closePick(); }
+      function openPick() {
+        const dd = $('fl-deck'); if (!dd) return;
+        if ($('fl-pick')) { closePick(); return; }
+        const box = document.createElement('div'); box.id = 'fl-pick'; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Choose deck');
+        state.decks.filter(d => !d.hidden).forEach(d => {
+          const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(d.id === state.activeDeckId));
+          b.textContent = ioTitle(d.name) + (d.origin === 'slides' ? ' · Slides' : '');
+          if (d.id === state.activeDeckId) b.className = 'on';
+          b.onclick = () => { state.activeDeckId = d.id; try { saveState(); } catch (e) {} closePick(); build(); render(); if (typeof renderNav === 'function') renderNav(); };
+          box.append(b);
+        });
+        if (!box.children.length) { const n = document.createElement('div'); n.className = 'fl-sub'; n.style.padding = '.6rem .7rem'; n.textContent = 'No visible decks.'; box.append(n); }
+        dd.parentElement.append(box); dd.setAttribute('aria-expanded', 'true');
+        document.addEventListener('click', onDocPick, true); document.addEventListener('keydown', onKeyPick);
+      }
+      const fdeck = $('fl-deck'); if (fdeck) fdeck.onclick = openPick;
       $('fl-gen').onclick = () => { const f = F(); f && f.cards.length ? askConfirm('Replace flashcards?', 'New cards replace this deck’s current set and clear its marks and stars.', gen) : gen(); };
       window.showFlash = () => { const sh = $('fl-sheet'); if (sh) sh.remove(); $('home-view').classList.add('hidden'); $('workspace').classList.add('hidden'); $('lib-view').classList.add('hidden'); $('tutor-view').classList.add('hidden'); $('qb-view').classList.add('hidden'); V().classList.remove('hidden'); build(); render(); renderNav(); };
       window.addEventListener('keydown', e => {
@@ -5080,7 +5099,14 @@ header{border-bottom-width:0!important}
 #fl-sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 #fl-sheet>div{width:min(100%,40rem);min-height:60vh;max-height:75vh;overflow:auto;display:flex;flex-direction:column;gap:.75rem;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));border-radius:1.25rem 1.25rem 0 0;background:rgb(var(--c-card,21 24 34));font:400 .95rem/1.55 'Inter',system-ui,sans-serif}
 #fl-sheet textarea{flex:none;width:100%;resize:vertical;border-radius:.75rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-base,20 27 42));color:inherit;padding:.6rem;font:400 1rem 'Inter',system-ui,sans-serif}
-#fl-sheet .out{white-space:pre-wrap}#fl-sheet .fl-b{font:500 .85rem 'Inter',system-ui,sans-serif;padding:.6rem .85rem;border-radius:.6rem;border:1px solid rgb(var(--c-border,46 52 98));background:none;color:inherit;cursor:pointer}#fl-sheet .fl-b.pri{border-color:rgb(var(--ac,148 169 252));background:rgb(var(--ac,148 169 252)/.18)}</style>
+#fl-sheet .out{white-space:pre-wrap}#fl-sheet .fl-b{font:500 .85rem 'Inter',system-ui,sans-serif;padding:.6rem .85rem;border-radius:.6rem;border:1px solid rgb(var(--c-border,46 52 98));background:none;color:inherit;cursor:pointer}#fl-sheet .fl-b.pri{border-color:rgb(var(--ac,148 169 252));background:rgb(var(--ac,148 169 252)/.18)}
+.fl-top{position:relative}#fl-deck{background:none;border:1px solid rgb(var(--c-border,46 52 98));border-radius:999px;padding:.35rem .75rem;color:inherit;font:500 .82rem 'Inter',system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:.35rem;max-width:min(70vw,20rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:center}
+#fl-deck::after{content:"▾";opacity:.6;font-size:.7rem;flex:none}
+#fl-deck[aria-expanded=true]{border-color:rgb(var(--ac,99 102 241))}
+#fl-pick{position:absolute;z-index:30;top:calc(100% + .3rem);right:0;min-width:min(18rem,92vw);max-width:92vw;max-height:60vh;overflow:auto;display:flex;flex-direction:column;padding:.3rem;border-radius:.9rem;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-card,24 27 32));box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#fl-pick button{background:none;border:0;color:inherit;text-align:left;padding:.6rem .7rem;border-radius:.55rem;font:400 .9rem 'Inter',system-ui,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fl-pick button:is(:hover,:focus-visible){background:rgb(var(--ac,99 102 241)/.15)}
+#fl-pick button.on{background:rgb(var(--ac,99 102 241)/.22);font-weight:600}</style>
 <style id="s4-css">
 #tutor-thread{display:flex;flex-direction:column;gap:.9rem;padding:1.25rem .1rem 1.5rem;-webkit-mask-image:linear-gradient(transparent,#000 1.25rem,#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(transparent,#000 1.25rem,#000 calc(100% - 1.5rem),transparent)}
 #tutor-thread>*{flex:0 0 auto}
