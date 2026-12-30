@@ -3290,8 +3290,8 @@ window.libRender = render;
           let t = await window.gemGen({ kind: 'explain', contents: askHist.map(m => { const parts = [{ text: m.text }]; if (m.image) parts.push({ inline_data: { mime_type: m.image.mime, data: m.image.data } }); return { role: m.role, parts: parts }; }), system: sys, temp: .3, json: false });
           if (!t) throw new Error('Gemini sent an empty reply. Try again.');
           if (!t.includes(cite)) t = cite + '\n' + t;
-          askHist.push({ role: 'model', text: t });
-        } catch (e) { askHist.pop(); askErr = (e && e.message) ? e.message : 'Could not reach Gemini.'; askRetry = userText; }
+          askHist.push({ role: 'model', text: t }); ioOk('ask');
+        } catch (e) { askHist.pop(); askErr = (e && e.message) ? e.message : 'Could not reach Gemini.'; askRetry = userText; ioFail('ask', askErr); }
         askBusy = false; renderAsk();
       }
       function renderAsk() {
@@ -3308,12 +3308,12 @@ window.libRender = render;
         askHist.forEach(m => { if (m.role === 'user') html += '<div class="ai-msg me">' + E(m.show === undefined ? m.text : m.show) + '</div>'; else html += '<div class="ai-msg">' + fmtAsk(m.text) + '</div>'; });
         html += '</div>';
         if (askBusy) html += '<div class="ai-msg" style="color:#a5b4fc">Thinking…</div>';
-        if (askErr) html += '<div class="ai-msg ai-err">' + E(askErr) + ' <button type="button" class="ai-link" id="ask-retry">Retry</button></div>';
+        if (askErr) html += '<div class="ai-msg ai-err">' + E(ioNote('ask') || (askRetry ? '' : askErr)) + ' <button type="button" class="ai-link" id="ask-retry">Retry</button></div>';
         html += '<form class="ai-form" id="ask-form"><input id="ask-q" autocomplete="off" placeholder="Ask about this page…" aria-label="Ask about this page"><button type="submit"' + (askBusy ? ' disabled' : '') + '>Ask</button></form></div>';
         box.innerHTML = html;
         const q = $('ask-q'); if (q) { q.value = val; if (had) q.focus(); }
         $('ask-form').onsubmit = e => { e.preventDefault(); const t = q.value.trim(); if (!t || askBusy) return; q.value = ''; sendAsk(t); };
-        const rt = $('ask-retry'); if (rt) rt.onclick = () => sendAsk(askRetry);
+        const rt = $('ask-retry'); if (rt) rt.onclick = () => sendAsk(askRetry); ioArm(rt, 'ask');
       }
       window.libToggle = on => {
         el.classList.toggle('hidden', !on); document.body.classList.toggle('lib-open', !!on); $('lib-btn').setAttribute('aria-expanded', !!on);
@@ -3349,8 +3349,8 @@ window.libRender = render;
       const brief = () => {
         if (!cur) return; const ps = cur.parts || [], p = ps.find(x => pg >= x.from && pg <= x.to), b = $('lv-brief'), done = !!(p && p.digest), bad = !!p && p.st === 'error';
         const wait = bad && !!p.retryAt, busy = !!p && p.st === 'pending' && (bz === hash || !!p.tries);
-        b.classList.toggle('hidden', !p || p.st === 'done' || !!cur.scan); b.disabled = busy || wait; b.textContent = busy ? 'Summarising…' : wait ? 'Will retry automatically' : bad ? 'Retry overview' : 'Get brief overview';
-        $('lv-dg').classList.toggle('hidden', !done); $('lv-dgt').textContent = done ? p.digest : '';
+        b.classList.toggle('hidden', !p || p.st === 'done' || !!cur.scan); b.disabled = busy || wait; b.textContent = busy ? 'Summarising…' : wait ? 'Retrying in ' + Math.max(0, Math.ceil((p.retryAt - Date.now()) / 1000)) + 's' : bad ? 'Retry overview' : 'Get brief overview';
+        clearTimeout(window.ioBt); if (wait && p.retryAt > Date.now()) window.ioBt = setTimeout(brief, 1000); $('lv-dg').classList.toggle('hidden', !done); $('lv-dgt').textContent = done ? p.digest : '';
       };
       $('lv-brief').onclick = () => { if (!localStorage.getItem('iolite_gemini_key')) { showToast('Save your Gemini key in Settings > AI first.', 'info'); return; } bz = hash; brief(); ioliteDigest.retry(hash); };
       ioliteDigest.onChange(async s => { if (s && /paused|stopped|Add a Gemini/.test(s.msg || '')) bz = null; const h = hash; if (!cur || !h) return; const f = await ioliteStore.getFile(h); if (!f || h !== hash) return; cur.parts = f.parts; brief(); });
@@ -3779,8 +3779,8 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     if(!h.length)h.push({role:'user',text:ctxText(c)+'\n\n'+(userText?'The student asks: '+userText:'Explain this question to the student.'),show:userText||null});
     else h.push({role:'user',text:userText});
     var first=h.length===1;busy[c.key]=true;errs[c.key]='';refresh();
-    call(h).then(function(t){h.push({role:'model',text:t});if(first&&!userText)cset(c.ck,t)})
-      .catch(function(e){errs[c.key]=e.message||'Could not reach Gemini.';if(e.limit)cool=Date.now()+(e.cool||60000);if(first)chats[c.key]=[]})
+    call(h).then(function(t){h.push({role:'model',text:t});ioOk(c.key);if(first&&!userText)cset(c.ck,t)})
+      .catch(function(e){errs[c.key]=e.message||'Could not reach Gemini.';ioFail(c.key,errs[c.key]);if(e.limit)cool=Date.now()+(e.cool||60000);if(first)chats[c.key]=[]})
       .then(function(){busy[c.key]=false;refresh()});
   }
   function refresh(){var c=ctx();if(c)render(c)}
@@ -3812,14 +3812,14 @@ body.tilt::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1
     h.forEach(function(m){var t=m.role==='user'?(m.show===undefined?m.text:m.show):m.text;if(t===null||t===undefined)return;html+='<div class="ai-msg'+(m.role==='user'?' me':'')+'">'+(m.role==='user'?esc(t):fmt(t))+'</div>'});
     if(!busy[c.key]&&h.some(function(m){return m.role==='model'}))html+='<div class="ai-msg"><button type="button" class="ai-link" id="ai-cont">Continue in Tutor →</button></div>';
     if(!h.length&&!busy[c.key]&&!errs[c.key]&&!(autoOn()&&c.chosen&&Date.now()>=cool))html+='<div class="ai-msg"><button type="button" class="ai-link" id="ai-go">Explain this question</button>'+(Date.now()<cool?' (auto-explain paused after a rate limit)':'')+'</div>';if(busy[c.key])html+='<div class="ai-msg" style="color:#a5b4fc">Thinking\u2026</div>';
-    if(errs[c.key])html+='<div class="ai-msg ai-err">'+esc(errs[c.key])+' <button type="button" class="ai-link" id="ai-retry">Retry</button></div>';
+    if(errs[c.key])html+='<div class="ai-msg ai-err">'+esc(ioNote(c.key))+' <button type="button" class="ai-link" id="ai-retry">Retry</button></div>';
     html+='<form class="ai-form" id="ai-form"><input id="ai-q" autocomplete="off" placeholder="Ask about this question\u2026" aria-label="Ask Gemini"><button type="submit"'+(busy[c.key]?' disabled':'')+'>Ask</button></form></div>';
     box.innerHTML=html;var q=G('ai-q');q.value=val;if(had)q.focus();
     var cont=G('ai-cont');if(cont)cont.onclick=function(){continueTutor(c)};
     var sc=G('ai-src');if(sc)sc.onchange=function(){ls('iolite_ai_src',sc.checked?'1':'0');refresh()};
     var so=G('ai-only');if(so)so.onchange=function(){ls('iolite_ai_only',so.checked?'1':'0');refresh()};
     G('ai-form').onsubmit=function(e){e.preventDefault();var t=q.value.trim();if(!t||busy[c.key])return;q.value='';send(c,t)};
-    var go=G('ai-go');if(go)go.onclick=function(){send(c,null)};var rt=G('ai-retry');if(rt)rt.onclick=function(){errs[c.key]='';var last=chats[c.key]&&chats[c.key][chats[c.key].length-1];if(last&&last.role==='user'){chats[c.key].pop();send(c,last.show===undefined?last.text:last.show)}else send(c,null)};
+    ioArm(G('ai-retry'),c.key);var go=G('ai-go');if(go)go.onclick=function(){send(c,null)};var rt=G('ai-retry');if(rt)rt.onclick=function(){errs[c.key]='';var last=chats[c.key]&&chats[c.key][chats[c.key].length-1];if(last&&last.role==='user'){chats[c.key].pop();send(c,last.show===undefined?last.text:last.show)}else send(c,null)};
   }
   function mountAI(){
     var box=G('ai-panel');if(!box)return;var c=ctx();if(!c)return;
@@ -5087,8 +5087,17 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 }</style>
 <script>(function(){var d=document.getElementById('nav-decks');d.addEventListener('click',function(e){if(innerWidth>=1024&&e.target.closest('[data-deck]'))setNav(false)});document.addEventListener('click',function(e){if(innerWidth>=1024&&e.target.closest('#io-dlg [data-res],#io-dlg [data-go]'))setNav(false)});document.querySelectorAll('#app-nav .nav-item[data-nav]').forEach(function(b){b.title=b.dataset.tip||''})})()</script>
 <script src="session.js"></script>
+<script id="p11-js">
+(function () {
+  const s = {};
+  window.ioFail = (k, m) => { m = String(m || ''); const x = s[k] || { n: 0 }; x.n++; const w = /about (\d+)s/.exec(m); x.until = Date.now() + 1000 * Math.max(x.n > 1 ? Math.min(120, 15 * 2 ** (x.n - 2)) : 0, w ? +w[1] : 0); x.note = /rejected the key|model was not found|daily quota|no free quota|Gemini key/i.test(m) ? m : ''; s[k] = x; };
+  window.ioOk = k => { delete s[k]; };
+  window.ioNote = k => (s[k] && s[k].note) || '';
+  window.ioArm = (b, k) => { if (!b) return; const x = s[k] || { until: 0 }; const t = () => { if (!b.isConnected) return; const l = Math.ceil((x.until - Date.now()) / 1000); b.disabled = l > 0; b.textContent = l > 0 ? 'Retry in ' + l + 's' : 'Retry'; if (l > 0) setTimeout(t, 1000); }; t(); };
+})();
+</script>
 <style id="lr2-css">
-#lr-ask,#lr-prev,#lr-next,#lr-mode,#lib-meter{display:none!important}
+#lr-mode,#lib-meter{display:none!important}
 .lr-head,#lr-bar{position:absolute;left:0;right:0;z-index:3;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;background:rgb(var(--c-card,19 22 31));color:#e2e8f0}
 .lr-head{top:0;padding-top:calc(.5rem + env(safe-area-inset-top))}#lr-title{text-align:left}
 #lr-bar{bottom:0;padding:.4rem 1rem calc(.6rem + env(safe-area-inset-bottom));text-align:center}#lr-bar input[type=range]{width:100%}
@@ -5147,6 +5156,9 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
   head.insertAdjacentHTML('beforeend', btn('lr-more', 'About document', '⋮'));
   lr.insertAdjacentHTML('beforeend', '<div id="lr-dw" class="hidden"><div id="lr-tabs">' + [['parts', 'Parts'], ['marks', 'Bookmarks'], ['match', 'Matched']].map(t => '<button type="button" class="fl-b" data-tab="' + t[0] + '">' + t[1] + '</button>').join('') + btn('lr-dw-x', 'Close', '×') + '</div><input id="lr-q" type="search" placeholder="Search this document" aria-label="Search this document"><div id="lr-list"></div></div>');
   const seek = G('lr-seek'), row = document.createElement('div'), wrap = document.createElement('div'); row.id = 'lr-row'; seek.before(row); wrap.append(seek); wrap.insertAdjacentHTML('beforeend', '<div id="lr-ticks"></div>'); row.append(wrap); row.insertAdjacentHTML('beforeend', btn('lr-pin', 'Pin this page', '☆'));
+  wrap.hidden = true; G('lr-prev').textContent = '‹'; G('lr-next').textContent = '›';
+  row.prepend(G('lr-prev'), G('lr-at'), G('lr-next'));
+  row.insertBefore(G('lr-ask'), G('lr-pin')); G('lr-ask').style.marginLeft = 'auto';
   const all = () => { try { return JSON.parse(localStorage.getItem('iolite_pins')) || {}; } catch (e) { return {}; } };
   const pins = () => (d => d ? all()[d.hash] || [] : [])(lrDoc());
   let tab = 'parts', seq = 0;
