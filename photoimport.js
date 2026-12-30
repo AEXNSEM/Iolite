@@ -30,7 +30,9 @@
     let t;
     try { t = await window.gemGen(Object.assign({ schema }, req)); }
     catch (e) { if (!schema || !/rejected the key or the model/i.test((e && e.message) || '')) throw e; t = await window.gemGen(req); }
-    const a = JSON.parse(t); if (!Array.isArray(a)) throw new Error('Unusable reply from Gemini. Try again.'); return a;
+    const a = JSON.parse(t); if (!Array.isArray(a)) throw new Error('Unusable reply from Gemini. Try again.');
+    try { const d = window.iolitePhotoDebug || (window.iolitePhotoDebug = { raw: [], stitched: [] }); d.raw.push(t); } catch (e) {}
+    return a;
   }
 
   const letter = v => { const c = String(v || '').trim().toUpperCase()[0]; return c && L.includes(c) ? c : ''; };
@@ -77,8 +79,31 @@
     };
   }
 
+  // Splits "1(a) ... (b) ... (c) ..." theory items into one question per part, keeping the shared stem and each part's marks.
+  function splitParts(it) {
+    if (hasOptions(it) || !it.question) return [it];
+    const q = it.question, re = /(^|[\s;:.])(\([a-d]\))(?=\s*\S)/g, marks = [];
+    let m;
+    while ((m = re.exec(q))) marks.push({ at: m.index + m[1].length, end: re.lastIndex, label: m[2] });
+    const seq = [];
+    marks.forEach(x => {
+      const c = x.label[1];
+      if (!seq.length) { if (c === 'a') seq.push(x); }
+      else if (seq.length < 6 && c === String.fromCharCode(seq[seq.length - 1].label.charCodeAt(1) + 1)) seq.push(x);
+    });
+    if (seq.length < 2) return [it];
+    const stem = q.slice(0, seq[0].at).replace(/^question\s*\d+\s*[.:)\-–]?\s*/i, '').trim();
+    return seq.map((x, i) => {
+      const end = i + 1 < seq.length ? seq[i + 1].at : q.length, body = q.slice(x.end, end).trim();
+      const mk = /\(\s*(\d+)\s*(?:marks?|mks?|points?)\s*\)/i.exec(body) || /\[\s*(\d+)\s*(?:marks?|mks?)?\s*\]/i.exec(body);
+      const text = (stem ? stem + '\n' : '') + x.label + ' ' + body;
+      return Object.assign({}, it, { question: text, marks: mk ? +mk[1] : 0, num: String(it.num || '') + x.label });
+    });
+  }
+
   async function read(files, m) {
     reading = true; items = []; draw();
+    try { window.iolitePhotoDebug = { raw: [], stitched: [] }; } catch (e) {}
     const stitch = stitcher(m);
     for (let i = 0; i < files.length; i += 3) {
       if (cancelled) return;
@@ -89,8 +114,8 @@
         : m === 'slides'
           ? 'These are photos or pages of lecture slides. Write multiple choice questions covering their content, using only what they show. Reply with only a JSON array of {"num":0,"question":"","options":["","","",""],"answer":"A"}.'
           : m === 'theory'
-            ? 'Copy every theory or essay question in these pages/photos exactly, in order. Reply with only a JSON array of {"num":1,"question":"","modelAnswer":"","marks":0}. modelAnswer is the marking scheme or model answer only if the page shows it, otherwise "". Include the printed mark total in marks when shown. Never invent answers.'
-            : 'Copy every question in these pages/photos exactly, in order. For a multiple-choice question use {"num":1,"question":"","options":["","","",""],"answer":""} where answer is A to D only if marked. For a theory or essay question use {"num":2,"question":"","modelAnswer":"","marks":0}, with modelAnswer only if the page shows it. Include marks when shown. Reply with only a JSON array. Never guess.';
+            ? 'Copy every theory or essay question in these pages/photos exactly, in order. If a question has lettered parts like (a), (b), (c), reply with one object for each part: repeat the shared stem at the start of each part\'s question, keep the part letter, and put that part\'s marks in marks. Reply with only a JSON array of {"num":1,"question":"","modelAnswer":"","marks":0}. modelAnswer is the marking scheme or model answer only if the page shows it, otherwise "". Include the printed mark total in marks when shown. Never invent answers.'
+            : 'Copy every question in these pages/photos exactly, in order. For a multiple-choice question use {"num":1,"question":"","options":["","","",""],"answer":""} where answer is A to D only if marked. For a theory or essay question use {"num":2,"question":"","modelAnswer":"","marks":0}, with modelAnswer only if the page shows it. If a theory question has lettered parts like (a), (b), (c), reply with one object for each part: repeat the shared stem at the start of each part\'s question, keep the part letter, and put that part\'s marks in marks. Include marks when shown. Reply with only a JSON array. Never guess.';
       if (cancelled) return;
       const paged = files.length === 1 && /\.pdf$/i.test(files[0].name) ? ' Add "page" to each object: the 1-based page of this PDF where the question appears.' : '';
       const rules = ' Use the field names num, question, options, answer, modelAnswer, marks and sourceQuote. options is [] for theory questions. sourceQuote is the first few words of the question exactly as printed. A heading such as "QUESTION 1" is not a question: keep its number in num and its text with the body below it.';
@@ -99,8 +124,9 @@
       got.forEach(q => {
         if (!q) return;
         const it = stitch(normItem(q, m));
-        if (it) items.push(it);
+        if (it) splitParts(it).forEach(x => items.push(x));
       });
+      try { if (window.iolitePhotoDebug) window.iolitePhotoDebug.stitched = items.map(q => ({ num: q.num, question: q.question, marks: q.marks })); } catch (e) {}
       draw();
     }
     reading = false; draw();
