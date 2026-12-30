@@ -106,8 +106,10 @@ body.io-locked :is(#qz-back,#qz-more,#qz-shuf,header,#app-nav,#nav-backdrop,#bot
     el.querySelector('.tl').innerHTML = TOOLS.filter(([id]) => mine && G(id) && !G(id).classList.contains('hidden') && (id !== 'retry-missed-btn' || +G('missed-count').textContent > 0)).map(([id, t]) => `<button type="button" class="fl-b" data-tool="${id}">${t}</button>`).join('');
     const cq = mine && !G('workspace').classList.contains('hidden') && G('q-img-bar').classList.contains('hidden') && curQuestion();
     if (cq) el.querySelector('.tl').insertAdjacentHTML('beforeend', '<button type="button" class="fl-b" data-img>Add an image to this question</button>');
+    el.querySelector('.tl').insertAdjacentHTML('beforeend', `<button type="button" class="fl-b" data-opt aria-pressed="${!!window.ioOptSeed()}">Shuffle options: ${window.ioOptSeed() ? 'On' : 'Off'}</button>`);
     el.onclick = e => {
       const d = e.target.dataset;
+      if ('opt' in d) { window.ioOptToggle(); e.target.textContent = 'Shuffle options: ' + (window.ioOptSeed() ? 'On' : 'Off'); e.target.setAttribute('aria-pressed', !!window.ioOptSeed()); return; }
       if (e.target !== el && !('x' in d) && !('res' in d) && !('new' in d) && !d.tool && !('img' in d)) return;
       el.remove();
       if ('res' in d) openQuiz(deck);
@@ -229,4 +231,50 @@ body.io-locked :is(#qz-back,#qz-more,#qz-shuf,header,#app-nav,#nav-backdrop,#bot
 
   window.ioliteSession = { PRESETS, start };
   tick(); setInterval(tick, 500);
+})();
+
+// Quiz extras: shuffled options, topic chips, grid filter on Previous/Next, swipe.
+(function () {
+  const G = id => document.getElementById(id), box = G('options-container'), card = G('quiz-card'), grid = G('navigator-grid');
+  let seed = 0; try { seed = +localStorage.getItem('iolite_optshuf') || 0; } catch (e) {}
+  const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
+  window.ioOptSeed = () => seed;
+  window.ioOptToggle = () => { seed = seed ? 0 : 1 + Math.floor(Math.random() * 1e9); try { localStorage.setItem('iolite_optshuf', seed); } catch (e) {} renderQuiz(); };
+  const chips = document.createElement('div'); chips.id = 'qz-topics'; G('question-text').after(chips);
+  document.head.insertAdjacentHTML('beforeend', "<style>#qz-topics{display:flex;flex-wrap:wrap;gap:.35rem}#qz-topics:empty{display:none}#qz-topics span{font:500 .72rem 'Inter',system-ui,sans-serif;padding:.15rem .6rem;border-radius:999px;border:1px solid rgb(var(--c-border,46 52 98));opacity:.8}#quiz-card{touch-action:pan-y}</style>");
+  const render = renderQuiz;
+  renderQuiz = function () {
+    render.apply(this, arguments);
+    const d = getActiveDeck(); if (!d) return;
+    const p = getDeckProgress(d.id), q = d.questions[p.order[p.currentIdx]]; if (!q) return;
+    const h = q.hash || d.sourceHash, refs = ['q:' + d.id + ':' + q.id].concat(h && q.page ? ['p:' + h + ':' + q.page] : []);
+    chips.replaceChildren(...(state.topics || []).filter(t => (t.refs || []).some(r => refs.includes(r))).slice(0, 4).map(t => Object.assign(document.createElement('span'), { textContent: t.name })));
+    const b = [...box.querySelectorAll(':scope > button.option-card')];
+    if (!seed || b.length < 2 || (q.options || []).some(o => /(of the above|of these|\b[a-e] (and|or) [a-e]\b)/i.test(o))) return;
+    b.map((el, i) => { el.dataset.l = el.firstElementChild.textContent; return [hash(seed + '|' + d.id + '|' + q.id + '|' + i), el]; }).sort((x, y) => x[0] - y[0]).forEach(([, el]) => { if (!el.disabled) el.firstElementChild.textContent = '•'; box.append(el); });
+  };
+  // letter and number keys follow the on-screen position while shuffled
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || G('workspace').classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.querySelector('#io-dlg')) return;
+    const i = 'abcde'.indexOf(e.key.toLowerCase()), n = i >= 0 ? i : '12345'.indexOf(e.key);
+    const b = n >= 0 && e.key.length === 1 && box.querySelectorAll('button[data-l]')[n];
+    if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); }
+  }, true);
+  // when the grid is filtered, Previous and Next stay inside the filter
+  const step = dir => {
+    const f = grid.dataset.f, p = getDeckProgress(state.activeDeckId);
+    if (!'umw'.includes(f || ' ') || p.loop) return false;
+    const all = [...grid.children];
+    for (let i = p.currentIdx + dir; i >= 0 && i < all.length; i += dir) if (all[i].dataset[f]) { p.currentIdx = i; saveState(); renderQuiz(); return true; }
+    return false;
+  };
+  G(`prev-btn`).parentElement.addEventListener('click', e => { const id = e.target.closest('#prev-btn,#next-btn'); if (id && step(id.id === 'prev-btn' ? -1 : 1)) { e.stopPropagation(); e.preventDefault(); } }, true);
+  let at = null;
+  card.addEventListener('touchstart', e => { at = e.touches.length === 1 && !e.target.closest('input,textarea,table,pre,.katex-display') ? e.touches[0] : null; }, { passive: true });
+  card.addEventListener('touchend', e => {
+    if (!at) return; const x = e.changedTouches[0].clientX - at.clientX, y = e.changedTouches[0].clientY - at.clientY; at = null;
+    if (Math.abs(x) < 70 || Math.abs(x) < 2 * Math.abs(y)) return;
+    const p = getDeckProgress(state.activeDeckId);
+    if (x > 0) G('prev-btn').click(); else if (p.loop || p.currentIdx < p.order.length - 1) G('next-btn').click();
+  }, { passive: true });
 })();
