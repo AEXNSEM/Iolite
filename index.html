@@ -3056,7 +3056,7 @@ window.libRender = render;
       const E = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0, hash = null, openPg = 0, showOrig = false, pdfRec = false, lastRefKey = '';
       const lr = $('lr-overlay'), askSheet = $('ask-sheet'), lrPagesEl = $('lr-pages');
-      let lrOn = false, lrZoom = 1, lrView = 'single', lrPageEls = new Map(), lrDomKey = '', lrOver = new Map(), lrScrollT = 0, lrPinch = null, lrTouch = null;
+      let lrOn = false, lrZoom = 1, lrView = 'single', lrPageEls = new Map(), lrDomKey = '', lrOver = new Map(), lrScrollT = 0, lrScrollRaf = 0, lrPinch = null, lrTouch = null;
       let askOpen = false, askKey = '', askHist = [], askBusy = false, askErr = '', askRetry = '', askCtx = null, askCtl = null;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       const pdfOpt = () => { const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : ''; return B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {}; };
@@ -3104,7 +3104,7 @@ window.libRender = render;
         renderRef();
       }
       function closeAsk(clear) { askOpen = false; askSheet.classList.add('hidden'); if (askCtl) { try { askCtl.abort(); } catch (e) {} askCtl = null; } if (clear) { askKey = ''; askHist = []; askCtx = null; askBusy = false; askErr = ''; askRetry = ''; } }
-      function closeLr(noFocus) { if (lrOn) { lrOn = false; lr.classList.add('hidden'); document.body.classList.remove('lr-open'); clearTimeout(lrScrollT); lrClearAll(); lrPagesEl.innerHTML = ''; lrDomKey = ''; lrPinch = null; lrTouch = null; saveLastPage(hash, pg); } if (!noFocus) { const b = $('lv-full'); if (b && !el.classList.contains('hidden')) b.focus(); } }
+      function closeLr(noFocus) { if (lrOn) { lrOn = false; lr.classList.add('hidden'); document.body.classList.remove('lr-open'); clearTimeout(lrScrollT); if (lrScrollRaf) { cancelAnimationFrame(lrScrollRaf); lrScrollRaf = 0; } lrClearAll(); lrPagesEl.innerHTML = ''; lrDomKey = ''; lrPinch = null; lrTouch = null; saveLastPage(hash, pg); } if (!noFocus) { const b = $('lv-full'); if (b && !el.classList.contains('hidden')) b.focus(); } }
       function reset() { tok++; dr++; if (task) { try { task.cancel(); } catch (e) {} task = null; } if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } cur = null; pages = null; showOrig = false; pdfRec = false; lastRefKey = ''; closeLr(true); closeAsk(true); if (window.ioliteLearn) window.ioliteLearn.reset(); }
       function list() { reset(); $('ld-list').classList.remove('hidden'); $('ld-view').classList.add('hidden'); $('lv-back').classList.add('hidden'); $('ld-title').textContent = 'Library'; }
       function fmtAsk(t) { return formatMathText(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
@@ -3123,7 +3123,9 @@ window.libRender = render;
       function lrClearPage(p) {
         const ent = lrPageEls.get(p); if (!ent) return;
         if (ent.task) { const o = ent.task; ent.task = null; try { o.cancel(); } catch (e) {} }
-        ent.tok = (ent.tok || 0) + 1; ent.key = ''; ent.inner.innerHTML = '';
+        ent.tok = (ent.tok || 0) + 1; ent.key = '';
+        if (lrView === 'scroll' && ent.el.offsetHeight) ent.el.style.minHeight = ent.el.offsetHeight + 'px';
+        ent.inner.innerHTML = '';
       }
       function lrClearAll() { lrPageEls.forEach(ent => lrClearPage(ent.p)); lrPageEls.clear(); }
       function lrBuildDom() {
@@ -3160,13 +3162,14 @@ window.libRender = render;
       }
       function lrOnScroll() {
         if (!lrOn || lrView === 'single') return;
+        if (!lrScrollRaf) lrScrollRaf = requestAnimationFrame(() => { lrScrollRaf = 0; if (lrOn && cur) lrUpdateVisible(); });
         clearTimeout(lrScrollT);
         lrScrollT = setTimeout(() => {
           if (!lrOn || !cur) return;
           const p = lrCurrentFromScroll();
           if (p !== pg) { pg = p; saveLastPage(hash, pg); markRead(hash, pg); lrUpdateChrome(); }
           lrUpdateVisible();
-        }, 50);
+        }, 140);
       }
       async function lrFillText(ent, p, tok) {
         let text = '';
@@ -3218,9 +3221,12 @@ window.libRender = render;
         const near = new Set();
         if (lrView === 'single') near.add(pg);
         else if (lrView === 'scroll') {
-          const br = lrPagesEl.getBoundingClientRect(), top = br.top - br.height * .5, bot = br.bottom + br.height * .5;
-          for (const [p, ent] of lrPageEls) { const r = ent.el.getBoundingClientRect(); if (r.bottom >= top && r.top <= bot) near.add(p); }
-          near.add(pg); if (pg > 1) near.add(pg - 1); if (pg < n) near.add(pg + 1);
+          const br = lrPagesEl.getBoundingClientRect(); let lo = 0, hi = 0;
+          for (const [p, ent] of lrPageEls) { const r = ent.el.getBoundingClientRect(); if (r.bottom >= br.top && r.top <= br.bottom) { if (!lo || p < lo) lo = p; if (p > hi) hi = p; } }
+          if (!lo) lo = hi = pg;
+          const a = Math.max(1, lo - 4), z = Math.min(n, hi + 4);
+          for (let p = a; p <= z; p++) near.add(p);
+          near.add(pg);
         } else { near.add(pg); if (pg > 1) near.add(pg - 1); if (pg < n) near.add(pg + 1); }
         for (const p of near) lrRenderPage(p);
         for (const [p, ent] of lrPageEls) if (!near.has(p) && (ent.key || ent.task)) lrClearPage(p);
@@ -5139,6 +5145,9 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 #lr-overlay.wide #lr-pages .lr-pg{padding-inline:10%}
 #lr-overlay[data-surf=sepia] #lr-body{background:#f4ecd8}#lr-overlay[data-surf=sepia] .lr-pg-in :not(canvas,img){color:#433422!important;background:none!important}
 #lr-overlay[data-surf=dim] #lr-body{background:#1c1e22}#lr-overlay[data-surf=black] #lr-body{background:#000}
+#lr-pages.mode-scroll .lr-pg{position:relative}
+#lr-pages.mode-scroll .lr-pg+.lr-pg{margin-top:2.75rem}
+#lr-pages.mode-scroll .lr-pg+.lr-pg::before{content:"p. " attr(data-p);position:absolute;top:-1.9rem;left:0;right:0;text-align:center;font:500 .72rem/1 'Inter',system-ui,sans-serif;letter-spacing:.06em;opacity:.38;pointer-events:none}
 </style>
 <script>
 (function () {
