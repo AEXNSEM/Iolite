@@ -2106,7 +2106,7 @@ body.lr-open{overflow:hidden}
       const onHome = !$('home-view').classList.contains('hidden'), onFlash = !$('flash-view').classList.contains('hidden'), onLib = !$('lib-view').classList.contains('hidden'), onQb = !$('qb-view').classList.contains('hidden'), onTutor = !$('tutor-view').classList.contains('hidden');
       document.querySelectorAll('#app-nav [data-nav]').forEach(b => b.classList.toggle('active', (b.dataset.nav === 'home' && onHome) || (b.dataset.nav === 'quiz' && !onHome && !onFlash && !onLib && !onQb && !onTutor) || (b.dataset.nav === 'flash' && onFlash) || (b.dataset.nav === 'library' && onLib) || (b.dataset.nav === 'tutor' && onTutor) || (b.dataset.nav === 'qbank' && onQb)));
       $('nav-decks').innerHTML = state.decks.filter(d => !d.hidden).map(d => { const s = deckStats(d), pct = s.total ? Math.round(s.a / s.total * 100) : 0;
-        return `<button data-deck="${escapeHtml(d.id)}" class="nav-item ${d.id === state.activeDeckId && !onHome ? 'active' : ''}" style="font-size:.8rem"><span class="truncate flex-1 text-left">${escapeHtml(d.name)}</span>${needsAttention(d) ? '<span title="Needs attention — see Import report" class="text-amber-300 text-xs">⚠</span>' : ''}<span class="text-[10px] text-slate-500">${pct}%</span></button>`; }).join('');
+        return `<button data-deck="${escapeHtml(d.id)}" class="nav-item ${d.id === state.activeDeckId && !onHome ? 'active' : ''}" style="font-size:.8rem"><span class="truncate flex-1 text-left">${escapeHtml(d.name)}</span>${needsAttention(d) ? '<span title="Needs attention — see Import report" class="text-amber-300 text-xs">⚠</span>' : ''}</button>`; }).join('');
       const bad = state.decks.filter(needsAttention).length, bd = $('nav-report-badge');
       bd.textContent = bad || ''; bd.classList.toggle('hidden', !bad);
       const ab = $('lib-actionbar'); if (ab && !onLib) { ab.classList.add('hidden'); document.body.classList.remove('lib-actions'); }
@@ -4638,7 +4638,8 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   function lsOnly() { return ls('iolite_ai_only') === '1'; }
   function say(t) { var m = G('tutor-msg'); if (m) m.textContent = t || ''; }
   function sayErr(e) { say((e && e.message) || String(e || 'Chat storage is unavailable.')); }
-  function listVisible() { var b = G('tutor-list'); return !!b && !b.classList.contains('hidden'); }
+  function listVisible() { return !!G('tutor-list'); }
+  window.ioLoadChats = loadList;
   function draft(opt) {
     opt = opt || {};
     return { id: newId(), title: mkTitle(opt.title || ''), created: now(), updated: now(), hashes: [], only: opt.only !== undefined ? !!opt.only : lsOnly(), context: String(opt.context || ''), msgs: [] };
@@ -4862,11 +4863,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     render();
   }
   function toggleList() {
-    var box = G('tutor-list'); if (!box) return;
-    var show = box.classList.contains('hidden');
-    box.classList.toggle('hidden', !show);
-    var b = G('tutor-chats-btn'); if (b) b.setAttribute('aria-expanded', show ? 'true' : 'false');
-    if (show) loadList();
+    ioNavPane(1); setNav(true);
   }
 
   function start(o) {
@@ -4934,7 +4931,6 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
   document.addEventListener('click', function (e) {
     if (!e.target.isConnected) return;
     if (!e.target.closest('#tutor-plus,#tutor-att')) shut();
-    var l = G('tutor-list'); if (!l.classList.contains('hidden') && !e.target.closest('#tutor-list,#tutor-chats-btn,.modal,[role=dialog]')) toggleList();
   });
   var nb = G('tutor-new'); if (nb) nb.onclick = newChat;
   var onlyEl = G('tutor-only'); if (onlyEl) onlyEl.onchange = function () { changeCur(function (c) { c.only = onlyEl.checked; }); };
@@ -5196,6 +5192,140 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
   new MutationObserver(() => { if (lr.classList.contains('hidden')) G('lr-dw').classList.add('hidden'); }).observe(lr, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
+<style id="p10b-css">
+#app-nav{background:rgb(var(--c-nav))!important}
+#app-nav .wordmark+div{display:none}
+#sb-tabs{display:flex;justify-content:center;align-items:center;gap:.25rem;padding:.35rem;flex:none}
+#sb-tabs button{height:2rem;min-width:2rem;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:inherit;cursor:pointer}
+#sb-tabs span{width:.5rem;height:.5rem;border-radius:99px;background:currentColor;opacity:.4;font:500 0/1 'Inter',system-ui,sans-serif}
+#sb-tabs [aria-pressed=true] span{width:auto;height:auto;opacity:1;font-size:.8rem;padding:.4rem .9rem;background:rgb(var(--ac,99 102 241)/.25)}
+#sb-body{flex:1 1 auto;min-height:0;overflow:hidden}
+#sb-track{display:flex;width:200%;height:100%;transition:transform .25s ease}
+.sb-pane{width:50%;overflow-y:auto;overscroll-behavior:contain}
+.sb-pane::after{content:"";display:block;position:sticky;bottom:0;height:2.25rem;margin-top:-2.25rem;pointer-events:none;background:linear-gradient(to top,rgb(var(--c-nav)),transparent)}
+#app-nav #nav-decks{overflow:visible;padding-bottom:2.5rem}
+#app-nav .nav-item{min-height:2.75rem}
+#app-nav #tutor-list{display:block;position:static;width:auto;border:0;box-shadow:none;background:none;padding:0 .75rem 2.5rem;overflow:visible}
+#sb-foot{display:flex;align-items:center;gap:.25rem;flex:none;position:relative;border:0!important}
+#sb-foot #nav-acct{flex:1;min-width:0;font-size:.8rem;gap:.5rem}#app-nav #nav-acct #nav-av{display:flex!important}
+#sb-gear{position:relative;width:2.75rem;height:2.75rem;flex:none;background:none;border:0;color:inherit;font-size:1.2rem;cursor:pointer}
+#sb-gear.dot::after{content:"";position:absolute;top:.55rem;right:.55rem;width:.5rem;height:.5rem;border-radius:50%;background:#fbbf24}
+#sb-menu{position:absolute;right:.5rem;bottom:calc(100% + .25rem);width:13rem;padding:.35rem;border-radius:1rem;background:rgb(var(--c-card));border:1px solid rgb(var(--c-border));z-index:5}
+#sb-menu.hidden{display:none}
+#app-nav #sb-menu .nav-item{justify-content:flex-start;padding:.5rem .7rem;gap:.6rem;width:100%}
+#app-nav #sb-menu .nav-item>span{display:inline!important}
+#app-nav #sb-menu #nav-report-badge.hidden{display:none!important}
+#app-nav #sb-search{position:absolute;top:.5rem;right:2.75rem;padding:.375rem;background:none;border:0;color:inherit;cursor:pointer}
+#sb-find{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:flex-start;padding:calc(1rem + env(safe-area-inset-top)) .75rem}
+#sb-find>div{width:min(100%,36rem);max-height:80vh;display:flex;flex-direction:column;border-radius:1rem;background:rgb(var(--c-card));border:1px solid rgb(var(--c-border));overflow:hidden}
+#sb-find input{flex:none;background:none;border:0;outline:0;color:inherit;padding:.9rem 1rem;font:400 1rem 'Inter',system-ui,sans-serif}
+#sb-res{overflow-y:auto;padding:0 .5rem .5rem;font:400 .9rem 'Inter',system-ui,sans-serif}
+#sb-res small{display:block;opacity:.6;padding:.6rem .5rem .2rem}
+#sb-res button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:.6rem .5rem;border-radius:.5rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+#sb-res button:hover{background:rgb(var(--ac,99 102 241)/.15)}
+#app-nav .nav-sec-m{display:none!important}
+#app-nav #tutor-list button:not([data-chat]){border:0;background:none;font-size:0!important;padding:.5rem;min-width:2.25rem}
+#app-nav #tutor-list button:not([data-chat])::after{content:"×";font-size:1.1rem;opacity:.5}
+@media(max-width:1023px){#app-nav{inset:0 auto calc(4rem + env(safe-area-inset-bottom)) 0!important;width:min(85vw,20rem)!important;max-height:none!important;border-top:0;border-radius:0 1.15rem 1.15rem 0;overflow:hidden;transform:translateX(-105%)!important}}
+@media(min-width:1024px){body.nav-open{padding-left:clamp(15rem,18vw,18rem)!important}body.nav-open #app-nav{width:clamp(15rem,18vw,18rem)!important}
+body:not(.nav-open) #app-nav>#sb-body{height:auto;margin:0;border:0;font-size:inherit;overflow-y:auto}
+body:not(.nav-open) #app-nav :is(#sb-tabs,#sb-search){display:none}
+body:not(.nav-open) #sb-track{transform:none!important}
+body:not(.nav-open) .sb-pane+.sb-pane{display:none}
+body:not(.nav-open) .sb-pane::after{display:none}
+body:not(.nav-open) #sb-foot{flex-direction:column}
+body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
+@media(prefers-reduced-motion:reduce){#sb-track{transition:none}}
+</style>
+<script id="p10b-js">
+(function () {
+  const G = i => document.getElementById(i), nav = G('app-nav'), decks = G('nav-decks'), list = G('tutor-list');
+  const el = (tag, id, html) => { const e = document.createElement(tag); if (id) e.id = id; if (html) e.innerHTML = html; return e; };
+  const q = k => nav.querySelector('[data-nav="' + k + '"]');
+  const phone = () => { if (innerWidth < 1024) setNav(false); };
+  const head = nav.firstElementChild, items = head.nextElementSibling, foot = nav.lastElementChild;
+  const tabs = el('div', 'sb-tabs', ['Decks', 'Chats'].map((n, i) => '<button type="button" data-p="' + i + '" aria-label="' + n + '"><span>' + n + '</span></button>').join(''));
+  const body = el('div', 'sb-body'), track = el('div', 'sb-track'), a = el('div'), b = el('div');
+  a.className = b.className = 'sb-pane';
+  const fresh = el('button', '', '<span class="flex-1 text-left">+ New chat</span>'); fresh.type = 'button'; fresh.className = 'nav-item';
+  const freshBox = el('div'); freshBox.className = 'p-3'; freshBox.append(fresh);
+  items.prepend(q('import'));
+  a.append(items, decks.previousElementSibling, decks);
+  list.classList.remove('hidden');
+  b.append(freshBox, list);
+  track.append(a, b); body.append(track); head.after(tabs, body);
+
+  window.ioNavPane = i => {
+    track.style.transform = 'translateX(' + (i ? -50 : 0) + '%)';
+    [a, b].forEach((p, k) => p.inert = k !== i);
+    tabs.querySelectorAll('button').forEach((t, k) => t.setAttribute('aria-pressed', k === i));
+    if (i && window.ioLoadChats) ioLoadChats();
+  };
+  tabs.onclick = e => { const t = e.target.closest('[data-p]'); if (t) ioNavPane(+t.dataset.p); };
+  ioNavPane(0);
+  fresh.onclick = () => { q('tutor').click(); G('tutor-new').click(); phone(); };
+  list.addEventListener('click', e => { if (!e.target.closest('[data-chat]')) return; if (G('tutor-view').classList.contains('hidden')) q('tutor').click(); phone(); }, true);
+
+  const acct = G('nav-acct'), gear = el('button', 'sb-gear', '⚙'), menu = el('div', 'sb-menu');
+  gear.type = 'button'; gear.setAttribute('aria-label', 'More options'); gear.setAttribute('aria-expanded', 'false');
+  menu.className = 'hidden';
+  ['progress', 'report', 'settings', 'help'].forEach(k => menu.append(q(k)));
+  menu.querySelector('[data-nav="help"]').classList.add('kbd-only');
+  const out = el('button', '', '<span>Sign out</span>'); out.type = 'button'; out.className = 'nav-item'; menu.append(out);
+  out.onclick = () => G('sp-signout').click();
+  foot.id = 'sb-foot'; foot.prepend(acct); foot.append(gear, menu);
+  const shut = () => { menu.classList.add('hidden'); gear.setAttribute('aria-expanded', 'false'); };
+  gear.onclick = () => { out.style.display = window.ioliteUser ? '' : 'none'; const h = menu.classList.toggle('hidden'); gear.setAttribute('aria-expanded', !h); };
+  menu.addEventListener('click', shut);
+  document.addEventListener('click', e => { if (!e.target.closest('#sb-menu,#sb-gear')) shut(); });
+
+  const who = () => { const s = acct.querySelector('span.flex-1'), u = window.ioliteUser, t = (u && u.displayName) || 'Account & sync'; if (s.textContent !== t) s.textContent = t; };
+  new MutationObserver(who).observe(G('nav-av'), { childList: true }); addEventListener('iolite-auth', who); who();
+
+  const sigs = () => state.decks.filter(needsAttention).map(d => { const r = deckReport(d); return [d.id, +!!r.ungraded, r.gaps.length, r.skipped.length, +!!r.dup].join(':'); });
+  const seen = () => { try { return JSON.parse(localStorage.getItem('iolite_report_seen')) || []; } catch (e) { return []; } };
+  const dot = () => { const s = seen(); gear.classList.toggle('dot', sigs().some(x => !s.includes(x))); };
+  new MutationObserver(dot).observe(G('nav-report-badge'), { childList: true, attributes: true }); dot();
+  new MutationObserver(() => { if (G('report-modal').classList.contains('hidden')) return; try { localStorage.setItem('iolite_report_seen', JSON.stringify(sigs())); } catch (e) {} dot(); }).observe(G('report-modal'), { attributes: true, attributeFilter: ['class'] });
+
+  const sb = el('button', 'sb-search', '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M20 20l-4-4"/></svg>');
+  sb.type = 'button'; sb.setAttribute('aria-label', 'Search everything'); G('nav-close-btn').before(sb);
+  function libFind(text) {
+    q('library').click();
+    if (G('lib-q-row').classList.contains('hidden')) G('lib-find').click();
+    G('lib-q').value = text; G('lib-q').dispatchEvent(new Event('input'));
+  }
+  sb.onclick = async () => {
+    phone();
+    const box = el('div', 'sb-find', '<div role="dialog" aria-label="Search everything"><input type="search" placeholder="Search chats, decks, files, settings" aria-label="Search everything"><div id="sb-res"></div></div>');
+    document.body.append(box);
+    const input = box.querySelector('input'), res = box.querySelector('#sb-res');
+    box.onclick = e => { if (e.target === box) box.remove(); };
+    input.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') box.remove(); };
+    input.focus();
+    let chats = [], files = [];
+    const draw = () => {
+      const t = input.value.trim().toLowerCase(), has = s => String(s || '').toLowerCase().includes(t);
+      res.textContent = '';
+      if (!t) return;
+      const group = (title, rows) => {
+        if (!rows.length) return;
+        res.append(Object.assign(el('small'), { textContent: title }));
+        rows.slice(0, 6).forEach(([label, go]) => { const r = el('button'); r.type = 'button'; r.textContent = label; r.onclick = () => { box.remove(); go(); }; res.append(r); });
+      };
+      group('Chats', chats.filter(c => has(c.title) || (c.msgs || []).some(m => has(m.show === undefined ? m.text : m.show))).map(c => [c.title || 'Chat', () => { q('tutor').click(); ioliteTutor.open(c.id).then(() => showTutor()); }]));
+      group('Decks', state.decks.filter(d => !d.hidden && (has(d.name) || d.questions.some(x => has(x.question)))).map(d => [d.name, () => { const r = decks.querySelector('[data-deck="' + CSS.escape(d.id) + '"]'); if (r) r.click(); }]));
+      group('Library files', files.filter(f => has(f.name)).map(f => [ioTitle(f.name), () => libFind(f.name)]));
+      group('Tabs', ['home', 'quiz', 'library', 'tutor', 'flash', 'qbank', 'progress', 'report', 'import', 'settings'].map(q).filter(n => has(n.dataset.tip)).map(n => [n.dataset.tip, () => n.click()]));
+      group('Settings', [...document.querySelectorAll('.sp-row[data-t]')].filter(r => has(r.dataset.t)).map(r => [r.dataset.t, () => { openSettings(); r.click(); }]));
+      group('Pages', [['Search inside files for “' + input.value.trim() + '”', () => libFind(input.value.trim())]]);
+    };
+    input.oninput = draw;
+    try { [chats, files] = await Promise.all([ioliteStore.listChats(), ioliteStore.listFiles()]); } catch (e) {}
+    draw();
+  };
+})();
+</script>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
 (function () {
@@ -5209,7 +5339,6 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
     else if (v) { const i = trail.indexOf(v); if (i < 0) trail.push(v); else trail.length = i + 1; }
     trail.forEach((_, i) => out.push(() => VIEWS.find(x => x[0] === (trail[i - 1] || 'home'))[2]()));
     if (open('qb-view') && open('qb-bundle')) out.push(() => window.qbSubjects());
-    if (open('tutor-view') && open('tutor-list')) out.push(() => { const l = document.getElementById('tutor-list'); if (l) l.classList.add('hidden'); const b = document.getElementById('tutor-chats-btn'); if (b) b.setAttribute('aria-expanded', 'false'); });
     if (open('tutor-view') && open('tutor-att')) out.push(() => click('#tutor-plus'));
     if (open('lib-drawer')) { out.push(() => libToggle(false)); if (fromList && open('ld-view')) out.push(() => click('#lv-back')); } else fromList = false;
     if (open('lr-overlay')) out.push(() => click('#lr-close'));
@@ -5224,6 +5353,7 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
     if (document.body.classList.contains('why-open')) out.push(() => click('#why-x'));
     if (open('lib-view') && document.body.classList.contains('lib-selecting')) out.push(() => click('#lib-actionbar [data-bar="cancel"]'));
     if (document.body.classList.contains('nav-open') && window.innerWidth < 1024) out.push(() => setNav(false));
+    ['sb-menu', 'sb-find'].forEach(id => { if (open(id)) out.push(() => { const e = document.getElementById(id); if (id === 'sb-find') e.remove(); else e.classList.add('hidden'); }); });
     ['upload-modal', 'dash-modal', 'help-modal', 'key-modal', 'report-modal', 'settings-modal', 'deck-edit-modal'].forEach(id => { if (open(id)) out.push(() => closeM(id)); });
     if (open('qi-pick')) out.push(() => click('#qp-close'));
     if (document.querySelector('[role="dialog"][aria-label="Topics"]')) out.push(() => { const b = document.querySelector('[role="dialog"][aria-label="Topics"] button'); if (b) b.click(); });
