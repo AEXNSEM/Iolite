@@ -3057,7 +3057,7 @@ window.libRender = render;
       const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0, hash = null, openPg = 0, showOrig = false, pdfRec = false, lastRefKey = '';
       const lr = $('lr-overlay'), askSheet = $('ask-sheet'), lrPagesEl = $('lr-pages');
       let lrOn = false, lrZoom = 1, lrView = 'single', lrPageEls = new Map(), lrDomKey = '', lrOver = new Map(), lrScrollT = 0, lrPinch = null, lrTouch = null;
-      let askOpen = false, askKey = '', askHist = [], askBusy = false, askErr = '', askRetry = '', askCtx = null;
+      let askOpen = false, askKey = '', askHist = [], askBusy = false, askErr = '', askRetry = '', askCtx = null, askCtl = null;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       const pdfOpt = () => { const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : ''; return B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {}; };
       function shortName(n) { const s = String(n || ''); return s.length > 40 ? s.slice(0, 39) + '…' : s; }
@@ -3103,7 +3103,7 @@ window.libRender = render;
         const lmp = $('lm-panel'); if (lmp) lmp.classList.toggle('hidden', !(cur && !im));
         renderRef();
       }
-      function closeAsk(clear) { askOpen = false; askSheet.classList.add('hidden'); if (clear) { askKey = ''; askHist = []; askCtx = null; askBusy = false; askErr = ''; askRetry = ''; } }
+      function closeAsk(clear) { askOpen = false; askSheet.classList.add('hidden'); if (askCtl) { try { askCtl.abort(); } catch (e) {} askCtl = null; } if (clear) { askKey = ''; askHist = []; askCtx = null; askBusy = false; askErr = ''; askRetry = ''; } }
       function closeLr(noFocus) { if (lrOn) { lrOn = false; lr.classList.add('hidden'); document.body.classList.remove('lr-open'); clearTimeout(lrScrollT); lrClearAll(); lrPagesEl.innerHTML = ''; lrDomKey = ''; lrPinch = null; lrTouch = null; saveLastPage(hash, pg); } if (!noFocus) { const b = $('lv-full'); if (b && !el.classList.contains('hidden')) b.focus(); } }
       function reset() { tok++; dr++; if (task) { try { task.cancel(); } catch (e) {} task = null; } if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } cur = null; pages = null; showOrig = false; pdfRec = false; lastRefKey = ''; closeLr(true); closeAsk(true); if (window.ioliteLearn) window.ioliteLearn.reset(); }
       function list() { reset(); $('ld-list').classList.remove('hidden'); $('ld-view').classList.add('hidden'); $('lv-back').classList.add('hidden'); $('ld-title').textContent = 'Library'; }
@@ -3286,9 +3286,10 @@ window.libRender = render;
         if (lrOn && cur) { askCtx = { hash: hash, pg: pg, name: cur.name || '', cite: String(cur.name || '') + ' · p. ' + pg }; $('ask-cite').textContent = askCtx.cite; }
         let key = ''; try { key = localStorage.getItem('iolite_gemini_key') || ''; } catch (e) {}
         if (!key) { renderAsk(); return; }
-        askBusy = true; askErr = ''; askRetry = ''; renderAsk();
+        askBusy = true; askErr = ''; askRetry = ''; const ctl = askCtl = new AbortController(); renderAsk();
         const page = await askPageData();
-        if (!page) { askBusy = false; askErr = 'This page has no text or image to send.'; renderAsk(); return; }
+        if (askCtl !== ctl) return;
+        if (!page) { askCtl = null; askBusy = false; askErr = 'This page has no text or image to send.'; renderAsk(); return; }
         const first = !askHist.length, cite = askCtx.cite;
         const imgNote = page.image ? (page.text ? '\nThe page image is attached because this page has figures.' : '\nNo text was extracted from this page. Use the attached page image.') : '';
         const apiText = page.text ? 'Source: ' + cite + '\nCurrent page text:\n' + page.text.slice(0, 16000) + (page.text.length > 16000 ? '\n[Text truncated.]' : '') + imgNote + '\n\nStudent asks: ' + userText : 'Source: ' + cite + imgNote + '\n\nStudent asks: ' + userText;
@@ -3297,11 +3298,15 @@ window.libRender = render;
         const sys = 'You are a friendly tutor helping a student read "' + askCtx.name + '". Answer from the supplied page text or image when it applies. Always cite the source as "' + cite + '" when you use the page. If the page does not cover the question, say so briefly and answer from general knowledge. Be concise and clear. Write plain text with no markdown headings. Use Unicode subscripts and superscripts where useful.';
         try {
           let model = 'gemini-flash-latest'; try { model = localStorage.getItem('iolite_gemini_model') || model; } catch (e) {}
-          let t = await window.gemGen({ kind: 'explain', contents: askHist.map(m => { const parts = [{ text: m.text }]; if (m.image) parts.push({ inline_data: { mime_type: m.image.mime, data: m.image.data } }); return { role: m.role, parts: parts }; }), system: sys, temp: .3, json: false });
-          if (!t) throw new Error('Gemini sent an empty reply. Try again.');
-          if (!t.includes(cite)) t = cite + '\n' + t;
-          askHist.push({ role: 'model', text: t }); ioOk('ask');
-        } catch (e) { askHist.pop(); askErr = (e && e.message) ? e.message : 'Could not reach Gemini.'; askRetry = userText; ioFail('ask', askErr); }
+          let t = await window.gemGen({ kind: 'explain', signal: ctl.signal, contents: askHist.map(m => { const parts = [{ text: m.text }]; if (m.image) parts.push({ inline_data: { mime_type: m.image.mime, data: m.image.data } }); return { role: m.role, parts: parts }; }), system: sys, temp: .3, json: false });
+          if (ctl.signal.aborted) { askHist.pop(); }
+          else {
+            if (!t) throw new Error('Gemini sent an empty reply. Try again.');
+            if (!t.includes(cite)) t = cite + '\n' + t;
+            askHist.push({ role: 'model', text: t }); ioOk('ask');
+          }
+        } catch (e) { askHist.pop(); if (!ctl.signal.aborted) { askErr = (e && e.message) ? e.message : 'Could not reach Gemini.'; askRetry = userText; ioFail('ask', askErr); } }
+        if (askCtl === ctl) askCtl = null;
         askBusy = false; renderAsk();
       }
       function renderAsk() {
@@ -3317,12 +3322,17 @@ window.libRender = render;
         if (!askHist.length && !askBusy && !askErr) html += '<div class="ai-msg">Ask a question about this page. Nothing is sent until you press Ask.</div>';
         askHist.forEach(m => { if (m.role === 'user') html += '<div class="ai-msg me">' + E(m.show === undefined ? m.text : m.show) + '</div>'; else html += '<div class="ai-msg">' + fmtAsk(m.text) + '</div>'; });
         html += '</div>';
-        if (askBusy) html += '<div class="ai-msg" style="color:#a5b4fc">Thinking…</div>';
+        if (askBusy) html += '<div class="tm-dots" role="status" aria-label="Thinking"><i></i><i></i><i></i></div>';
         if (askErr) html += '<div class="ai-msg ai-err">' + E(ioNote('ask') || (askRetry ? '' : askErr)) + ' <button type="button" class="ai-link" id="ask-retry">Retry</button></div>';
-        html += '<form class="ai-form" id="ask-form"><input id="ask-q" autocomplete="off" placeholder="Ask about this page…" aria-label="Ask about this page"><button type="submit"' + (askBusy ? ' disabled' : '') + '>Ask</button></form></div>';
+        html += '<form class="ai-form" id="ask-form"><textarea id="ask-q" rows="1" autocomplete="off" placeholder="Ask about this page…" aria-label="Ask about this page"></textarea><button type="submit" id="ask-send" aria-label="' + (askBusy ? 'Stop' : 'Send') + '">' + (askBusy ? '■' : '↑') + '</button></form></div>';
         box.innerHTML = html;
-        const q = $('ask-q'); if (q) { q.value = val; if (had) q.focus(); }
-        $('ask-form').onsubmit = e => { e.preventDefault(); const t = q.value.trim(); if (!t || askBusy) return; q.value = ''; sendAsk(t); };
+        const q = $('ask-q');
+        const grow = () => { if (!q) return; q.style.height = 'auto'; if (q.scrollHeight) q.style.height = Math.min(q.scrollHeight, 144) + 'px'; };
+        if (q) {
+          q.value = val; grow(); if (had) q.focus(); q.oninput = grow;
+          q.onkeydown = e => { if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !window.matchMedia('(hover:hover) and (pointer:fine)').matches) return; e.preventDefault(); if (!askBusy) $('ask-form').requestSubmit(); };
+        }
+        $('ask-form').onsubmit = e => { e.preventDefault(); if (askBusy) { if (askCtl) askCtl.abort(); return; } const t = q ? q.value.trim() : ''; if (!t) return; q.value = ''; grow(); sendAsk(t); };
         if (!askBusy && askHist.some(m => m.role === 'model') && window.ioliteTutor) {
           const c = document.createElement('button'); c.type = 'button'; c.className = 'ai-link'; c.textContent = 'Continue in Tutor →';
           c.onclick = () => { ioliteTutor.start({ hashes: [askCtx.hash], only: false, title: askCtx.name, context: '', msgs: askHist.map(m => ({ role: m.role, text: m.text, show: m.show })) }); closeAsk(true); closeLr(true); libToggle(false); if (typeof showTutor === 'function') showTutor(); else { ['home-view', 'workspace', 'flash-view', 'lib-view', 'qb-view'].forEach(id => { const v = $(id); if (v) v.classList.add('hidden'); }); $('tutor-view').classList.remove('hidden'); if (typeof renderNav === 'function') renderNav(); } };
@@ -5427,6 +5437,12 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
 #ask-tabs{display:flex;gap:.35rem;margin:.35rem 0;flex-wrap:wrap}
 #ask-web form{display:flex;gap:.4rem}#ask-web input{flex:1;min-width:0;background:transparent;border:1px solid rgb(var(--c-border,46 52 98));border-radius:.6rem;padding:.5rem;color:inherit;font-size:1rem}
 #ask-web p{margin:.5rem 0;line-height:1.5}
+#ask-form{align-items:flex-end;background:rgb(var(--c-card));border:1px solid rgb(var(--c-border));border-radius:24px;padding:.3rem .3rem .3rem .6rem}
+#ask-form:focus-within{border-color:rgb(var(--ac,99 102 241));box-shadow:0 0 0 1px rgb(var(--ac,99 102 241))}
+#ask-form #ask-q{flex:1 1 8rem;min-width:0;max-height:9rem;resize:none;border:0;outline:0;background:none;color:inherit;font:400 .9rem/1.4 'Inter',system-ui,sans-serif;padding:.45rem .3rem;overflow-y:auto;border-radius:0}
+#ask-form #ask-send{background:rgb(var(--ac,99 102 241));color:#fff;border:0;border-radius:50%;width:2.3rem;height:2.3rem;flex:none;padding:0;font-size:1.1rem;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#ask-form #ask-send:disabled{opacity:.5}
+#ask-form+.tm-dots,#ask-panel-body .tm-dots{margin:.2rem 0}
 </style>
 <script id="p13-js">
 (function () {
@@ -5465,7 +5481,7 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
     sel = t.slice(0, 600); use.textContent = 'Use “' + sel.slice(0, 24) + (sel.length > 24 ? '…' : '') + '”'; use.hidden = false;
   });
   use.onclick = () => {
-    if (tab === 'ai') { const a = G('ask-q'); if (a) { a.value = 'Explain: “' + sel + '”'; a.focus(); } }
+    if (tab === 'ai') { const a = G('ask-q'); if (a) { a.value = 'Explain: “' + sel + '”'; a.focus(); a.dispatchEvent(new Event('input', { bubbles: true })); } }
     else { inp.value = sel.slice(0, 80); search(); }
     use.hidden = true;
   };
