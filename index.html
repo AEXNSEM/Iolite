@@ -222,6 +222,7 @@ textarea.sp-in{resize:vertical;min-height:7rem;font-family:var(--font-body)}
  #bottom-nav button.on{color:#c7d2fe;background:rgba(99,102,241,.16);box-shadow:0 0 16px rgba(99,102,241,.3)}
  #app-nav{display:flex!important;inset:auto 0 calc(4rem + env(safe-area-inset-bottom)) 0!important;width:auto!important;max-height:min(72vh,34rem);overflow-y:auto;border-right:0;border-top:1px solid #2b3160;border-radius:1.15rem 1.15rem 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.65);z-index:37!important;transform:translateY(110%)!important;visibility:hidden;pointer-events:none;transition:transform .25s ease,visibility .25s ease}
  body.nav-open #app-nav{transform:none!important;visibility:visible;pointer-events:auto}
+ #app-nav{padding-bottom:16px}#app-nav>*{flex-shrink:0}#app-nav>#nav-decks{flex:none;overflow:visible}
  #nav-backdrop{z-index:34!important}
  #lib-drawer{z-index:37!important}
  #lib-view{min-width:0;padding-left:.75rem!important;padding-right:.75rem!important}
@@ -4944,7 +4945,7 @@ header{border-bottom-width:0!important}
   const hh = () => document.documentElement.style.setProperty('--hh', (h.offsetHeight || 80) + 'px'); hh(); new ResizeObserver(hh).observe(h);
   const th = G('tutor-thread'), L = ['What are we studying today', 'Ready when you are', 'What should we work through', 'Good to see you'];
   let n = Math.floor(Math.random() * L.length);
-  const greet = () => { const out = G('sp-signout'), nm = (localStorage.getItem('iolite_name') || (out && !out.disabled ? G('sp-name').textContent : '')).trim().split(/[\s@]/)[0]; th.dataset.greet = L[n++ % L.length] + (nm ? ', ' + nm : '') + '?'; };
+  const greet = () => { const out = G('sp-signout'), nm = (localStorage.getItem('iolite_name') || (out && !out.disabled ? G('sp-name').textContent : '')).trim().split(/[\s@]/)[0]; const l = L[n++ % L.length]; th.dataset.greet = l + (nm ? ', ' + nm : '') + (l.startsWith('What') ? '?' : ''); };
   greet(); new MutationObserver(() => { if (!G('tutor-view').classList.contains('hidden')) greet(); }).observe(G('tutor-view'), { attributes: true, attributeFilter: ['class'] });
   // flashcards
   const bar = G('fl-src').parentElement, fold = document.createElement('details'); fold.id = 'fl-fold'; fold.open = true; fold.innerHTML = '<summary>Deck and generate</summary>'; bar.before(fold); fold.append(bar);
@@ -4965,6 +4966,20 @@ header{border-bottom-width:0!important}
   G('nav-import-btn').style.display = 'none';
 })();
 </script>
+<style id="rail-css">@media(min-width:1024px){
+body:not(.nav-open):not(.class-mode){padding-left:3.5rem}
+body:not(.nav-open) #app-nav{transform:none;width:3.5rem}
+body:not(.nav-open) #app-nav :is(.app-icon,.wordmark,.wordmark+div,.nav-item span,#nav-decks,.nav-sec-m,#nav-import-btn,.px-4){display:none!important}
+body:not(.nav-open) #app-nav>div{padding-left:.4rem!important;padding-right:.4rem!important}
+body:not(.nav-open) #app-nav>div:first-child>div{display:none}
+body:not(.nav-open) #app-nav #nav-close-btn{margin:0 auto!important;position:static!important;transform:none!important}
+body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;padding-right:0}
+#app-nav>div:last-child{margin-top:auto}
+#home-view,#lib-view{max-width:1440px!important;width:100%;margin-inline:auto}
+#home-decks{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important}
+#tutor-view{max-width:min(920px,92%)!important;width:100%;margin-inline:auto}
+}</style>
+<script>(function(){var d=document.getElementById('nav-decks');d.addEventListener('click',function(e){if(innerWidth>=1024&&e.target.closest('[data-deck]'))setNav(false)});document.addEventListener('click',function(e){if(innerWidth>=1024&&e.target.closest('#io-dlg [data-res],#io-dlg [data-go]'))setNav(false)});document.querySelectorAll('#app-nav .nav-item[data-nav]').forEach(function(b){b.title=b.dataset.tip||''})})()</script>
 <script src="session.js"></script>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
@@ -4985,7 +5000,7 @@ header{border-bottom-width:0!important}
     if (open('lr-overlay')) out.push(() => click('#lr-close'));
     if (open('ask-sheet')) out.push(() => click('#ask-close'));
     const np = document.getElementById('navigator-panel');
-    if (np && open('navigator-panel') && open('workspace') && getComputedStyle(np).position === 'fixed') out.push(() => click('#nav-sheet-close'));
+    if (np && open('navigator-panel') && open('workspace')) out.push(() => click('#nav-sheet-close'));
     const tb = open('workspace') && window.ioTopicsBack && window.ioTopicsBack();
     if (tb) { if (out.length) out[out.length - 1] = tb; else out.push(tb); }
     if (open('home-view') && document.querySelector('#home-decks [data-group-back]')) out.push(() => click('#home-decks [data-group-back]'));
@@ -4999,6 +5014,7 @@ header{border-bottom-width:0!important}
     if (rv) out.push(() => { if (confirm('Discard this import?')) { const b = [...rv.querySelectorAll('button')].find(x => x.textContent === 'Cancel'); if (b) b.click(); } });
     ['lv-zm', 'qi-zm'].forEach(id => { if (document.getElementById(id)) out.push(() => click('#' + id)); });
     if (open('confirm-modal')) out.push(() => click('#confirm-cancel-btn'));
+    if (document.getElementById('io-dlg')) out.push(() => document.getElementById('io-dlg').remove());
     return out;
   }
   function sync() {
