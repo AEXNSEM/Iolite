@@ -5291,7 +5291,7 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
   menu.className = 'hidden';
   ['progress', 'report', 'settings', 'help'].forEach(k => menu.append(q(k)));
   menu.querySelector('[data-nav="help"]').classList.add('kbd-only');
-  const out = el('button', '', '<span>Sign out</span>'); out.type = 'button'; out.className = 'nav-item'; menu.append(out);
+  const out = el('button', '', '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:inline-block;vertical-align:-3px"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Sign out</span>'); out.type = 'button'; out.className = 'nav-item'; menu.append(out);
   out.onclick = () => G('sp-signout').click();
   foot.id = 'sb-foot'; foot.prepend(acct); foot.append(gear, menu);
   const shut = () => { menu.classList.add('hidden'); gear.setAttribute('aria-expanded', 'false'); };
