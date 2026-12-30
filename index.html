@@ -745,7 +745,7 @@ body.lr-open{overflow:hidden}
           <div id="lm-msg" role="status" aria-live="polite" class="fl-sub"></div>
           <div id="lm-card" class="hidden"></div>
           <div id="lm-cands"></div>
-          <div style="margin-top:.5rem"><button id="lm-ai" class="fl-b" type="button" disabled>Explain with AI</button></div>
+          <div style="margin-top:.5rem"><button id="lm-ai" class="fl-b" type="button" disabled>Explain</button></div>
           <div id="lm-ai-out"></div>
           <div id="lm-links"><a id="lm-scholar" href="https://scholar.google.com/scholar" target="_blank" rel="noopener noreferrer">Search Google Scholar</a><a id="lm-wsearch" class="hidden" href="https://en.wikipedia.org/" target="_blank" rel="noopener noreferrer">Search Wikipedia</a></div>
         </div>
@@ -3109,6 +3109,7 @@ window.libRender = render;
         const isPdf = lrIsPdf(), pb = $('lr-page'); pb.classList.toggle('hidden', !isPdf);
         if (isPdf) { const show = lrShowImg(pg); pb.textContent = show ? 'Hide page' : 'Show page'; pb.setAttribute('aria-pressed', show ? 'true' : 'false'); }
         const sel = $('lr-mode'); if (sel && sel.value !== lrView) sel.value = lrView;
+        if (window.lrSync) window.lrSync(pg, n);
       }
       function lrClearPage(p) {
         const ent = lrPageEls.get(p); if (!ent) return;
@@ -3235,8 +3236,9 @@ window.libRender = render;
       function openLr() {
         if (!cur || lrOn) return;
         lrOn = true; lrZoom = 1; lrView = lrViewSaved(); lrOver.clear(); lrDomKey = ''; lrPagesEl.innerHTML = ''; lrPageEls.clear();
-        lr.classList.remove('hidden'); document.body.classList.add('lr-open'); lr.focus(); saveLastPage(hash, pg); markRead(hash, pg); paintLr(true);
+        lr.classList.remove('hidden', 'chrome'); document.body.classList.add('lr-open'); lr.focus(); saveLastPage(hash, pg); markRead(hash, pg); paintLr(true);
       }
+      window.lrGo = p => lrStep(lrClamp(p) - pg);
       function openAsk() {
         if (!cur) return;
         const k = (hash || '') + ':' + pg, cite = String(cur.name || '') + ' · p. ' + pg;
@@ -3357,7 +3359,8 @@ window.libRender = render;
         if (!bar) { bar = document.createElement('div'); bar.id = 'lv-match'; bar.setAttribute('role', 'navigation'); bar.setAttribute('aria-label', 'Matched pages'); bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5.25rem + env(safe-area-inset-bottom));z-index:60;gap:.3rem;align-items:center;max-width:calc(100vw - 1.5rem);overflow-x:auto;padding:.35rem .5rem;border-radius:999px;border:1px solid rgb(var(--ac,99 102 241));background:rgb(var(--c-card));white-space:nowrap'; $('ld-view').append(bar); }
         bar.style.display = matches.length > 1 ? 'flex' : 'none';
         const btn = (label, to, name) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fl-b' + (to === pg ? ' pri' : ''); b.textContent = label; b.disabled = !to; b.style.cssText = 'flex:none;min-height:2rem;padding:.25rem .6rem;font-size:.75rem;border-radius:999px'; if (name) b.setAttribute('aria-label', name); b.onclick = () => { pg = to; draw(); }; return b; };
-        bar.replaceChildren(Object.assign(document.createElement('span'), { className: 'fl-sub', textContent: 'Matched:' }), btn('‹', [...matches].reverse().find(n => n < pg), 'Previous match'), ...matches.map(n => btn('p. ' + n, n)), btn('›', matches.find(n => n > pg), 'Next match'));
+        bar.replaceChildren(Object.assign(document.createElement('span'), { className: 'fl-sub', textContent: 'Matched:' }), btn('‹', [...matches].reverse().find(n => n < pg), 'Previous match'), ...matches.map(n => btn('p. ' + n, n)), btn('›', matches.find(n => n > pg), 'Next match'), Object.assign(document.createElement('button'), { type: 'button', className: 'fl-b', textContent: '×', ariaLabel: 'Clear search', onclick: () => { matches = []; strip(); } }));
+        $('ld-view').style.paddingBottom = matches.length > 1 ? '9rem' : '';
       }
       async function draw() {
         if (!cur) return; const my = ++dr, n = cur.pages; pg = Math.max(1, Math.min(n, pg));
@@ -5084,6 +5087,51 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 }</style>
 <script>(function(){var d=document.getElementById('nav-decks');d.addEventListener('click',function(e){if(innerWidth>=1024&&e.target.closest('[data-deck]'))setNav(false)});document.addEventListener('click',function(e){if(innerWidth>=1024&&e.target.closest('#io-dlg [data-res],#io-dlg [data-go]'))setNav(false)});document.querySelectorAll('#app-nav .nav-item[data-nav]').forEach(function(b){b.title=b.dataset.tip||''})})()</script>
 <script src="session.js"></script>
+<style id="lr2-css">
+#lr-ask,#lr-prev,#lr-next,#lr-mode,#lib-meter{display:none!important}
+.lr-head,#lr-bar{position:absolute;left:0;right:0;z-index:3;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;background:rgb(var(--c-card,19 22 31));color:#e2e8f0}
+.lr-head{top:0;padding-top:calc(.5rem + env(safe-area-inset-top))}#lr-title{text-align:left}
+#lr-bar{bottom:0;padding:.4rem 1rem calc(.6rem + env(safe-area-inset-bottom));text-align:center}#lr-bar input[type=range]{width:100%}
+#lr-overlay.chrome :is(.lr-head,#lr-bar){opacity:1;visibility:visible}
+#lr-aa{position:absolute;right:.5rem;top:calc(3.6rem + env(safe-area-inset-top));z-index:4;width:min(19rem,92vw);display:flex;flex-direction:column;gap:.5rem;padding:.8rem;border-radius:14px;border:1px solid rgb(var(--c-border,46 52 98));background:rgb(var(--c-card,19 22 31));color:#e2e8f0;font:500 .8rem 'Inter',system-ui,sans-serif}#lr-aa.hidden{display:none}#lr-aa div{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center}#lr-aa b{flex:1 0 100%}
+#lr-close{order:-1}#lr-pages.mode-single .lr-pg{width:100%}#lr-pages .lr-pg{min-width:0}#lr-pages .lr-pg-in{width:100%;max-width:100%;max-height:100%;overflow:auto;box-sizing:border-box;overflow-wrap:anywhere}#lr-pages.mode-scroll .lr-pg-in{max-height:none}
+#lr-pages .lr-pg-tx{width:100%!important;max-width:100%!important;min-width:0;box-sizing:border-box;white-space:pre-wrap!important;overflow-x:hidden}
+#lr-pages .lr-pg-in :not(canvas,img){font-size:var(--lrf)!important;line-height:var(--lrl)!important}
+#lr-overlay.wide #lr-pages .lr-pg{padding-inline:10%}
+#lr-overlay[data-surf=sepia] #lr-body{background:#f4ecd8}#lr-overlay[data-surf=sepia] .lr-pg-in :not(canvas,img){color:#433422!important;background:none!important}
+#lr-overlay[data-surf=dim] #lr-body{background:#1c1e22}#lr-overlay[data-surf=black] #lr-body{background:#000}
+</style>
+<script>
+(function () {
+  const G = id => document.getElementById(id), lr = G('lr-overlay'), head = lr.querySelector('.lr-head'), x = G('lr-close'), sel = G('lr-mode');
+  let o = {}; try { o = JSON.parse(localStorage.getItem('iolite_lr')) || {}; } catch (e) {}
+  o = Object.assign({ surf: '', f: 1, l: 1.6, wide: 0 }, o);
+  x.textContent = '←'; x.setAttribute('aria-label', 'Back'); head.prepend(x);
+  head.insertAdjacentHTML('beforeend', '<button type="button" class="fl-b" id="lr-aa-btn" aria-label="Reading settings">Aa</button>');
+  const b = (k, v, t) => '<button type="button" class="fl-b" data-k="' + k + '" data-v="' + v + '">' + t + '</button>';
+  lr.insertAdjacentHTML('beforeend', '<div id="lr-bar"><button type="button" class="fl-b" id="lr-at"></button><input type="range" id="lr-seek" min="1" aria-label="Page"></div><div id="lr-aa" class="hidden"><div><b>Reading flow</b>' + b('flow', 'vertical', 'Paged') + b('flow', 'scroll', 'Endless') + '</div><div><b>Surface</b>' + b('surf', '', 'Theme') + b('surf', 'sepia', 'Sepia') + b('surf', 'dim', 'Dim') + b('surf', 'black', 'Black') + '</div><div><b>Text size</b>' + b('f', -.1, '−') + b('f', .1, '+') + '</div><div><b>Line spacing</b>' + b('l', -.2, '−') + b('l', .2, '+') + '</div><div>' + b('wide', '', 'Wide margins') + '</div><div id="lr-about"></div>' + b('set', '', 'GENERAL SETTINGS') + '</div>');
+  const apply = () => { lr.dataset.surf = o.surf; lr.classList.toggle('wide', !!o.wide); lr.style.setProperty('--lrf', o.f + 'rem'); lr.style.setProperty('--lrl', o.l); };
+  apply();
+  G('lr-aa-btn').onclick = () => { G('lr-aa').classList.toggle('hidden'); const m = G('lib-meter').textContent; G('lr-about').textContent = m ? 'About: ' + m : ''; };
+  G('lr-aa').onclick = e => {
+    const t = e.target.closest('[data-k]'); if (!t) return; const k = t.dataset.k, v = t.dataset.v;
+    if (k === 'set') { G('lr-aa').classList.add('hidden'); x.click(); libToggle(false); NAV.settings(); return; }
+    if (k === 'flow') { sel.value = v; sel.dispatchEvent(new Event('change')); return; }
+    if (k === 'surf') o.surf = v; else if (k === 'wide') o.wide = o.wide ? 0 : 1; else o[k] = Math.round(Math.min(k === 'f' ? 1.8 : 2.4, Math.max(k === 'f' ? .7 : 1.2, o[k] + +v)) * 10) / 10;
+    apply(); try { localStorage.setItem('iolite_lr', JSON.stringify(o)); } catch (x) {}
+  };
+  G('lr-body').addEventListener('click', e => {
+    if (e.target.closest('button,a,input') || String(getSelection())) return;
+    if (!G('lr-aa').classList.contains('hidden')) { G('lr-aa').classList.add('hidden'); return; }
+    const r = lr.getBoundingClientRect();
+    if (Math.abs(e.clientX - r.width / 2) < r.width / 4 && Math.abs(e.clientY - r.height / 2) < r.height / 4) lr.classList.toggle('chrome');
+  });
+  new MutationObserver(() => { if (lr.classList.contains('hidden')) G('lr-aa').classList.add('hidden'); }).observe(lr, { attributes: true, attributeFilter: ['class'] });
+  window.lrSync = (p, n) => { G('lr-at').textContent = p + ' / ' + n; G('lr-seek').max = n; G('lr-seek').value = p; };
+  G('lr-seek').onchange = e => lrGo(+e.target.value);
+  G('lr-at').onclick = () => { const p = +prompt('Go to page'); if (p) lrGo(p); };
+})();
+</script>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
 (function () {
@@ -5101,6 +5149,7 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
     if (open('tutor-view') && open('tutor-att')) out.push(() => click('#tutor-plus'));
     if (open('lib-drawer')) { out.push(() => libToggle(false)); if (fromList && open('ld-view')) out.push(() => click('#lv-back')); } else fromList = false;
     if (open('lr-overlay')) out.push(() => click('#lr-close'));
+    if (open('lr-aa')) out.push(() => click('#lr-aa-btn'));
     if (open('ask-sheet')) out.push(() => click('#ask-close'));
     const np = document.getElementById('navigator-panel');
     if (np && open('navigator-panel') && open('workspace')) out.push(() => click('#nav-sheet-close'));
