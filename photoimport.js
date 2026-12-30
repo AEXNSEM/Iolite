@@ -39,7 +39,7 @@
 
   async function guard(fn) {
     if (busy) return; busy = true;
-    try { await fn(); } catch (e) { note((e && e.message) || 'Something went wrong.'); } finally { busy = false; if (box) count(); }
+    try { await fn(); ioOk('photo'); } catch (e) { ioBox(box && box.querySelector('[data-note]'), (e && e.message) || 'Something went wrong.', 'photo', () => guard(fn)); } finally { busy = false; if (box) count(); }
   }
 
   function normItem(q, m) {

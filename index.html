@@ -2757,7 +2757,7 @@ body.lr-open{overflow:hidden}
       async function makeQuiz(f, btn) {
         let key = ''; try { key = localStorage.getItem('iolite_gemini_key') || ''; } catch (e) {}
         if (!key) { showToast('Save your Gemini key in Settings > AI first.', 'info'); try { NAV.settings(); const b = document.querySelector('#sp-list [data-sec="ai"]'); if (b) b.click(); } catch (e) {} return; }
-        const old = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = 'Making quiz...'; }
+        const old = btn ? btn.textContent : ''; let bad = false; if (btn) { btn.disabled = true; btn.textContent = 'Making quiz...'; }
         const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
         try {
           const ps = await ioliteStore.getText(f.hash), text = (Array.isArray(ps) ? ps.join('\n\n') : String(ps || '')).trim().slice(0, 40000);
@@ -2770,8 +2770,8 @@ body.lr-open{overflow:hidden}
           const deck = { id: 'gen-' + Date.now(), name: f.name.replace(/\.[^.]+$/, '') + ' quiz', isSample: false, origin: (f.kind === 'pptx' || f.kind === 'gen') ? 'slides' : 'uploaded', questions: qs, sourceHash: f.hash, sourceFile: f.name };
           state.decks.unshift(deck); state.activeDeckId = deck.id; saveState(); renderAll(); if (window.libRender) libRender(); ioAutoGroup(deck);
           showToast(qs.length + ' questions added. Check the answers.', 'success');
-        } catch (e) { showToast((e && e.name === 'AbortError') ? 'That took too long. Try fewer questions.' : ((e && e.message) || 'Could not make quiz.'), 'error'); }
-        finally { clearTimeout(timer); if (btn) { btn.disabled = false; btn.textContent = old; } }
+        } catch (e) { const m = (e && e.name === 'AbortError') ? 'That took too long. Try fewer questions.' : ((e && e.message) || 'Could not make quiz.'); bad = true; ioFail('mq:' + f.hash, m); showToast(ioShow(m) || 'Could not make quiz. Tap Retry.', 'error'); }
+        finally { clearTimeout(timer); if (btn) { btn.disabled = false; btn.textContent = old; if (bad) ioArm(btn, 'mq:' + f.hash); } if (!bad) ioOk('mq:' + f.hash); }
       }
       let libTopic = '';
       // Cached page text for search, loaded once per file
@@ -3017,7 +3017,7 @@ window.libRender = render;
         if (act === 'slides') {
           if (sel.length !== 1) return; const h = sel[0].hash; if (sgBusy.has(h)) return;
           sgBusy.add(h); b.disabled = true; say('Starting…');
-          try { await sg.makeSlides(h, say); } catch (x) { say(((x && x.message) || 'Could not make slides.') + ' Tap again to resume.'); } finally { sgBusy.delete(h); b.disabled = false; }
+          try { await sg.makeSlides(h, say); ioOk('ms:' + h); } catch (x) { ioBox($('lib-msg'), (x && x.message) || 'Could not make slides.', 'ms:' + h, () => b.click()); } finally { sgBusy.delete(h); b.disabled = false; }
           return;
         }
         if (act === 'quiz') {
@@ -3026,7 +3026,7 @@ window.libRender = render;
             for (let i = 0; i < sel.length; i++) {
               const h = sel[i].hash; if (sgBusy.has(h)) continue; sgBusy.add(h);
               try { await sg.makeQuiz(h, 100, t => say(sel.length > 1 ? '(' + (i + 1) + '/' + sel.length + ') ' + (t || '') : t)); }
-              catch (x) { say(((x && x.message) || 'Could not make quiz.') + ' Tap again to resume.'); }
+              catch (x) { ioBox($('lib-msg'), (x && x.message) || 'Could not make quiz.', 'mq:' + h, () => b.click()); }
               finally { sgBusy.delete(h); }
             }
           } finally { b.disabled = false; }
@@ -4729,7 +4729,7 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
     });
     if (!key) h += '<div class="ai-card"><div class="ai-head">Gemini tutor</div>Add your free Gemini key to ask the tutor questions. <button type="button" class="ai-link" id="tutor-add-key">Add key</button></div>';
     if (on) h += '<div class="tm-dots" role="status" aria-label="Thinking"><i></i><i></i><i></i></div>';
-    if (errs[cur.id]) h += '<div class="ai-msg ai-err">' + esc(errs[cur.id]) + ' <button type="button" class="ai-link" id="tutor-retry">Retry</button></div>';
+    if (errs[cur.id]) h += '<div class="ai-msg ai-err">' + esc(ioShow(errs[cur.id])) + ' <button type="button" class="ai-link" id="tutor-retry">Retry</button></div>'; if (errs[cur.id]) { const k = 'tutor:' + cur.id; setTimeout(() => ioArm(document.getElementById('tutor-retry'), k)); }
     if (key && !on && !cur.msgs.length) h += '<div class="tm-starts">' + starters().map(function (x) { return '<button type="button" data-start="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + '</div>';
     th.innerHTML = h;
     if (cur.msgs.length) th.scrollTop = th.scrollHeight;
@@ -4782,10 +4782,10 @@ window.uidRestore=function(){var n=0;(state.decks||[]).forEach(function(d){if(d.
       return ioliteStore.putChat(c).catch(sayErr);
     }).catch(function (e) {
       if (gone[id] || ctl.signal.aborted) return;
-      errs[id] = (e && e.message) ? e.message : 'Could not reach Gemini.';
+      errs[id] = (e && e.message) ? e.message : 'Could not reach Gemini.'; ioFail('tutor:' + id, errs[id]);
     }).then(function () {
       if (ctls[id] !== ctl) return;
-      busy[id] = false;
+      busy[id] = false; if (!errs[id]) ioOk('tutor:' + id);
       if (cur && cur.id === id) render();
       if (listVisible()) loadList();
     });
@@ -5092,6 +5092,8 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
   const s = {};
   window.ioFail = (k, m) => { m = String(m || ''); const x = s[k] || { n: 0 }; x.n++; const w = /about (\d+)s/.exec(m); x.until = Date.now() + 1000 * Math.max(x.n > 1 ? Math.min(120, 15 * 2 ** (x.n - 2)) : 0, w ? +w[1] : 0); x.note = /rejected the key|model was not found|daily quota|no free quota|Gemini key/i.test(m) ? m : ''; s[k] = x; };
   window.ioOk = k => { delete s[k]; };
+  window.ioShow = m => /usage limit(?!.*(daily|no free))|Google returned|Could not reach|empty reply|Failed to fetch|NetworkError|Load failed|took too long/i.test(m || '') ? '' : String(m || '');
+  window.ioBox = (el, m, k, again) => { if (!el) return; ioFail(k, m); const t = ioShow(m), b = document.createElement('button'); b.type = 'button'; b.className = 'ai-link'; b.onclick = () => { el.textContent = ''; again(); }; el.textContent = t ? t + ' ' : ''; el.appendChild(b); ioArm(b, k); };
   window.ioNote = k => (s[k] && s[k].note) || '';
   window.ioArm = (b, k) => { if (!b) return; const x = s[k] || { until: 0 }; const t = () => { if (!b.isConnected) return; const l = Math.ceil((x.until - Date.now()) / 1000); b.disabled = l > 0; b.textContent = l > 0 ? 'Retry in ' + l + 's' : 'Retry'; if (l > 0) setTimeout(t, 1000); }; t(); };
 })();
