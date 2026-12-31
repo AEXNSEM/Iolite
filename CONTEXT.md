@@ -45,7 +45,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - Gemini key stays in localStorage only; never commit or sync credentials.
 
 ## Current State
-- *Done:* Base quiz app, Library, reader, cloud/library sync (text in Firestore, originals in Worker/R2), PWA caching and Question Bank view are in place.
+- *Done:* Base quiz app, Library, reader, cloud/library sync (text in Firestore, originals in Worker/R2), PWA caching and Question Bank view are in place. Pass 15 (s103): Ask label; accent page divider; Wikipedia full-text search picked by slide theme; Scholar tab lists OpenAlex papers (Crossref fallback); phones open files straight into the full-screen reader (laptops keep the drawer view); desktop reader has a centred column and Ask side panel; first-use tips, hover and hold tooltips (`#p15-js`, `iolite_tips`); cache s103.
 - *Done:* Unified import modal handles files/pasted text/photos with type and destination; question imports go through review before saving.
 - *Done:* Topic-based quiz generation for PPTX, generated slides and text-light PDFs; text-heavy PDFs keep content-based questions with page refs.
 - *Done:* Deck origin badges link to source; Home shows manifest subjects as Question Bank cards; Library reader can flag and remove flagged images.

@@ -3395,6 +3395,7 @@ window.libRender = render;
             if (!t) throw new Error('The text for this file is not on this device. Add it again.'); pages = t;
           }
           draw();
+          if (matchMedia('(max-width:1023px)').matches) openLr();
         } catch (e) { paint(); $('lv-txt').classList.remove('hidden'); $('lv-cv').classList.add('hidden'); $('lv-zoom').classList.add('hidden'); $('lv-ref').classList.add('hidden'); $('lv-txt').textContent = e.message; }
       };
       let bz = null;
@@ -5177,8 +5178,8 @@ html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],
 html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],[data-theme=rose]) #lr-overlay[data-surf=dim] #lr-body{background:#dddfe4}html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],[data-theme=rose]) #lr-overlay[data-surf=black] #lr-body{background:#fff}html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],[data-theme=rose]) #lr-overlay:is([data-surf=dim],[data-surf=black]) .lr-pg-in :not(canvas,img){color:#151b24!important}
 @media (min-width:900px){#lr-overlay :is(.lr-head,#lr-bar) .fl-b{min-width:2.75rem;min-height:2.75rem;font-size:1.05rem}}
 #lr-pages.mode-scroll .lr-pg{position:relative}
-#lr-pages.mode-scroll .lr-pg+.lr-pg{margin-top:2.75rem}
-#lr-pages.mode-scroll .lr-pg+.lr-pg::before{content:"p. " attr(data-p);position:absolute;top:-2rem;left:8%;right:8%;padding-top:.45rem;border-top:1px solid rgba(128,128,128,.6);color:#808080;text-align:center;font:500 .75rem/1 'Inter',system-ui,sans-serif;letter-spacing:.06em;pointer-events:none}
+#lr-pages.mode-scroll .lr-pg+.lr-pg{margin-top:4.5rem}
+#lr-pages.mode-scroll .lr-pg+.lr-pg::before{content:"p. " attr(data-p);position:absolute;top:-3.5rem;left:0;right:0;padding-top:.6rem;border-top:8px solid rgb(var(--ac,99 102 241)/.45);box-shadow:inset 0 10px 10px -8px rgba(0,0,0,.35);color:rgb(var(--ac,99 102 241));text-align:center;font:700 .8rem/1 'Inter',system-ui,sans-serif;letter-spacing:.08em;pointer-events:none}
 </style>
 <script>
 (function () {
@@ -5531,22 +5532,64 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
   }
   const getKey = () => { try { return localStorage.getItem('iolite_gemini_key') || ''; } catch (e) { return ''; } };
   const dots = () => { const d = mk('div', { className: 'tm-dots', role: 'status' }); d.setAttribute('aria-label', 'Writing takeaways'); d.append(mk('i'), mk('i'), mk('i')); return d; };
+  async function theme() {
+    let text = ''; try { const d = lrDoc(); text = String(((await ioliteStore.getText(d.hash)) || [])[d.pg - 1] || ''); } catch (e) {}
+    const m = /^\s*(?:topic|theme)\s*:\s*(.+)$/im.exec(text), head = text.split('\n').map(x => x.trim()).find(x => /[A-Za-z]{3}/.test(x)) || '';
+    return { text, topic: (m ? m[1] : head).slice(0, 90).trim() };
+  }
+  async function papers(my, term) {
+    const live = () => my === seq && tab === 'sch';
+    out.textContent = 'Finding papers…';
+    const th = await theme(); let query = '';
+    if (getKey()) {
+      try { query = cleanQuery(await window.gemGen({ kind: 'explain', temp: 0, prompt: 'Write one academic paper search query of at most 8 words for the term below, in the subject of the page. Reply with the query only.\nTERM: ' + term + '\nPAGE:\n' + th.text.slice(0, 1200) })); } catch (e) {}
+    }
+    query = query || cleanQuery(term + ' ' + th.topic);
+    let list = null;
+    try {
+      const r = await fetch('https://api.openalex.org/works?per-page=6&search=' + encodeURIComponent(query));
+      if (r.ok) list = ((await r.json()).results || []).map(w => ({ t: w.title, y: w.publication_year, v: ((w.primary_location || {}).source || {}).display_name, u: w.doi || w.id, src: 'OpenAlex' }));
+    } catch (e) {}
+    if (!list || !list.length) {
+      try {
+        const r = await fetch('https://api.crossref.org/works?rows=6&query=' + encodeURIComponent(query));
+        if (r.ok) list = (((await r.json()).message || {}).items || []).map(w => ({ t: (w.title || [])[0], y: (((w.issued || {})['date-parts'] || [[]])[0] || [])[0], v: (w['container-title'] || [])[0], u: 'https://doi.org/' + w.DOI, src: 'Crossref' }));
+      } catch (e) {}
+    }
+    if (!live()) return;
+    const more = link('More on Google Scholar ↗', 'https://scholar.google.com/scholar?q=' + encodeURIComponent(query));
+    list = (list || []).filter(x => x.t && /^https:\/\//.test(x.u || ''));
+    if (!list.length) { out.replaceChildren(mk('p', { textContent: 'No papers loaded for “' + query + '”.' }), more); return; }
+    const ul = mk('ul'); list.forEach(x => { const li = mk('li'); li.append(link(String(x.t).replace(/<[^>]*>/g, ''), x.u), mk('div', { className: 'fl-sub', textContent: [x.y, x.v].filter(Boolean).join(' · ') })); ul.append(li); });
+    out.replaceChildren(mk('div', { className: 'fl-sub', textContent: 'Papers from ' + list[0].src + ' for “' + query + '”' }), ul, more);
+  }
   async function search() {
     const my = ++seq, raw = inp.value.trim(); q = cleanQuery(raw);
     if (!q) { out.textContent = ''; return; }
     if (inp.value !== q) inp.value = q;
-    if (tab === 'sch') { out.replaceChildren(mk('p', { className: 'fl-sub', textContent: 'Scholar has no public API, so this is a search link only.' }), link('Open Scholar results ↗', 'https://scholar.google.com/scholar?q=' + encodeURIComponent(q))); return; }
+    if (tab === 'sch') { papers(my, q); return; }
     out.textContent = 'Searching…';
     try {
-      const f = await wikiJson('https://en.wikipedia.org/w/api.php?action=opensearch&format=json&origin=*&limit=3&search=' + encodeURIComponent(q));
+      const th = await theme();
+      const find = async t => ((((await wikiJson('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=6&srsearch=' + encodeURIComponent(t))) || {}).query || {}).search || []).map(x => x.title);
+      let titles = await find(q);
+      if (th.topic) titles = [...new Set(titles.concat(await find(q + ' ' + th.topic)))];
       if (my !== seq || tab !== 'wiki') return;
-      const titles = (f && f[1]) || [], title = titles.find(t => matchTitle(t, q));
-      if (!title) { out.textContent = 'No Wikipedia match for “' + q + '”.'; return; }
+      let title = titles.find(t => norm(t) === norm(q));
+      if (!title && titles.length && getKey()) {
+        try {
+          const r = await window.gemGen({ kind: 'explain', temp: 0, prompt: 'A student is reading this page:\n' + th.text.slice(0, 1200) + '\n\nThey looked up: ' + q + '\nWhich Wikipedia title below best explains it in the subject of this page? Reply with the exact title only, or NONE.\n' + titles.join('\n') });
+          title = titles.find(t => norm(t) === norm(r));
+        } catch (e) {}
+      }
+      title = title || titles.find(t => matchTitle(t, q)) || titles[0];
+      if (my !== seq || tab !== 'wiki') return;
+      if (!title) { out.textContent = 'No Wikipedia article found for “' + q + '”.'; return; }
       const d = await wikiJson('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title));
       if (my !== seq || tab !== 'wiki') return;
       const extract = String((d && d.extract) || '').trim(), pageLink = link('Open “' + title + '” ↗', 'https://en.wikipedia.org/wiki/' + encodeURIComponent(title));
       const det = mk('details'); det.append(mk('summary', { textContent: 'Source / Open link' }));
-      const wrap = mk('div'); wrap.append(mk('div', { className: 'fl-sub', textContent: 'Wikipedia · “' + title + '”' }));
+      const wrap = mk('div'); wrap.append(mk('div', { className: 'fl-sub', textContent: 'Wikipedia · ' + (norm(title) === norm(q) ? '' : 'closest article: ') + '“' + title + '”' }));
       const aiBox = mk('div'); wrap.append(aiBox);
       det.append(extract ? mk('p', { textContent: extract }) : mk('p', { textContent: 'No summary.' }), pageLink);
       wrap.append(det); out.replaceChildren(wrap); ioOk('wiki');
@@ -5592,9 +5635,81 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
     else { inp.value = sel.slice(0, 80); search(); }
     use.hidden = true;
   };
-  G('lr-ask').textContent = 'Learn';
-  document.querySelector('#ask-sheet .ask-head b').textContent = 'Learn';
+  G('lr-ask').textContent = 'Ask';
+  document.querySelector('#ask-sheet .ask-head b').textContent = 'Ask';
   show('ai');
+})();
+</script>
+<style id="p15-css">
+#ask-web li a{font-weight:600}
+@media (min-width:1024px){
+body.ask-side #lr-overlay{right:24rem}
+body.ask-side #ask-sheet{left:auto;width:24rem;align-items:stretch}
+body.ask-side #ask-sheet .ask-panel{width:100%;height:100%;max-height:100%;border-radius:0;border-width:0 0 0 1px;box-shadow:none}
+body.ask-side #ask-panel-body .ask-list{max-height:calc(100vh - 19rem)}
+#lr-overlay #lr-pages .lr-pg-tx{max-width:46rem!important;margin-inline:auto}
+#lr-overlay :is(.lr-head,#lr-bar){opacity:1;visibility:visible}
+#lr-overlay #lr-body{padding:4rem 0 4.2rem}
+}
+#tip-box{position:fixed;z-index:96;max-width:17rem;padding:.6rem .75rem;border-radius:.75rem;background:rgb(var(--c-card,19 22 31));border:1px solid rgb(var(--ac,99 102 241));color:#e2e8f0;font:500 .8rem/1.45 'Inter',system-ui,sans-serif;text-transform:none;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#tip-box.hidden{display:none}#tip-box div{display:flex;gap:.4rem;justify-content:flex-end;margin-top:.45rem}
+.tip-on{outline:2px solid rgb(var(--ac,99 102 241))!important;outline-offset:2px}
+</style>
+<script id="p15-js">
+(function () {
+  const G = id => document.getElementById(id), wide = matchMedia('(min-width:1024px)');
+  const lr = G('lr-overlay'), ask = G('ask-sheet');
+  const redraw = () => setTimeout(() => window.dispatchEvent(new Event('resize')), 30);
+  const side = () => { const v = wide.matches && !lr.classList.contains('hidden') && !ask.classList.contains('hidden'); if (v !== document.body.classList.contains('ask-side')) { document.body.classList.toggle('ask-side', v); redraw(); } };
+  [lr, ask].forEach(e => new MutationObserver(side).observe(e, { attributes: true, attributeFilter: ['class'] }));
+  wide.addEventListener('change', side);
+
+  const TIPS = {
+    reader: [['#lr-find', 'Search every page of this document.'], ['#lr-menu', 'Contents and bookmarks: jump to any page.'], ['#lr-aa-btn', 'Page flow, surface colour, text size and spacing.'], ['#lr-at', 'Current page. Tap to jump to a page.'], ['#lr-ask', 'Ask AI, Wikipedia or paper search about this page.'], ['#lr-pin', 'Bookmark this page.']],
+    file: [['#lv-full', 'Open the full-screen reader.'], ['#lv-ask', 'Ask AI, Wikipedia or paper search about this page.']],
+    library: [['#lib-find', 'Find files and topics, including text inside pages.'], ['#lib-select', 'Select several files to delete or turn into a quiz or slides.'], ['#fab', 'Add a file, photos or pasted text.'], ['#nav-import-btn', 'Add a file, photos or pasted text.']],
+    quiz: [['#qz-grid', 'See all questions and jump to one.'], ['#qz-mid', 'Flag this question or shuffle the order.']],
+    cards: [['#fl-deck', 'Switch to another deck.'], ['#fl-kind', 'Explain your answer and check it with AI.']],
+    tutor: [['#tutor-plus', 'Attach Library files as sources.'], ['#tutor-chats-btn', 'Open your saved chats.'], ['#tutor-only', 'Limit answers to your material.']]
+  };
+  const all = Object.values(TIPS).flat();
+  const box = Object.assign(document.createElement('div'), { id: 'tip-box', className: 'hidden' }); box.setAttribute('role', 'tooltip'); document.body.appendChild(box);
+  let target = null, tour = null, timer = 0, held = false, seen = {};
+  try { seen = JSON.parse(localStorage.getItem('iolite_tips')) || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem('iolite_tips', JSON.stringify(seen)); } catch (e) {} };
+  const shown = el => { if (!el) return false; const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (el === h || el.contains(h)); };
+  const hide = () => { box.classList.add('hidden'); if (target) target.classList.remove('tip-on'); target = null; };
+  const place = (el, text) => {
+    hide(); target = el; el.classList.add('tip-on'); box.textContent = text; box.classList.remove('hidden');
+    const r = el.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    box.style.top = Math.max(8, r.bottom + h + 10 < innerHeight ? r.bottom + 8 : r.top - h - 8) + 'px';
+  };
+  const step = () => {
+    if (!tour) return hide();
+    const [name, items, i] = [tour.name, tour.items, tour.i];
+    if (i >= items.length) { seen[name] = 1; save(); tour = null; hide(); return; }
+    const el = items[i][0]; if (!shown(el)) { tour.i++; return step(); }
+    place(el, items[i][1]);
+    const row = document.createElement('div');
+    [['Skip', () => { tour.i = items.length; step(); }], [i === items.length - 1 ? 'Done' : 'Next', () => { tour.i++; step(); }]].forEach(([t, f]) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'fl-b', textContent: t }); b.onclick = e => { e.stopPropagation(); f(); }; row.appendChild(b); });
+    box.appendChild(row);
+    box.style.top = Math.min(parseFloat(box.style.top), innerHeight - box.offsetHeight - 8) + 'px';
+  };
+  setInterval(() => {
+    if (tour) { if (!shown(tour.items[Math.min(tour.i, tour.items.length - 1)][0])) { tour = null; hide(); } return; }
+    for (const name in TIPS) {
+      if (seen[name]) continue;
+      const items = TIPS[name].map(([s, t]) => [document.querySelector(s), t]).filter(x => shown(x[0]));
+      if (items.length) { if (name === 'reader') lr.classList.add('chrome'); tour = { name, items, i: 0 }; step(); return; }
+    }
+  }, 900);
+  const find = e => { if (!(e.target instanceof Element) || box.contains(e.target)) return null; for (const [s, t] of all) { const el = e.target.closest(s); if (el) return [el, t]; } return null; };
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || tour) return; const f = find(e); clearTimeout(timer); if (!f) return hide(); if (f[0] !== target) timer = setTimeout(() => place(f[0], f[1]), 500); });
+  document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || tour) { clearTimeout(timer); if (!tour) hide(); return; } held = false; hide(); const f = find(e); if (f) timer = setTimeout(() => { held = true; place(f[0], f[1]); setTimeout(hide, 3500); }, 550); }, true);
+  ['pointerup', 'pointercancel', 'scroll'].forEach(n => document.addEventListener(n, e => { if (n !== 'pointerup' || e.pointerType !== 'mouse') clearTimeout(timer); }, true));
+  document.addEventListener('click', e => { if (held) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('contextmenu', e => { if (held) e.preventDefault(); }, true);
 })();
 </script>
 </body>
