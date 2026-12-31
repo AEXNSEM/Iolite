@@ -2973,7 +2973,7 @@ window.libRender = render;
         if (held) { held = false; e.preventDefault(); return; }
         if ((selMode || e.ctrlKey || e.metaKey) && !e.target.closest('.lib-tags')) { e.preventDefault(); toggleRow(e.target.closest('.lib-row')); return; }
         const row = e.target.closest('.lib-row'), more = e.target.closest('.lib-more'), go = e.target.closest('[data-go]');
-        if (more) { const open = row.querySelector('.lib-menu'); closeMenu(); if (!open) { const h = E(row.querySelector('[data-sel]').dataset.sel); row.insertAdjacentHTML('beforeend', '<div class="lib-menu"><button type="button" data-mkslides="' + h + '">Make slides</button><button type="button" data-save="' + h + '">Save file</button><button type="button" data-del="' + h + '">Delete</button></div>'); } return; }
+        if (more) { const open = row.querySelector('.lib-menu'); closeMenu(); if (!open) { const h = E(row.querySelector('[data-sel]').dataset.sel); row.insertAdjacentHTML('beforeend', '<div class="lib-menu">' + (fsCache.some(f => E(f.hash) === h && f.role !== 'exam' && !f.scan) ? '<button type="button" data-ov="' + h + '">Overview</button>' : '') + '<button type="button" data-mkslides="' + h + '">Make slides</button><button type="button" data-save="' + h + '">Save file</button><button type="button" data-del="' + h + '">Delete</button></div>'); } return; }
         if (go) { const k = go.dataset.go, h = go.dataset.h; if (k === 'tutor') { ioliteTutor.start({ hashes: [h] }); showTutor(); return; } const d = go.dataset.d; if (d) { state.activeDeckId = d; saveState(); showHome(false); renderAll(); } else { const m = hits(row); libToggle(true); if (m.length) libOpenPage(h, Math.min(...m), m); else libOpenFile(h); } return; }
         if (row && !e.target.closest('.lib-role,.lib-tags,.lib-chip,.lib-menu,.lib-act,[data-jump],[data-lrdeck],a,input')) { const was = row.querySelector('.lib-act'); $('lib-list').querySelectorAll('.lib-act').forEach(n => n.remove()); if (!was) actions(row); return; }
         const jp = e.target.closest('[data-jump]'); if (jp) { const [h, p] = jp.dataset.jump.split(':'); libToggle(true); libOpenPage(h, +p, hits(jp.closest('.lib-row'))); return; }
@@ -5411,6 +5411,27 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
   };
 })();
 </script>
+<script id="lib-ov-js">
+(function () {
+  const box = Object.assign(document.createElement('div'), { id: 'lib-ov', className: 'hidden' }); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Overview'); document.body.appendChild(box);
+  const mk = (t, c, x) => Object.assign(document.createElement(t), { className: c, textContent: x });
+  let h = '', busy = false;
+  const close = () => { h = ''; box.classList.add('hidden'); };
+  async function draw() {
+    const id = h, f = id && await ioliteStore.getFile(id); if (id !== h) return; if (!f) return close();
+    const x = mk('button', 'fl-b', '×'); x.type = 'button'; x.id = 'lib-ov-x'; x.setAttribute('aria-label', 'Close overview'); x.onclick = close;
+    const head = mk('div', 'ov-head', ''); head.append(mk('b', '', ioTitle(f.name)), x);
+    const ps = f.parts || [], done = ps.filter(p => p.digest), left = ps.filter(p => !p.digest && p.st !== 'done'), bad = left.some(p => p.st === 'error');
+    box.replaceChildren(head);
+    done.forEach(p => { if (ps.length > 1) box.append(mk('b', '', 'Pages ' + p.from + '–' + p.to)); box.append(mk('div', 'ov-text', p.digest)); });
+    if (left.length) { const go = mk('button', 'fl-b pri', busy ? 'Summarising…' : bad ? 'Retry overview' : 'Get brief overview'); go.type = 'button'; go.disabled = busy; go.onclick = () => { if (!localStorage.getItem('iolite_gemini_key')) return showToast('Save your Gemini key in Settings > AI first.', 'info'); busy = true; draw(); ioliteDigest.retry(id); }; box.append(go); }
+    else if (!done.length) box.append(mk('p', 'fl-sub', 'No overview is available for this file.'));
+  }
+  document.getElementById('lib-list').addEventListener('click', e => { const b = e.target.closest('[data-ov]'); if (!b) return; h = b.dataset.ov; busy = false; b.closest('.lib-menu').remove(); box.classList.remove('hidden'); draw(); });
+  ioliteDigest.onChange(s => { if (!h) return; if (s && /paused|stopped|Add a Gemini/.test(s.msg || '')) busy = false; draw(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+</script>
 <script id="nav-history">
 // Back button: one history entry per open view or pop-up.
 (function () {
@@ -5430,6 +5451,7 @@ body:not(.nav-open) #sb-menu{left:.25rem;right:auto}}
     if (open('lr-aa')) out.push(() => click('#lr-aa-btn'));
     if (open('lr-dw')) out.push(() => click('#lr-dw-x'));
     if (open('ask-sheet')) out.push(() => click('#ask-close'));
+    if (open('lib-ov')) out.push(() => click('#lib-ov-x'));
     const np = document.getElementById('navigator-panel');
     if (np && open('navigator-panel') && open('workspace')) out.push(() => click('#nav-sheet-close'));
     const tb = open('workspace') && window.ioTopicsBack && window.ioTopicsBack();
@@ -5654,6 +5676,7 @@ body.ask-side #ask-panel-body .ask-list{max-height:calc(100vh - 19rem)}
 #tip-box{position:fixed;z-index:96;max-width:17rem;padding:.6rem .75rem;border-radius:.75rem;background:rgb(var(--c-card,19 22 31));border:1px solid rgb(var(--ac,99 102 241));color:#e2e8f0;font:500 .8rem/1.45 'Inter',system-ui,sans-serif;text-transform:none;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 #tip-box.hidden{display:none}#tip-box div{display:flex;gap:.4rem;justify-content:flex-end;margin-top:.45rem}
 .tip-on{outline:2px solid rgb(var(--ac,99 102 241))!important;outline-offset:2px}
+#lib-ov{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:auto;width:min(100%,40rem);max-height:70vh;overflow-y:auto;padding:.8rem 1rem calc(1rem + env(safe-area-inset-bottom));border-radius:1.1rem 1.1rem 0 0;border:1px solid rgb(var(--c-border));background:rgb(var(--c-elev));box-shadow:0 -12px 40px -16px rgb(0 0 0/.6);font:400 .9rem/1.55 'Inter',system-ui,sans-serif;text-transform:none}#lib-ov.hidden{display:none}#lib-ov .ov-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.5rem}#lib-ov .ov-text{white-space:pre-wrap;margin-bottom:.8rem}
 </style>
 <script id="p15-js">
 (function () {
