@@ -2165,8 +2165,8 @@ body.lr-open{overflow:hidden}
           ? `<span role="button" tabindex="0" data-srcopen="${escapeHtml(d.sourceHash)}" data-page="${srcPage}" title="Open source in Library" class="${badgeCls} hover:border-accentIndigo hover:text-white cursor-pointer">${originLabel}</span>`
           : `<span class="${badgeCls}">${originLabel}</span>`;
         return `<button data-deck="${escapeHtml(d.id)}" class="relative text-left p-4 rounded-2xl border border-borderSubtle bg-bgCard hover:border-accentIndigo hover:-translate-y-0.5 transition cursor-pointer flex flex-col gap-2">
-          <span class="absolute top-3 right-3 flex items-center gap-3 text-slate-500"><span data-edit="${escapeHtml(d.id)}" role="button" aria-label="Rename or group deck" title="Rename / group" class="hover:text-white cursor-pointer">${pencil}</span><span data-del="${escapeHtml(d.id)}" role="button" aria-label="Delete deck" title="Delete deck" class="hover:text-wrongCoral cursor-pointer">${trash}</span></span>
-          <div class="font-bold text-white leading-snug pr-14">${escapeHtml(d.name)}</div>
+          <span class="absolute top-3 right-3 flex items-center gap-3 text-slate-500"><span data-edit="${escapeHtml(d.id)}" role="button" aria-label="Rename or group deck" title="Rename / group" class="hover:text-white cursor-pointer">${pencil}</span><span data-share="${escapeHtml(d.id)}" role="button" aria-label="Share quiz" title="Share quiz" class="hover:text-white cursor-pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span><span data-del="${escapeHtml(d.id)}" role="button" aria-label="Delete deck" title="Delete deck" class="hover:text-wrongCoral cursor-pointer">${trash}</span></span>
+          <div class="font-bold text-white leading-snug pr-20">${escapeHtml(d.name)}</div>
           ${badge}
           ${deckSourceLabel(d) ? `<div class="text-[11px] text-slate-500 truncate" title="Source file: ${escapeHtml(deckSourceLabel(d))}">Source: ${escapeHtml(deckSourceLabel(d))}</div>` : ''}
           <div class="text-xs text-slate-400">${s.total} questions • accuracy ${acc}</div>${concepts([d])}
@@ -5116,6 +5116,7 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 }</style>
 <script>(function(){var d=document.getElementById('nav-decks');d.addEventListener('click',function(e){if(innerWidth>=1024&&e.target.closest('[data-deck]'))setNav(false)});document.addEventListener('click',function(e){if(innerWidth>=1024&&e.target.closest('#io-dlg [data-res],#io-dlg [data-go]'))setNav(false)});document.querySelectorAll('#app-nav .nav-item[data-nav]').forEach(function(b){b.title=b.dataset.tip||''})})()</script>
 <script src="session.js"></script>
+<script src="quizshare.js"></script>
 <script id="p11-js">
 (function () {
   const s = {}, BUSY = /(?:\b503\b|service unavailable|overloaded|high demand|temporarily unavailable)/i;

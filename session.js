@@ -121,7 +121,7 @@ body.io-locked :is(#qz-back,#qz-more,#qz-shuf,header,#app-nav,#nav-backdrop,#bot
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('#nav-decks [data-deck], #home-decks [data-deck]');
-    if (!b || e.target.closest('[data-edit],[data-del],[data-srcopen],[data-qbank]') || !G('flash-view').classList.contains('hidden') || lockedDeck()) return;
+    if (!b || e.target.closest('[data-edit],[data-share],[data-del],[data-srcopen],[data-qbank]') || !G('flash-view').classList.contains('hidden') || lockedDeck()) return;
     const deck = state.decks.find(d => d.id === b.dataset.deck), p = deck && state.progress[deck.id];
     if (!deck || (p && (p.finished || (p.exam && p.exam.done)))) return;
     e.preventDefault(); e.stopPropagation();

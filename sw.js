@@ -1,5 +1,5 @@
-const CACHE = 'iolite-s106';
-const SHELL = ['./', 'index.html', 'about/', 'pdf.min.js', 'pdf.worker.min.js', 'sync.js', 'libsync.js', 'store.js', 'ingest.js', 'libio.js', 'learn.js', 'qbank.js', 'digest.js', 'studygen.js', 'photoimport.js', 'session.js', 'firebase-config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'iolite-s107';
+const SHELL = ['./', 'index.html', 'about/', 'pdf.min.js', 'pdf.worker.min.js', 'sync.js', 'libsync.js', 'store.js', 'ingest.js', 'libio.js', 'learn.js', 'qbank.js', 'digest.js', 'studygen.js', 'photoimport.js', 'session.js', 'quizshare.js', 'firebase-config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const EXT = u => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com' || (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/'));
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(new Request(u, { cache: 'reload' }))))).then(() => self.skipWaiting()));
