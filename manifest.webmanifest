@@ -1,7 +1,7 @@
 {
- "name": "Iolite",
+ "name": "Iolite Study",
  "short_name": "Iolite",
- "description": "Interactive Quiz & Study App",
+ "description": "Iolite Study turns PDF/PPTX slides and notes into quizzes and flashcards, with an AI tutor, exam practice and progress tracking, right in your browser.",
  "start_url": ".",
  "display": "standalone",
  "background_color": "#080C17",

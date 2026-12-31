@@ -1,13 +1,14 @@
-# Iolite
+# Iolite Study
 
-Interactive quiz and study app. Turns quiz documents into interactive MCQ decks, tracks your progress, and syncs across devices.
+Iolite Study turns PDF/PPTX slides and notes into quizzes and flashcards, with an AI tutor, exam practice and progress tracking, right in your browser.
 
-**Live:** https://aexnsem.github.io/iolite/
+**Live:** [Iolite Study — AI quiz and flashcard app](https://aexnsem.github.io/Iolite/)
 
 ## Features
 - Built-in deck: EASC 321 practice exam (100 questions with answers)
 - Import PDF, DOCX, PPTX, TXT, CSV, JSON, or paste raw text
 - Cleans repeated PDF headers/footers and section headings; keeps superscripts and subscripts
+- Flashcards, theory questions and an AI tutor
 - Practice and exam modes, shuffle, question navigator, retry missed, dashboard and per-deck report
 - Decks can be renamed, grouped, reset or deleted; combo decks merge several decks
 - Backup and restore (JSON)
@@ -68,7 +69,6 @@ Optional. Used for AI question generation and the tutor panel on the question sc
 Upload all files to a public GitHub repository, then Settings > Pages > Deploy from a branch > `main`, `/ (root)`. The site is served at `https://<user>.github.io/<repo>/`.
 
 ## Planned
-- Flashcard and short-answer (theory) modes
 - Slides from a course outline plus uploaded questions, and question generation from slides
 - Weak-question review queue, exam countdown timer, bookmarks and flags, daily streak history
 
