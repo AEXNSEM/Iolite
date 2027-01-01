@@ -192,7 +192,7 @@
       const mcq = hasOptions(q);
       const badge = make('span', { className: 'fl-sub', textContent: mcq ? (q.unverified ? ' · unverified' : !q.answer ? ' · tap the correct option' : '') : (q.modelAnswer ? ' · model answer' : ' · no model answer') });
       const card = make('div', {}, [make('div', {}, [make('b', { textContent: 'Q' + (q.num || i + 1) }), badge, make('span', { className: 'fl-sub', textContent: q.marks ? ' · ' + q.marks + ' marks' : '' }), btn('Delete', () => { items.splice(i, 1); draw(); })])]);
-      card.style.cssText = 'border:1px solid #2b3160;border-radius:.8rem;padding:.75rem;margin:.6rem 0';
+      card.style.cssText = 'border:1px solid var(--k-2b3160,#2b3160);border-radius:.8rem;padding:.75rem;margin:.6rem 0';
       const field = (value, set, rows, ph) => make('textarea', { value, rows: rows || 2, placeholder: ph || '', className: 'sp-in', oninput: e => { set(e.target.value); count(); } });
       card.append(field(q.question, v => { q.question = v; }, 2, 'Question'));
       if (q.quote) card.append(make('div', { className: 'fl-sub', textContent: 'On the page: “' + q.quote.slice(0, 90) + '”' }));
@@ -259,7 +259,7 @@
     const bar = make('div', {}, [saveBtn, btn('Cancel', () => finish(null))]); bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0';
     box = make('div', {}, [title, name, keyRow, bar, status, list]);
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Review imported questions');
-    box.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto;background:#0b0d21;color:#e2e8f0;padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));text-transform:none';
+    box.style.cssText = 'position:fixed;inset:0;z-index:90;overflow:auto;background:var(--k-0b0d21,#0b0d21);color:var(--k-e2e8f0,#e2e8f0);padding:calc(1rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));text-transform:none';
     document.body.append(box); draw();
     const p = new Promise(res => { resolver = res; });
     if (reading) guard(async () => { try { await read(o.files, mode); } finally { reading = false; if (box) draw(); } });

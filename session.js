@@ -14,17 +14,17 @@
   document.head.insertAdjacentHTML('beforeend', `<style>
 #io-bar{position:sticky;top:var(--hh,5rem);z-index:25;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.4rem;margin-bottom:.5rem;background:rgb(var(--c-card,21 24 34));border:1px solid rgb(var(--c-border,42 47 63));border-radius:12px;font-family:Inter,system-ui,sans-serif}
 #io-bar[hidden]{display:none}#io-bar .fl-b{min-height:2rem;padding:.25rem .7rem;font-size:.75rem}
-#io-pill{font:700 .95rem Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:.25rem .7rem;border-radius:999px;color:#04130b;background:#4ade80}#io-pill.a{background:#fbbf24;color:#1c1200}#io-pill.r{background:#dc2626;color:#fff}
-.io-mk{outline:2px dashed #fbbf24;outline-offset:1px}
+#io-pill{font:700 .95rem Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:.25rem .7rem;border-radius:999px;color:var(--k-04130b,#04130b);background:var(--k-4ade80,#4ade80)}#io-pill.a{background:var(--k-fbbf24,#fbbf24);color:var(--k-1c1200,#1c1200)}#io-pill.r{background:var(--k-dc2626,#dc2626);color:var(--k-ffffff,#fff)}
+.io-mk{outline:2px dashed var(--k-fbbf24,#fbbf24);outline-offset:1px}
 body.io-locked{padding-left:0!important}body.io-locked #io-bar{top:env(safe-area-inset-top,0px)}
-body.io-locked :is(#qz-back,#qz-more,#qz-shuf,header,#app-nav,#nav-backdrop,#bottom-nav,#bn-grab,#fab,#lib-btn,#ask-ai-btn,#shuffle-btn,#toggle-mode-btn,#retry-missed-btn,#resume-btn,#reset-deck-btn,#delete-deck-btn,#rename-deck-btn,#tools-more-btn,#io-session,#ai-panel,[onclick="ioliteWhy()"],[data-srcopen],[data-cite],[data-setans],.ai-link){display:none!important}
-#io-dlg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:1rem}
+body.io-locked :is(#qz-back,#qz-more,#qz-shuf,header,#app-nav,#nav-backdrop,#bottom-nav,#bn-grab,var(--k-ffaabb,#fab),#lib-btn,#ask-ai-btn,#shuffle-btn,#toggle-mode-btn,#retry-missed-btn,#resume-btn,#reset-deck-btn,#delete-deck-btn,#rename-deck-btn,#tools-more-btn,#io-session,#ai-panel,[onclick="ioliteWhy()"],[data-srcopen],[data-cite],[data-setans],.ai-link){display:none!important}
+#io-dlg{position:fixed;inset:0;z-index:60;background:rgb(var(--kc-000000,0 0 0)/.6);display:flex;align-items:center;justify-content:center;padding:1rem}
 #io-dlg>div{width:min(100%,22rem);max-height:100%;overflow:auto;background:rgb(var(--c-card,21 24 34));border:1px solid rgb(var(--c-border,42 47 63));border-radius:16px;padding:1rem;display:flex;flex-direction:column;gap:.6rem;font:500 .85rem Inter,system-ui,sans-serif}
 #io-dlg label{display:flex;justify-content:space-between;align-items:center;gap:.6rem}#io-dlg select,#io-dlg input[type=number]{background:rgb(var(--c-elev,29 33 46));border:1px solid rgb(var(--c-border,42 47 63));border-radius:8px;padding:.3rem .5rem;max-width:11rem}
 #workspace main>section:has(#deck-tools){background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
 #workspace main>section:has(#deck-tools)>div:nth-child(n+2),#banner-stats,#active-deck-title,#active-deck-title+*,#active-deck-subtitle,#question-number-label,#io-session{display:none!important}
 #qz-top{display:flex;align-items:center;gap:.6rem;font:600 .8rem Inter,system-ui,sans-serif}#qz-top .fl-b{min-height:2.25rem;min-width:2.25rem;padding:.25rem .5rem}
-#qz-line{flex:1;height:4px;border-radius:9px;overflow:hidden;background:rgb(var(--c-border,42 47 63))}#qz-line i{display:block;height:100%;background:#4ade80;transition:width .3s}
+#qz-line{flex:1;height:4px;border-radius:9px;overflow:hidden;background:rgb(var(--c-border,42 47 63))}#qz-line i{display:block;height:100%;background:var(--k-4ade80,#4ade80);transition:width .3s}
 #qz-n{font-variant-numeric:tabular-nums;white-space:nowrap}
 #qz-back{font-size:1.4rem;min-width:2.75rem!important;min-height:2.75rem!important}
 #qz-mid{display:flex;gap:.4rem}#next-btn{white-space:nowrap}@media(max-width:480px){#prev-btn{font-size:0!important;min-width:2.75rem;padding:0!important}#prev-btn::before{content:'←';font-size:1.2rem}#next-btn{padding-left:.7rem!important;padding-right:.7rem!important;font-size:.8rem!important}#qz-mid .fl-b{min-width:2.5rem!important}}#qz-mid .fl-b{min-width:2.75rem;min-height:2.75rem;font-size:1.15rem;padding:0}
