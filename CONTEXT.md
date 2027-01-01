@@ -15,7 +15,7 @@ Iolite is an installable quiz and study PWA. It is a static site on GitHub Pages
 - `libio.js`: library export/import (`.ioliteLib`) with originals, text, summaries and images.
 - `libsync.js`: ES module; syncs library metadata, text chunks and summaries to Firestore, and backs up originals to the Cloudflare Worker `iolite-files` via `FILES_URL`. `worker/index.js`, `worker/wrangler.jsonc`: Worker `iolite-files` with R2 bucket `iolite-originals` and a quota Durable Object; do not commit `worker/.wrangler` or `iolite-r2.patch`.
 - `sync.js`: ES module; Google sign-in, deck/progress/topics sync with Firestore.
-- `sw.js`: service worker; network-first app shell cache `iolite-s111`, cache-first fonts/Firebase SDK.
+- `sw.js`: service worker; network-first app shell cache `iolite-s112`, cache-first fonts/Firebase SDK.
 - `firebase-config.js`: Firebase web config; `firestore.rules` restricts data to own `users/{uid}/**`. `data/manifest.json`, `data/wassce/` are build output (edit `data-src/`); `tests/smoke.spec.js` is the Playwright smoke test for app shell and Library tab. `session.js`: Session rules (`⏱ Session` button, `#io-dlg` presets practice/exam/strict), timer countdown, pause, mark for review, tab-leave count, strict lock that hides navigation and traps Back/keys, auto-submit at time up; `window.ioliteSession`; `iolite_session` stores last config. `quizshare.js`: Share icon on Home deck cards exports `.iolitequiz.json` (questions + images, no progress); the `+` import modal loads it. Short quizzes without images can also go as a `#q=` link (deflate, max 8000 chars, else file); opening or pasting it asks before import and skips duplicates.
 
 ## Core Data Shapes
