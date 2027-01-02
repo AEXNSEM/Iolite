@@ -215,6 +215,37 @@
     if (cur.length) out.push(cur.join('\n\n'));
     return out;
   }
+  // PDF tables: a run of lines whose cells start at the same x positions. L: [{ y, h, t, segs:[{x,x2,t}] }] -> page lines, with each table as one HTML line.
+  function pdfTables(L) {
+    const out = [], tol = l => Math.max(6, .8 * l.h), near = (a, b) => a.y - b.y > 0 && a.y - b.y < 3.5 * Math.max(a.h, b.h);
+    for (let i = 0; i < L.length; i++) {
+      if (L[i].segs.length < 2) { out.push(L[i].t.trim()); continue; }
+      let j = i + 1;
+      // A one-cell line belongs to the table only when a multi-cell line follows it.
+      while (j < L.length && near(L[j - 1], L[j]) && (L[j].segs.length > 1 || (L[j + 1] && L[j + 1].segs.length > 1 && near(L[j], L[j + 1])))) j++;
+      const run = L.slice(i, j), cols = [];
+      run.filter(l => l.segs.length > 1).forEach(l => l.segs.forEach(g => { if (!cols.some(c => Math.abs(c - g.x) <= tol(l))) cols.push(g.x); }));
+      cols.sort((a, b) => a - b);
+      let ok = run.length > 1 && cols.length > 1 && cols.length <= 8;
+      const rows = ok ? run.map(l => {
+        const r = cols.map(() => '');
+        l.segs.forEach(g => { const k = cols.findIndex(c => Math.abs(c - g.x) <= tol(l)); if (k < 0 || r[k] || (cols[k + 1] != null && g.x2 > cols[k + 1] + 1)) ok = false; else r[k] = g.t.trim(); });
+        return r;
+      }) : [];
+      if (ok) {
+        const cells = rows.flat().filter(Boolean), long = cells.filter(c => c.length > 40).length;
+        const marker = rows.every(r => /^([•▪◦*\-–]|\(?[a-z0-9]{1,3}[.)])?$/i.test(r[0]));
+        if (long > cells.length / 4 || marker) ok = false;
+        // Two columns look like page columns or "term: value" lines unless there is a real header row.
+        if (cols.length === 2 && !(rows.length > 2 && rows[0].every(c => /^[A-Z]/.test(c) && c.length <= 30 && !/[.:;,?!]$/.test(c)))) ok = false;
+      }
+      if (ok) {
+        out.push('<div class="iolite-table" style="overflow-x:auto;max-width:100%;margin:.5rem 0"><table style="border-collapse:collapse;min-width:max-content">' + rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</table></div>');
+        i = j - 1;
+      } else out.push(L[i].t.trim());
+    }
+    return out.filter(Boolean);
+  }
   async function pdfPages(file, say) {
     if (!window.pdfjsLib) throw new Error('PDF.js failed to load.');
     const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : '', opt = B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {};
@@ -236,14 +267,22 @@
       tc.items.forEach(it => {
         if (!it.str) return;
         const x = it.transform[4], y = Math.round(it.transform[5]), h = it.height || 10;
-        if (cur && Math.abs(cur.y - y) <= Math.max(2, .6 * h)) { cur.t += (x - cur.x2 > .15 * h && !/\s$/.test(cur.t) && !/^\s/.test(it.str) ? ' ' : '') + it.str; cur.x2 = x + (it.width || 0); }
-        else { cur = { y, t: it.str, x2: x + (it.width || 0) }; L.push(cur); }
+        const w = it.width || 0;
+        if (cur && Math.abs(cur.y - y) <= Math.max(2, .6 * h)) {
+          const gap = x - cur.x2, g = cur.segs[cur.segs.length - 1];
+          cur.t += (gap > .15 * h && !/\s$/.test(cur.t) && !/^\s/.test(it.str) ? ' ' : '') + it.str; cur.x2 = x + w;
+          if (!it.str.trim()) return;
+          if (g && x - g.x2 <= Math.max(12, 1.8 * h)) { g.t += (x - g.x2 > .15 * h ? ' ' : '') + it.str; g.x2 = x + w; }
+          else cur.segs.push({ x, x2: x + w, t: it.str });
+        }
+        else { cur = { y, h, t: it.str, x2: x + w, segs: it.str.trim() ? [{ x, x2: x + w, t: it.str }] : [] }; L.push(cur); }
       });
-      pages.push(L.map(l => l.t.trim()).filter(Boolean).join('\n'));
+      const plainChars = L.reduce((n, l) => n + l.t.trim().length, 0);
+      pages.push(pdfTables(L).join('\n'));
       const im = [], nt = [];
       try {
         const pageW = page.view[2] - page.view[0], pageH = page.view[3] - page.view[1], pageArea = pageW * pageH;
-        const textChars = pages[pages.length - 1].length;
+        const textChars = plainChars;
         let ops = null;
         try { ops = await page.getOperatorList(); } catch (e) { nt.push('figures could not be read'); }
         if (ops) {
