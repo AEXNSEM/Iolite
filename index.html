@@ -3047,7 +3047,7 @@ window.libRender = render;
       const el = $('lib-drawer'); let cur = null, pages = null, pdf = null, pg = 1, zoom = 1, tok = 0, dr = 0, task = null, rt = 0, hash = null, openPg = 0, showOrig = false, pdfRec = false, lastRefKey = '';
       const lr = $('lr-overlay'), askSheet = $('ask-sheet'), lrPagesEl = $('lr-pages');
       let lrOn = false, lrZoom = 1, lrView = 'single', lrPageEls = new Map(), lrDomKey = '', lrOver = new Map(), lrScrollT = 0, lrScrollRaf = 0, lrPinch = null, lrTouch = null;
-      let askOpen = false, askKey = '', askHist = [], askBusy = false, askErr = '', askRetry = '', askCtx = null, askCtl = null;
+      let askOpen = false, askKey = '', askHist = [], askBusy = false, askErr = '', askRetry = '', askCtx = null, askCtl = null, showPart = false;
       const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       const pdfOpt = () => { const v = window.pdfjsLib && pdfjsLib.version ? String(pdfjsLib.version) : '', B = v ? 'https://cdn.jsdelivr.net/npm/pdfjs-dist@' + v + '/' : ''; return B ? { cMapUrl: B + 'cmaps/', cMapPacked: true, standardFontDataUrl: B + 'standard_fonts/' } : {}; };
       function shortName(n) { const s = String(n || ''); return s.length > 40 ? s.slice(0, 39) + '…' : s; }
@@ -3108,6 +3108,7 @@ window.libRender = render;
         const isPdf = lrIsPdf(), pb = $('lr-page'); pb.classList.toggle('hidden', !isPdf);
         if (isPdf) { const show = lrShowImg(pg); pb.innerHTML = '<span' + (show ? '' : ' class="on"') + '>Text</span> | <span' + (show ? ' class="on"' : '') + '>Original</span>'; pb.setAttribute('aria-pressed', show ? 'true' : 'false'); pb.setAttribute('aria-label', show ? 'Showing original page. Switch to text' : 'Showing text. Switch to original page'); }
         const sel = $('lr-mode'); if (sel && sel.value !== lrView) sel.value = lrView;
+        for (const id of ['lr-zo', 'lr-zi']) { const z = $(id); if (z) z.classList.toggle('hidden', !lrShowImg(pg)); }
         if (window.lrSync) window.lrSync(pg, n);
       }
       function lrClearPage(p) {
@@ -3256,7 +3257,7 @@ window.libRender = render;
         if (!cur) return;
         const k = hash || '', cite = String(cur.name || '') + ' · p. ' + pg;
         if (askKey !== k) { askKey = k; askHist = []; askBusy = false; askErr = ''; askRetry = ''; }
-        askCtx = { hash: hash, pg: pg, name: cur.name || '', cite: cite };
+        askCtx = { hash: hash, pg: pg, name: cur.name || '', cite: cite }; showPart = false;
         $('ask-cite').textContent = cite; askOpen = true; askSheet.classList.remove('hidden'); renderAsk();
       }
       async function askPageData() {
@@ -3326,6 +3327,10 @@ window.libRender = render;
         html += '</div>';
         if (askBusy) html += '<div class="tm-dots" role="status" aria-label="Thinking"><i></i><i></i><i></i></div>';
         if (askErr) html += '<div class="ai-msg ai-err">' + E(ioNote('ask') || (askRetry ? '' : askErr)) + ' <button type="button" class="ai-link" id="ask-retry">Retry</button></div>';
+        const pt = cur && askCtx && askCtx.hash === hash && (cur.parts || []).find(x => askCtx.pg >= x.from && askCtx.pg <= x.to);
+        if (showPart && pt) html += '<div class="ai-msg">' + (pt.digest ? fmtAsk(pt.digest) : pt.st === 'error' ? 'Could not summarize these pages. Tap the button to retry.' : pt.st === 'done' ? 'Not enough text on these pages to summarize.' : 'Summarizing…') + '</div>';
+        const chip = (k, t) => '<button type="button" class="fl-b" data-q="' + k + '"' + (askBusy ? ' disabled' : '') + '>' + t + '</button>';
+        html += '<div class="ask-chips" style="display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0">' + chip('explain', 'Explain page') + chip('page', 'Summarize page') + (pt ? chip('part', 'Summarize pp. ' + pt.from + '–' + pt.to) : '') + '</div>';
         html += '<form class="ai-form" id="ask-form"><textarea id="ask-q" rows="1" autocomplete="off" placeholder="Ask about this page…" aria-label="Ask about this page"></textarea><button type="submit" id="ask-send" aria-label="' + (askBusy ? 'Stop' : 'Send') + '">' + (askBusy ? '■' : '↑') + '</button></form></div>';
         box.innerHTML = html;
         const q = $('ask-q');
@@ -3340,6 +3345,7 @@ window.libRender = render;
           c.onclick = () => { ioliteTutor.start({ hashes: [askCtx.hash], only: false, title: askCtx.name, context: '', msgs: askHist.map(m => ({ role: m.role, text: m.text, show: m.show })) }); closeAsk(true); closeLr(true); libToggle(false); if (typeof showTutor === 'function') showTutor(); else { ['home-view', 'workspace', 'flash-view', 'lib-view', 'qb-view'].forEach(id => { const v = $(id); if (v) v.classList.add('hidden'); }); $('tutor-view').classList.remove('hidden'); if (typeof renderNav === 'function') renderNav(); } };
           box.appendChild(c);
         }
+        box.querySelectorAll('[data-q]').forEach(b => { b.onclick = () => { const k = b.dataset.q; if (k !== 'part') { sendAsk(k === 'explain' ? 'Explain this page in simple terms.' : 'Summarize this page in a few bullet points.'); return; } showPart = true; if (pt && !pt.digest) { pt.st = 'pending'; ioliteDigest.retry(hash); } renderAsk(); }; });
         const rt = $('ask-retry'); if (rt) rt.onclick = () => sendAsk(askRetry); ioArm(rt, 'ask');
       }
       window.libToggle = on => {
@@ -3385,7 +3391,7 @@ window.libRender = render;
         clearTimeout(window.ioBt); if (wait) window.ioBt = setTimeout(brief, Math.min(1000, Math.max(200, p.retryAt - Date.now()))); $('lv-dg').classList.toggle('hidden', !done); $('lv-dgt').textContent = done ? p.digest : '';
       };
       $('lv-brief').onclick = () => { if (!localStorage.getItem('iolite_gemini_key')) { showToast('Save your Gemini key in Settings > AI first.', 'info'); return; } bz = hash; brief(); ioliteDigest.retry(hash); };
-      ioliteDigest.onChange(async s => { if (s && /paused|stopped|Add a Gemini/.test(s.msg || '')) bz = null; const h = hash; if (!cur || !h) return; const f = await ioliteStore.getFile(h); if (!f || h !== hash) return; cur.parts = f.parts; brief(); });
+      ioliteDigest.onChange(async s => { if (s && /paused|stopped|Add a Gemini/.test(s.msg || '')) bz = null; const h = hash; if (!cur || !h) return; const f = await ioliteStore.getFile(h); if (!f || h !== hash) return; cur.parts = f.parts; brief(); if (askOpen) renderAsk(); });
       window.libOpenPage = (h, p, m) => { openPg = Math.max(1, +p || 1); openM2 = [...new Set(m || [])].sort((a, b) => a - b); return window.libOpenFile(h); };
       let openM2 = [], matches = [];
       function strip() {
@@ -3466,7 +3472,8 @@ window.libRender = render;
       let zm = null;
       const zmClose = () => { if (zm) { zm.remove(); zm = null; } };
       $('lv-ask').onclick = openAsk; $('lr-ask').onclick = openAsk; $('lr-page').onclick = () => { if (!lrOn || !cur) return; lrOver.set((hash || '') + ':' + pg, !lrShowImg(pg)); lrUpdateChrome(); lrUpdateVisible(); }; $('lr-close').onclick = () => closeLr();
-      $('lr-prev').onclick = () => lrStep(-1); $('lr-next').onclick = () => lrStep(1); $('lv-full').onclick = openLr;
+      $('lr-prev').onclick = () => lrStep(-1);
+      $('lr-body').parentNode.addEventListener('click', e => { const b = e.target.closest('#lr-zo,#lr-zi'); if (!b) return; lrZoom = Math.max(1, Math.min(4, lrZoom + (b.id === 'lr-zi' ? .25 : -.25))); lrUpdateVisible(); }); $('lr-next').onclick = () => lrStep(1); $('lv-full').onclick = openLr;
       $('lr-mode').onchange = e => { if (!lrOn) return; lrView = ['single', 'vertical', 'horizontal', 'scroll'].includes(e.target.value) ? e.target.value : 'single'; try { localStorage.setItem(LVKEY, lrView); } catch (err) {} lrOver.clear(); lrZoom = 1; lrDomKey = ''; paintLr(true); };
       lrPagesEl.addEventListener('scroll', lrOnScroll, { passive: true });
       $('ask-close').onclick = () => closeAsk(false); askSheet.onclick = e => { if (e.target === askSheet) closeAsk(false); };
@@ -5142,7 +5149,7 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 </script>
 <style id="lr2-css">
 #lr-mode,#lib-meter{display:none!important}
-body.lr-open :is(#lv-zm,#confirm-modal){z-index:90!important}#lr-pages .lr-pg-tx img{cursor:zoom-in}#lr-page{white-space:nowrap}#lr-page span{opacity:.5}#lr-page span.on{opacity:1;font-weight:700}#lr-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.lr-open :is(#lv-zm,#confirm-modal){z-index:90!important}#lr-pages .lr-pg-tx img{cursor:zoom-in}#lr-zo.hidden,#lr-zi.hidden{display:none}@media(pointer:coarse){#lr-zo,#lr-zi{display:none}}#lr-page{white-space:nowrap}#lr-page span{opacity:.5}#lr-page span.on{opacity:1;font-weight:700}#lr-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .lr-head,#lr-bar{position:absolute;left:0;right:0;z-index:3;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;background:rgb(var(--c-card,19 22 31));color:var(--k-e2e8f0,#e2e8f0)}
 .lr-head{top:0;padding-top:calc(.5rem + env(safe-area-inset-top))}#lr-title{text-align:left}
 #lr-bar{bottom:0;padding:.4rem 1rem calc(.6rem + env(safe-area-inset-bottom));text-align:center}#lr-bar input[type=range]{width:100%}
@@ -5209,6 +5216,7 @@ html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],
   wrap.hidden = true; G('lr-prev').textContent = '‹'; G('lr-next').textContent = '›';
   row.prepend(G('lr-prev'), G('lr-at'), G('lr-next'));
   row.insertBefore(G('lr-ask'), G('lr-pin')); G('lr-ask').style.marginLeft = 'auto';
+  G('lr-next').insertAdjacentHTML('afterend', btn('lr-zo', 'Zoom out', '−') + btn('lr-zi', 'Zoom in', '+'));
   const all = () => { try { return JSON.parse(localStorage.getItem('iolite_pins')) || {}; } catch (e) { return {}; } };
   const pins = () => (d => d ? all()[d.hash] || [] : [])(lrDoc());
   let tab = 'parts', seq = 0;
