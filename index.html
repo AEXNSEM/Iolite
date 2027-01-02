@@ -3094,7 +3094,7 @@ window.libRender = render;
         renderRef();
       }
       function closeAsk(clear) { askOpen = false; askSheet.classList.add('hidden'); if (askCtl) { try { askCtl.abort(); } catch (e) {} askCtl = null; } if (clear) { askKey = ''; askHist = []; askCtx = null; askBusy = false; askErr = ''; askRetry = ''; } }
-      function closeLr(noFocus) { if (lrOn) { lrOn = false; lr.classList.add('hidden'); document.body.classList.remove('lr-open'); clearTimeout(lrScrollT); if (lrScrollRaf) { cancelAnimationFrame(lrScrollRaf); lrScrollRaf = 0; } lrClearAll(); lrPagesEl.innerHTML = ''; lrDomKey = ''; lrPinch = null; lrTouch = null; saveLastPage(hash, pg); } if (!noFocus) { const b = $('lv-full'); if (b && !el.classList.contains('hidden')) b.focus(); } }
+      function closeLr(noFocus) { if (lrOn) { lrOn = false; lr.classList.add('hidden'); document.body.classList.remove('lr-open'); clearTimeout(lrScrollT); if (lrScrollRaf) { cancelAnimationFrame(lrScrollRaf); lrScrollRaf = 0; } lrClearAll(); lrPagesEl.innerHTML = ''; lrDomKey = ''; lrPinch = null; lrTouch = null; zmClose(); saveLastPage(hash, pg); } if (!noFocus) { const b = $('lv-full'); if (b && !el.classList.contains('hidden')) b.focus(); } }
       function reset() { tok++; dr++; if (task) { try { task.cancel(); } catch (e) {} task = null; } if (pdf) { try { pdf.destroy(); } catch (e) {} pdf = null; } cur = null; pages = null; showOrig = false; pdfRec = false; lastRefKey = ''; closeLr(true); closeAsk(true); if (window.ioliteLearn) window.ioliteLearn.reset(); }
       function list() { reset(); $('ld-list').classList.remove('hidden'); $('ld-view').classList.add('hidden'); $('lv-back').classList.add('hidden'); $('ld-title').textContent = 'Library'; }
       function fmtAsk(t) { return formatMathText(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
@@ -3161,6 +3161,8 @@ window.libRender = render;
           lrUpdateVisible();
         }, 140);
       }
+      const lrNote = (box, t) => box.appendChild(Object.assign(document.createElement('div'), { className: 'ld-note', textContent: t }));
+      const lrRefresh = () => { if (!lrOn) return; lrPageEls.forEach(e => { e.key = ''; }); lrUpdateVisible(); };
       async function lrFillText(ent, p, tok) {
         let text = '';
         try { if (pages) text = String(pages[p - 1] || ''); if (!text) { const ps = await ioliteStore.getText(hash); if (Array.isArray(ps)) text = String(ps[p - 1] || ''); } } catch (e) {}
@@ -3173,8 +3175,12 @@ window.libRender = render;
         ent.inner.innerHTML = ''; ent.inner.appendChild(box);
         for (const id of ids.slice(0, 24)) {
           if (tok !== ent.tok || !lrOn) return;
-          try { const u = await ioliteStore.imgURL(id); if (!u || tok !== ent.tok) continue; const im = document.createElement('img'); im.src = u; im.alt = 'Image from page ' + p; box.appendChild(im); } catch (e) {}
+          try { const u = await ioliteStore.imgURL(id); if (tok !== ent.tok) return; if (!u) { lrNote(box, 'Image not on this device. Add the file again to restore it.'); continue; } const im = document.createElement('img'); im.src = u; im.alt = 'Image from page ' + p; box.append(im, flagBtn(id)); } catch (e) {}
         }
+        const nt = (cur.pageNotes || {})[p], src = String(cur.srcUrl || '').trim();
+        if (cur.noBlob) lrNote(box, 'Original removed. Showing extracted text.');
+        if (nt) lrNote(box, 'Not shown here: ' + nt + '. Check the original file for this content.');
+        if (/^https?:\/\//i.test(src)) box.appendChild(Object.assign(document.createElement('a'), { href: src, textContent: 'Source link', target: '_blank', rel: 'noopener noreferrer', className: 'ai-link' }));
       }
       async function lrDrawPdf(ent, p, tok) {
         if (!lrIsPdf()) return;
@@ -3426,7 +3432,7 @@ window.libRender = render;
         const b = document.createElement('button'), on = () => (cur.flagged || []).includes(id);
         const show = () => { b.textContent = on() ? '⚑ Flagged (undo)' : '⚐ Flag for removal'; b.setAttribute('aria-pressed', on()); };
         b.type = 'button'; b.className = 'fl-b'; show();
-        b.onclick = async () => { const m = await ioliteStore.patchFile(cur.hash, m => { const s = new Set(m.flagged || []); s.has(id) ? s.delete(id) : s.add(id); m.flagged = [...s]; }); if (!m) return; cur = m; drawText(dr); };
+        b.onclick = async () => { const m = await ioliteStore.patchFile(cur.hash, m => { const s = new Set(m.flagged || []); s.has(id) ? s.delete(id) : s.add(id); m.flagged = [...s]; }); if (!m) return; cur = m; drawText(dr); lrRefresh(); };
         const w = document.createElement('div'); w.append(b);
         const n = (cur.flagged || []).length;
         if (on() && n) { const r = document.createElement('button'); r.type = 'button'; r.className = 'fl-b'; r.textContent = 'Remove ' + n + ' flagged'; r.onclick = () => askConfirm('Remove flagged images?', n + ' image(s) will be removed from this file on this device.', removeFlagged); w.append(' ', r); }
@@ -3439,7 +3445,7 @@ window.libRender = render;
         const files = await ioliteStore.listFiles();
         for (const id of gone) if (!files.some(f => Object.values(f.pageImgs || {}).some(l => l.includes(id))) && !state.decks.some(d => d.questions.some(q => q.imgId === id))) await ioliteStore.delImg(id);
         if (!cur || cur.hash !== h) return;
-        cur = m; draw(); if (window.libRender) libRender();
+        cur = m; draw(); lrRefresh(); if (window.libRender) libRender();
       }
       async function drawPdf(my) {
         if (task) { const o = task; task = null; try { o.cancel(); } catch (e) {} try { await o.promise; } catch (e) {} }
@@ -3491,12 +3497,13 @@ window.libRender = render;
         }
       }, { passive: false });
       lr.addEventListener('touchcancel', () => { lrPinch = null; lrTouch = null; });
-      $('lv-txt').addEventListener('click', e => {
+      const zmOpen = e => {
         const im = e.target.closest('img'); if (!im) return; zmClose();
         zm = document.createElement('div'); zm.id = 'lv-zm'; zm.setAttribute('role', 'dialog'); zm.setAttribute('aria-label', 'Enlarged image'); zm.tabIndex = -1;
         const b = new Image(); b.src = im.src; b.alt = im.alt; zm.appendChild(b); document.body.appendChild(zm); zm.focus();
         zm.onclick = ev => { if (ev.target === b) zm.classList.toggle('full'); else zmClose(); };
-      });
+      };
+      $('lv-txt').addEventListener('click', zmOpen); lrPagesEl.addEventListener('click', zmOpen);
       window.addEventListener('keydown', e => { if (zm && e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); zmClose(); } }, true);
       $('lv-prev').onclick = () => go(-1); $('lv-next').onclick = () => go(1);
       $('lv-go').onchange = e => { pg = parseInt(e.target.value, 10) || 1; draw(); };
@@ -5135,7 +5142,7 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 </script>
 <style id="lr2-css">
 #lr-mode,#lib-meter{display:none!important}
-#lr-page{white-space:nowrap}#lr-page span{opacity:.5}#lr-page span.on{opacity:1;font-weight:700}#lr-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body.lr-open :is(#lv-zm,#confirm-modal){z-index:90!important}#lr-pages .lr-pg-tx img{cursor:zoom-in}#lr-page{white-space:nowrap}#lr-page span{opacity:.5}#lr-page span.on{opacity:1;font-weight:700}#lr-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .lr-head,#lr-bar{position:absolute;left:0;right:0;z-index:3;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;background:rgb(var(--c-card,19 22 31));color:var(--k-e2e8f0,#e2e8f0)}
 .lr-head{top:0;padding-top:calc(.5rem + env(safe-area-inset-top))}#lr-title{text-align:left}
 #lr-bar{bottom:0;padding:.4rem 1rem calc(.6rem + env(safe-area-inset-bottom));text-align:center}#lr-bar input[type=range]{width:100%}
@@ -5174,7 +5181,7 @@ html:is([data-theme=day],[data-theme=warm],[data-theme=mist],[data-theme=sepia],
     apply(); try { localStorage.setItem('iolite_lr', JSON.stringify(o)); } catch (x) {}
   };
   G('lr-body').addEventListener('click', e => {
-    if (e.target.closest('button,a,input') || String(getSelection())) return;
+    if (e.target.closest('button,a,input,img') || String(getSelection())) return;
     if (!G('lr-aa').classList.contains('hidden')) { G('lr-aa').classList.add('hidden'); return; }
     const r = lr.getBoundingClientRect();
     if (Math.abs(e.clientX - r.width / 2) < r.width / 4 && Math.abs(e.clientY - r.height / 2) < r.height / 4) lr.classList.toggle('chrome');
