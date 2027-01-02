@@ -3100,13 +3100,13 @@ window.libRender = render;
       function fmtAsk(t) { return formatMathText(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
       function lrClamp(p) { return Math.max(1, Math.min(cur ? (cur.pages || 1) : 1, +p || 1)); }
       function lrIsPdf() { return !!(cur && cur.kind === 'pdf' && !cur.noBlob && pdf); }
-      function lrShowImg(p) { if (!lrIsPdf()) return false; const k = (hash || '') + ':' + p, has = (((cur.pageImgs || {})[p]) || []).length > 0; return lrOver.has(k) ? lrOver.get(k) : has; }
+      function lrShowImg(p) { if (!lrIsPdf()) return false; const k = (hash || '') + ':' + p, bare = !!pages && !String(pages[p - 1] || '').trim(); return lrOver.has(k) ? lrOver.get(k) : bare; }
       function lrUpdateChrome() {
         if (!lrOn || !cur) return;
         const n = cur.pages || 1; $('lr-title').textContent = shortName(cur.name) + ' · p. ' + pg + ' / ' + n;
         $('lr-prev').disabled = pg <= 1; $('lr-next').disabled = pg >= n;
         const isPdf = lrIsPdf(), pb = $('lr-page'); pb.classList.toggle('hidden', !isPdf);
-        if (isPdf) { const show = lrShowImg(pg); pb.textContent = show ? 'Hide page' : 'Show page'; pb.setAttribute('aria-pressed', show ? 'true' : 'false'); }
+        if (isPdf) { const show = lrShowImg(pg); pb.innerHTML = '<span' + (show ? '' : ' class="on"') + '>Text</span> | <span' + (show ? ' class="on"' : '') + '>Original</span>'; pb.setAttribute('aria-pressed', show ? 'true' : 'false'); pb.setAttribute('aria-label', show ? 'Showing original page. Switch to text' : 'Showing text. Switch to original page'); }
         const sel = $('lr-mode'); if (sel && sel.value !== lrView) sel.value = lrView;
         if (window.lrSync) window.lrSync(pg, n);
       }
@@ -3338,11 +3338,15 @@ window.libRender = render;
       }
       window.libToggle = on => {
         el.classList.toggle('hidden', !on); document.body.classList.toggle('lib-open', !!on); $('lib-btn').setAttribute('aria-expanded', !!on);
-        if (on) { list(); el.focus(); } else { reset(); $('lib-btn').focus(); dispatchEvent(new Event('iolite-last')); }
+        if (on) { list(); el.focus(); } else { opening++; busy(); reset(); $('lib-btn').focus(); dispatchEvent(new Event('iolite-last')); }
       };
-      window.libOpenFile = async h => {
+      let opening = 0;
+      const busy = msg => { let b = $('lib-busy'); if (!msg) { if (b) b.remove(); return; } if (!b) { b = document.createElement('div'); b.id = 'lib-busy'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;inset:0;z-index:48;display:flex;flex-direction:column;gap:1rem;align-items:center;justify-content:center;background:rgb(var(--c-base,20 27 42));color:var(--k-e2e8f0,#e2e8f0);font:500 .9rem Inter,system-ui,sans-serif'; const c = document.createElement('button'); c.type = 'button'; c.className = 'fl-b'; c.textContent = 'Cancel'; c.onclick = () => libToggle(false); b.append(document.createElement('span'), c); document.body.appendChild(b); } b.firstChild.textContent = msg; };
+      window.libOpenFile = async h => { const my = ++opening; busy('Opening…'); try { await openInner(h, my); } finally { if (my === opening) busy(); } };
+      const openInner = async (h, id) => {
         let f = await ioliteStore.getFile(h); if (!f) return;
-        if (f.noBlob && window.ioliteLibSync && ioliteLibSync.fetchOriginal) { $('lib-msg').textContent = 'Downloading original…'; try { if (await ioliteLibSync.fetchOriginal(h)) f = await ioliteStore.getFile(h); $('lib-msg').textContent = ''; } catch (e) { $('lib-msg').textContent = e.message; } }
+        if (f.noBlob && window.ioliteLibSync && ioliteLibSync.fetchOriginal) { busy('Downloading original…'); try { if (await ioliteLibSync.fetchOriginal(h)) f = await ioliteStore.getFile(h); $('lib-msg').textContent = ''; } catch (e) { $('lib-msg').textContent = e.message; } }
+        if (id !== opening || el.classList.contains('hidden')) return;
         reset(); const my = tok; cur = f; hash = h; pg = openPg || savedPage(h) || 1; openPg = 0; zoom = 1; pdfRec = f.kind === 'pdf'; lastRefKey = ''; matches = openM2; openM2 = []; if ($('lv-match')) $('lv-match').style.display = 'none';
         $('ld-list').classList.add('hidden'); $('ld-view').classList.remove('hidden'); $('lv-back').classList.remove('hidden'); $('ld-title').textContent = f.name;
         paint();
@@ -3363,7 +3367,7 @@ window.libRender = render;
             const t = await ioliteStore.getText(h); if (my !== tok) return;
             if (!t) throw new Error('The text for this file is not on this device. Add it again.'); pages = t;
           }
-          draw();
+          await draw(); if (my !== tok) return;
           if (matchMedia('(max-width:1023px)').matches) openLr();
         } catch (e) { paint(); $('lv-txt').classList.remove('hidden'); $('lv-cv').classList.add('hidden'); $('lv-zoom').classList.add('hidden'); $('lv-ref').classList.add('hidden'); $('lv-txt').textContent = e.message; }
       };
@@ -5131,6 +5135,7 @@ body:not(.nav-open) #app-nav .nav-item{justify-content:center;padding-left:0;pad
 </script>
 <style id="lr2-css">
 #lr-mode,#lib-meter{display:none!important}
+#lr-page{white-space:nowrap}#lr-page span{opacity:.5}#lr-page span.on{opacity:1;font-weight:700}#lr-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .lr-head,#lr-bar{position:absolute;left:0;right:0;z-index:3;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;background:rgb(var(--c-card,19 22 31));color:var(--k-e2e8f0,#e2e8f0)}
 .lr-head{top:0;padding-top:calc(.5rem + env(safe-area-inset-top))}#lr-title{text-align:left}
 #lr-bar{bottom:0;padding:.4rem 1rem calc(.6rem + env(safe-area-inset-bottom));text-align:center}#lr-bar input[type=range]{width:100%}
